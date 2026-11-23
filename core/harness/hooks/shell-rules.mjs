@@ -88,7 +88,8 @@ const ASK = [
 		'git restore стирает правки файлов'
 	],
 	[(c, plain) => git('clean').test(plain) && !/\s(-[a-zA-Z]*n[a-zA-Z]*|--dry-run)\b/.test(plain), 'git clean удаляет файлы, в том числе обвязку'],
-	[(c, plain) => new RegExp(`${GIT}stash\\s+(drop|clear)\\b`).test(plain), 'git stash drop/clear удаляет отложенное']
+	[(c, plain) => new RegExp(`${GIT}stash\\s+(drop|clear)\\b`).test(plain), 'git stash drop/clear удаляет отложенное'],
+	[(c, plain) => /\bopenspec\s+archive\b/.test(plain), 'архив изменения — после мержа в main']
 ];
 
 // Для таблицы «Запрещено механически» в INVARIANTS.md.

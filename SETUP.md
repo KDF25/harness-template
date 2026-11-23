@@ -330,15 +330,16 @@ pipx install aegis-guardrails==<версия из таблицы>
 ### 5.6 OpenSpec — процесс задач S2–S3
 
 ```powershell
-npm install -g @fission-ai/openspec@<версия>
-cd $P; openspec init --tools claude,codex --scope project
-h diff -- AGENTS.md CLAUDE.md     # если OpenSpec дописал свой блок — вычистить
+npm install -g @fission-ai/openspec@<версия>; openspec config set telemetry.enabled false
 ```
 
-- `--scope project` оставляет skills в репо (с 2.1 по умолчанию ставит глобально). Для установки skills нужны Git и доступ к GitHub.
-- Если OpenSpec положил skills в `.claude/skills` (а это junction на `.agents/skills`) — они окажутся в `.agents/skills`; это нормально, одна копия.
-- Имя изменения = имя ветки проекта. В `proposal.md` при старте: `base`, `harness`, `template`, `mcp` — sha (system.md → «Процесс задачи»). `archive` — после мержа в main, архив не удалять.
-- `openspec/config.yaml` → `context`: ссылки на `harness/INVARIANTS.md` и `harness/knowledge/index.md`, ничего не дублировать.
+`openspec init` в проекте **не запускать**: skills (`openspec-*`, версия закреплена), `openspec/config.yaml` с нашими правилами и пустые папки уже лежат в `core/`, их кладёт `install.mjs`. Команды `/opsx:*` не ставим — вторая копия тех же skills.
+
+- Вход в любую задачу — skill `task`: размер, контекст, вопросы, план. S2–S3: `openspec-propose` → `openspec validate --strict` → остановка до «делай» владельца → `openspec-apply-change`.
+- `openspec-archive-change` — только владелец (`disable-model-invocation`), `openspec archive` из терминала агента — с вопросом.
+- В начале `proposal.md` — вывод `harness/bin/task-start.mjs` (sha проекта, харнеса, шаблона).
+- Обновление версии: `openspec init` на копии, сравнить skills, перенести в `core/`.
+- Проверка: `openspec doctor` в проекте — root ok.
 
 ### 5.7 OKF CLI — здоровье базы знаний
 
@@ -433,7 +434,7 @@ node D:/projects/harness/template/scripts/orca-setup.mjs
 
 | Инструмент | Версия | Проверено на |
 |---|---|---|
-| OpenSpec | — | — |
+| OpenSpec | 1.16.1 | копия админки, 2026-11-23 |
 | CodeGraph (colbymchenry) | 1.6.2 | копия админки, 2026-11-23 |
 | zvec-grep | 0.3.0 | копия админки, 2026-11-23 |
 | okf-agent-memory | — | — |

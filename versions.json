@@ -1,4 +1,5 @@
 {
 	"@zvec/zvec-grep": "0.3.0",
-	"@colbymchenry/codegraph": "1.6.2"
+	"@colbymchenry/codegraph": "1.6.2",
+	"@fission-ai/openspec": "1.16.1"
 }
