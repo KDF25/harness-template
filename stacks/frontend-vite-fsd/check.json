@@ -1,0 +1,13 @@
+{
+	"typecheck": ["typescript/bin/tsc", "-b", "--incremental"],
+	"formatPattern": "^(src/.*\\.(js|jsx|ts|tsx|scss)|public/locales/.*\\.json|e2e/.*\\.ts)$",
+	"steiger": "src",
+	"tests": {
+		"bin": "vitest/vitest.mjs",
+		"workers": 4,
+		"batches": 1,
+		"retryLimit": 10,
+		"retryTimeout": 15000,
+		"fullPattern": "^(package(-lock)?\\.json|(vite|vitest)\\.config\\.ts|tsconfig.*\\.json|public/locales/|src/app/(test|mws)/|src/entities/[^/]+/(mock|handlers)/)"
+	}
+}

@@ -1,0 +1,11 @@
+{
+	"mcpServers": {
+		"knowledge": { "command": "node", "args": ["harness/bin/mcp-knowledge.mjs"] },
+		"codegraph": {
+			"command": "cmd",
+			"args": ["/c", "codegraph", "serve", "--mcp"],
+			"env": { "CODEGRAPH_TELEMETRY": "0", "DO_NOT_TRACK": "1" }
+		},
+		"zvec-grep": { "command": "cmd", "args": ["/c", "zg", "--server", "--stdio"] }
+	}
+}

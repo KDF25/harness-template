@@ -1,0 +1,5 @@
+#!/bin/sh
+# git calls this many times per commit: node starts only for the agent at decision time
+[ -n "$CLAUDECODE$HARNESS_AGENT" ] || exit 0
+[ "$1" = "prepared" ] || exit 0
+exec node "$(dirname "$0")/reference-transaction.mjs"

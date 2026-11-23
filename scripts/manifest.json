@@ -1,0 +1,25 @@
+{
+  "roots": [
+    "/AGENTS.md",
+    "/CLAUDE.md",
+    "/.ignore",
+    "/.mcp.json",
+    "/.claude/",
+    "/.agents/",
+    "/.aegis/",
+    "/openspec/",
+    "/harness/"
+  ],
+  "projectOnly": ["/.codegraph/", "/.zvec-grep/"],
+  "harnessExclude": ["/.claude/skills"],
+  "foreignRoots": [".codex/", ".cursor/", ".vscode/mcp.json"],
+  "markers": [
+    "INVARIANTS.md",
+    "HARNESS_AGENT",
+    ".harness-state",
+    "zvec-grep",
+    "codegraph",
+    "aegis"
+  ],
+  "patterns": ["\\bharness/[a-z._-]"]
+}

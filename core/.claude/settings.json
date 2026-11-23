@@ -1,0 +1,44 @@
+{
+	"env": { "HARNESS_AGENT": "1" },
+	"autoMemoryEnabled": false,
+	"attribution": { "commit": "", "pr": "" },
+	"permissions": {
+		"deny": ["Bash(git push *)", "Bash(npm install *)", "Bash(npm i *)", "Bash(pnpm add *)", "Bash(yarn add *)"],
+		"ask": ["Bash(git reset --hard *)", "Bash(git clean *)", "Bash(git stash drop *)", "Bash(git stash clear *)"]
+	},
+	"hooks": {
+		"SessionStart": [
+			{ "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/session-start.mjs" }] }
+		],
+		"UserPromptExpansion": [
+			{ "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/set-flag.mjs" }] }
+		],
+		"PreToolUse": [
+			{
+				"matcher": "Bash|PowerShell",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/guard-shell.mjs" }]
+			},
+			{
+				"matcher": "Agent",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/guard-agent.mjs" }]
+			},
+			{
+				"matcher": "Edit|Write|NotebookEdit",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/guard-edit.mjs" }]
+			}
+		],
+		"PostToolUse": [
+			{
+				"matcher": "Edit|Write",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/lint-edit.mjs", "timeout": 60 }]
+			},
+			{
+				"matcher": "Read",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/inject-knowledge.mjs" }]
+			}
+		],
+		"Stop": [
+			{ "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/stop.mjs" }] }
+		]
+	}
+}

@@ -1,0 +1,9 @@
+{
+	"name": "harness-tools",
+	"private": true,
+	"type": "module",
+	"dependencies": {
+		"@feature-sliced/steiger-plugin": "0.8.0",
+		"steiger": "0.8.1"
+	}
+}
