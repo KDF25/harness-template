@@ -23,9 +23,21 @@ function runsAllTests(command) {
 	return files.length === 0;
 }
 
-const isPrettierWrite = (command) => /\bprettier\b/.test(command);
+// Запись разрешена только prettier и только в поимённо названные файлы задачи: без масок, папок и подстановок.
+function writesOnlyOwn(command, isOwn) {
+	const calls = [...command.matchAll(/\bprettier\b[^|;&\n]*/g)].map(([text]) => text);
+	const rest = calls.reduce((text, call) => text.replace(call, ' '), command);
+	if (/(^|\s)--write(?![-\w])/.test(unquote(rest))) return false;
+	return calls
+		.filter((call) => /\s--write(?![-\w])/.test(call))
+		.every((call) => {
+			const words = (call.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((word) => word.replace(/^["']|["']$/g, ''));
+			const files = words.slice(1).filter((word) => word && !word.startsWith('-') && !/^\d*>/.test(word) && !/prettier\.c?js$/.test(word));
+			return files.length > 0 && files.every((file) => !/[*?{}$`]/.test(file) && isOwn(file));
+		});
+}
 
-// [условие(команда, команда без кавычек, флаг), причина]
+// [условие(команда, команда без кавычек, флаг, свой файл), причина, что делать вместо]
 const DENY = [
 	[(c) => /--no-verify(?![-\w])/.test(c), 'обход git-хуков (--no-verify)'],
 	[(c, plain) => new RegExp(`${GIT}commit\\b[^|;&\\n]*\\s-[a-zA-Z]*n[a-zA-Z]*(?![-\\w])`).test(plain), 'обход git-хуков (commit -n)'],
@@ -51,33 +63,39 @@ const DENY = [
 	],
 	[(c) => git('push').test(c), 'пушит только владелец'],
 	[
-		(c, plain, flag) => git('merge|rebase|cherry-pick|revert|pull|am').test(plain) && !/--(abort|quit)\b/.test(plain) && !flag('commit'),
-		'ветки двигает владелец (merge, rebase, cherry-pick, revert, pull, am)'
+		(c, plain, flag) => git('rebase|cherry-pick|revert|pull|am').test(plain) && !/--(abort|quit)\b/.test(plain) && !flag('commit'),
+		'ветки двигает владелец (rebase, cherry-pick, revert, pull, am)'
 	],
 	[
 		(c, plain) => new RegExp(`${PM}(?:install|i|add|uninstall|remove|rm|update|upgrade|link)(?![-\\w:])`).test(plain),
 		'зависимости не ставить — напиши владельцу в блокеры'
 	],
 	[
-		(c, plain) => new RegExp(`${PM}(?:run(?:-script)?\\s+)?(?:(?:build|codegen)(?::[\\w:-]+)?|format)(?![-\\w:])`).test(plain),
-		'скрипт меняет файлы проекта (build, format, codegen)'
+		(c, plain) => new RegExp(`${PM}(?:run(?:-script)?\\s+)?(?:build(?::[\\w:-]+)?|format)(?![-\\w:])`).test(plain),
+		'скрипт меняет весь проект (build, format)',
+		'свои файлы форматируй поимённо: npx prettier --write <файлы>'
 	],
 	[
-		(c, plain, flag) => /(^|\s)--(fix|write)(?![-\w])/.test(plain) && !(isPrettierWrite(plain) && !/--fix(?![-\w])/.test(plain) && flag('commit')),
-		'проверки только без записи (--fix, --write); форматирует /commit'
+		(c, plain, flag, isOwn) => /(^|\s)--(fix|write)(?![-\w])/.test(plain) && (/(^|\s)--fix(?![-\w])/.test(plain) || !writesOnlyOwn(c, isOwn)),
+		'запись только prettier и только в изменённые файлы задачи, поимённо (без --fix, масок и папок)',
+		'перечисли файлы из git status: npx prettier --write <файлы>'
 	],
 	[
-		(c, plain, flag) => /harness[/\\]bin[/\\]check\.mjs/.test(c) && !/check\.mjs["']?\s+--status\b/.test(c) && !flag('check'),
-		'набор проверок запускает владелец: /check'
+		(c, plain, flag) => /\bnode(?:\.exe)?["']?\s[^|;&\n]*harness[/\\]bin[/\\]check\.mjs["']?[^|;&\n]*\s--full\b/.test(c) && !flag('check') && !flag('plan'),
+		'полный набор — когда в tasks.md закрыты все группы, кроме последней; раньше — только /check full',
+		'быстрая проверка: node harness/bin/check.mjs'
 	],
-	[(c, plain, flag) => runsAllTests(plain) && !flag('check'), 'все тесты — только в /check; в процессе — тесты тронутых файлов'],
+	[(c, plain, flag) => runsAllTests(plain) && !flag('check'), 'все тесты — только в /check full',
+		'тесты тронутых файлов: node harness/bin/test.mjs'],
 	[
 		(c, plain, flag) => (/\bplaywright\s+test\b/.test(plain) || new RegExp(`${PM}(?:run\\s+)?test:e2e`).test(plain)) && !flag('e2e'),
 		'e2e запускает владелец: /e2e'
 	]
 ];
 
+// Третье — флаг, который нужен разрешённой команде дальше (git-хук).
 const ASK = [
+	[(c, plain) => git('merge').test(plain) && !/--(abort|quit)\b/.test(plain), 'git merge двигает ветку', 'merge'],
 	[(c, plain) => new RegExp(`${GIT}reset\\b[^|;&\\n]*--(hard|merge|keep)\\b`).test(plain), 'git reset --hard стирает незакоммиченное'],
 	[(c, plain) => new RegExp(`${GIT}checkout\\b[^|;&\\n]*(\\s--(\\s|$)|\\s\\.(\\s|$)|\\s-f\\b|\\s--force\\b)`).test(plain), 'git checkout стирает правки файлов'],
 	[
@@ -96,10 +114,11 @@ const ASK = [
 export const denyReasons = DENY.map(([, reason]) => reason);
 export const askReasons = ASK.map(([, reason]) => reason);
 
-export function judge(command, flag) {
+export function judge(text, flag, isOwn = () => false) {
+	const command = text.replace(/\\\r?\n/g, ' ');
 	const plain = unquote(command);
-	const denied = DENY.find(([test]) => test(command, plain, flag));
-	if (denied) return { decision: 'deny', reason: `${denied[1]}. Не обходить: сообщи владельцу и остановись` };
+	const denied = DENY.find(([test]) => test(command, plain, flag, isOwn));
+	if (denied) return { decision: 'deny', reason: `${denied[1]}. ${denied[2] ? `Вместо этого — ${denied[2]}` : 'Не обходить: сообщи владельцу и остановись'}` };
 	const asked = ASK.find(([test]) => test(command, plain, flag));
-	return asked ? { decision: 'ask', reason: asked[1] } : null;
+	return asked ? { decision: 'ask', reason: asked[1], flag: asked[2] } : null;
 }

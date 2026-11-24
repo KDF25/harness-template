@@ -1,8 +1,11 @@
-// Агент без флага commit не двигает и не удаляет существующие ветки.
+// Агент без флага commit не двигает и не удаляет существующие ветки. Мерж — после «да» владельца: флаг ставит guard-shell.
 import { readFileSync } from 'node:fs';
 import { hasFlag, isAgent, refuse, tryGit } from './lib.mjs';
 
-if (isAgent() && !hasFlag('commit')) {
+// Имя операции git кладёт сам: чужая команда с флагом merge ветку не сдвинет.
+const merging = () => /^merge\b/.test(process.env.GIT_REFLOG_ACTION ?? '') && hasFlag('merge');
+
+if (isAgent() && !hasFlag('commit') && !merging()) {
 	const moved = readFileSync(0, 'utf8')
 		.split('\n')
 		.map((line) => line.split(' '))

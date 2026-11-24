@@ -1,5 +1,5 @@
 // Общее для хуков Claude Code.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hasFlag, stateDir, tryGitClean } from '../githooks/lib.mjs';
 
@@ -37,12 +37,6 @@ export const flagged = (name) => {
 	return Boolean(top) && hasFlag(name, top);
 };
 
-// Какие записи знания уже выданы в этом контексте: основному агенту или субагенту.
-export const injectedFile = (top, session, agent) => {
-	const name = [session, agent].filter(Boolean).map((part) => String(part).replace(/[^\w-]/g, '')).join('--');
-	return join(stateDir(top), 'injected', `${name}.json`);
-};
-
 export function decide(permissionDecision, reason) {
 	console.log(
 		JSON.stringify({
@@ -52,6 +46,40 @@ export function decide(permissionDecision, reason) {
 	process.exit(0);
 }
 
-export function addContext(hookEventName, additionalContext) {
-	console.log(JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext } }));
+const CONTEXT_LIMIT = 150_000;
+const TAIL = 512 * 1024;
+
+// Сколько контекста ушло в последний запрос: по хвосту транскрипта. Формат не документирован — не прочитали, молчим.
+function contextSize(transcript) {
+	try {
+		const file = openSync(transcript, 'r');
+		try {
+			const { size } = fstatSync(file);
+			const buffer = Buffer.alloc(Math.min(size, TAIL));
+			readSync(file, buffer, 0, buffer.length, size - buffer.length);
+			for (const line of buffer.toString('utf8').split('\n').reverse()) {
+				if (!line.includes('"usage"')) continue;
+				try {
+					const { isSidechain, message } = JSON.parse(line);
+					const usage = !isSidechain && message?.usage;
+					if (usage) return (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
+				} catch {
+					// Первая строка хвоста обрезана.
+				}
+			}
+		} finally {
+			closeSync(file);
+		}
+	} catch {
+		// Нет транскрипта.
+	}
+	return 0;
+}
+
+// Только предупреждение: решает владелец.
+export function warnContext(transcript) {
+	const size = contextSize(transcript);
+	if (size <= CONTEXT_LIMIT) return;
+	const text = `контекст ${Math.round(size / 1000)} тыс., реализация с ним дорогая: лучше /clear и «продолжай» — план лежит в openspec/changes`;
+	console.log(JSON.stringify({ systemMessage: `harness: ${text}` }));
 }

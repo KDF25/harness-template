@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { COMMIT_TYPES as TYPES, findMarker, git, isAgent, readManifest, refuse, role } from './lib.mjs';
+import { COMMIT_TYPES as TYPES, findMarker, git, hasFlag, isAgent, readManifest, refuse, role, tryGit } from './lib.mjs';
 
 const MAX_HEADER = 72;
 // «Название:», сразу под ним буллеты; перенос длинного буллета — с отступом в два пробела.
@@ -63,8 +63,11 @@ function checkBody(type, body) {
 	if (type === 'fix' && !FIX.test(parts[0])) refuse('fix без причины', 'первыми идут строки Where, Cause, Fix');
 }
 
+// Сообщение мержа пишет сам git: формат блоков к нему не относится.
+const isMerge = message.startsWith('Merge ') && hasFlag('merge') && Boolean(tryGit(['rev-parse', '-q', '--verify', 'MERGE_HEAD']));
+
 // Формат обязателен для агента. Свои коммиты владелец пишет как хочет.
-if (isAgent()) {
+if (isAgent() && !isMerge) {
 	const [header, blank, ...rest] = message.split('\n');
 	const type = new RegExp(`^(${TYPES.join('|')}): [^A-Z\\s].*[^.]$`).exec(header)?.[1];
 	if (!type) refuse(`заголовок не по формату: «${header}»`, `<тип>: <что сделано> — с маленькой буквы, без scope и точки; типы: ${TYPES.join(', ')}`);

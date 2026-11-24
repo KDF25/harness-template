@@ -1,13 +1,15 @@
-// Ничего не проверяет, только снимает флаги. /commit может идти несколько ответов: его флаг живёт до последнего коммита
+// Ничего не проверяет, только снимает флаги и счётчики повторов: остановка и есть «сообщил владельцу».
+// /commit может идти несколько ответов: его флаг живёт до последнего коммита
 // (коммит харнеса позже флага и catalog без правок) или 30 минут.
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { stateDir, tryGitClean } from '../githooks/lib.mjs';
 import { clearFlag, harnessDir, root, templatePath } from './lib.mjs';
 
 const top = root();
 if (top) {
-	for (const name of ['check', 'e2e', 'review']) clearFlag(name, top);
+	for (const name of ['check', 'e2e', 'review', 'force', 'merge']) clearFlag(name, top);
+	rmSync(join(stateDir(top), 'loop.json'), { force: true });
 
 	const flag = join(stateDir(top), 'commit');
 	const harness = harnessDir(top);

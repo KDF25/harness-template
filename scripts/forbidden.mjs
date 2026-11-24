@@ -14,7 +14,8 @@ async function table(template) {
 		...rules.askReasons.map((reason) => [reason, 'вопрос владельцу', 'harness/hooks/shell-rules.mjs']),
 		['коммит вне /commit, сдвиг веток, пуш', 'отказ git-хука', 'harness/githooks/'],
 		['следы обвязки в коде и сообщениях, Co-Authored-By', 'отказ git-хука', 'harness/githooks/'],
-		['субагенты reviewer-* вне /review', 'отказ', 'harness/hooks/guard-agent.mjs']
+		['субагенты reviewer-* вне /review', 'отказ', 'harness/hooks/guard-agent.mjs'],
+		['--force, который владелец не набирал', 'отказ', 'harness/hooks/guard-skill.mjs']
 	];
 	if (settings.autoMemoryEnabled === false) rows.push(['автопамять Claude Code', 'выключена', '.claude/settings.json']);
 	return ['| Действие | Что будет | Где |', '|---|---|---|', ...rows.map((row) => `| ${row.join(' | ')} |`)].join('\n');

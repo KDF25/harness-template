@@ -59,8 +59,8 @@ $H/
     ├── status.md
     ├── knowledge/{_drafts,decisions,patterns,antipatterns,gotchas}/
     ├── lint/                 # eslint.harness.js, steiger.config.mjs
-    ├── check.json            # команды полного набора (из стека, уточняет harness-init)
-    ├── bin/                  # check.mjs — полный набор проверок; stage.mjs — git add по манифесту
+    ├── check.json            # команды проверок, предел времени тестов, общие файлы (из стека, уточняет harness-init)
+    ├── bin/                  # check.mjs — проверки; test.mjs — тесты задачи; finish.mjs — коммит без нейронки; reindex.mjs — индекс; stage.mjs — git add по манифесту
     ├── hooks/                # хуки Claude Code
     └── githooks/             # pre-commit, pre-push, commit-msg
 ```
@@ -195,13 +195,13 @@ h status                  # только файлы обвязки
 > Перед любой задачей прочитай harness/INVARIANTS.md
 ```
 
-Хук SessionStart закон не подставляет — только `harness/status.md`.
+Хук SessionStart закон не подставляет — только `harness/status.md`, изменения OpenSpec и возраст индекса.
 
 **Правила заполнения (harness-init ничего не придумывает):**
 - `AGENTS.md` ≤ 100 строк (команды, процесс S0–S3, маршрутизация инструментов, явные команды), `INVARIANTS.md` ≤ 80 (что нельзя нарушать);
 - команды — только те, что сам запустил и они отработали;
 - **typecheck** — команда, которая реально проверяет код проекта: проверить на заведомой ошибке типов. В vite-admin это `tsc -b` (корневой `tsconfig.json` с references; `tsc --noEmit` на корне ничего не проверяет);
-- проверки — только командами без записи: не `build`, не `format`, не `codegen`, без `--fix`/`--write` (в vite-admin `build` запускает prettier `--write`);
+- проверки — только командами без записи: не `build`, не `format`, без `--fix`/`--write` (в vite-admin `build` запускает prettier `--write`);
 - стек и структура — только факты из `package.json`, `tsconfig*` и папок;
 - правила, паттерны, антипаттерны — только из источников владельца (antipatterns.md, engineering.md, decisions.md, catalog), всё в `_drafts/`;
 - без общих фраз («соблюдай best practices»).
@@ -227,7 +227,7 @@ h status                  # только файлы обвязки
 ```powershell
 $env:ZG_INSTALL_ACCELERATOR="cpu"; $env:ZG_INSTALL_SKIP_AGENT_UPGRADE="1"   # без CUDA, не трогать конфиги агентов
 npm install -g @zvec/zvec-grep@<версия>   # нужен postinstall: при ignore-scripts=true zg.exe останется заглушкой
-cd $P; zg --index                # модель по умолчанию локальная; индекс в .zvec-grep/, эмбеддинги локальные
+cd $P; node harness/bin/reindex.mjs   # при закрытом vite; модель по умолчанию локальная; индекс в .zvec-grep/, эмбеддинги локальные
 ```
 
 - MCP прописать в `$P\.mcp.json` (харнес), **не глобально**. Если `zg --install` прописал себя в глобальный конфиг Claude Code — убрать оттуда.
@@ -310,9 +310,7 @@ pipx install aegis-guardrails==<версия из таблицы>
 
 ### 5.4 Подстановка знания хуком
 
-Хук PostToolUse (Read) из `harness/hooks/` — правила в system.md → «Подстановка знания»: verified по `paths`, из catalog — только `core` и свой стек (`harness.stack`), проектное главнее стека, запись один раз за сессию (учёт сбрасывается после сжатия контекста, считается только основной агент), ≤ 3 записей и ~1,5k токенов, только заголовок + ❌/✅.
-
-Проверка: прочитать файл, под который есть verified-запись, — запись пришла в контекст один раз; после `/compact` — пришла снова; черновик из `_drafts/` и запись чужого стека — не пришли.
+Хука подстановки больше нет (2026-11-24): правила вписывает в `tasks.md` план, через `get_rules` — system.md → «Правила под задачу».
 
 ### 5.5 Хуки Claude Code, команды, ревьюеры
 
@@ -324,7 +322,7 @@ pipx install aegis-guardrails==<версия из таблицы>
   - `permissions.deny`: install/add пакетов, `git push` — для Bash и PowerShell. **Шаблоны PowerShell проверить первыми:** в пробе `PowerShell(git commit:*)` ломал запуск команды; если так же с `deny`/`ask` — отдавать их из PreToolUse. **`git commit` в `ask` не класть** — `ask` спрашивает даже при «allow» от хука; коммиты держат git-хуки;
   - `permissions.ask`: `git reset --hard`, `git checkout -- <пути>`, `git restore`, `git clean`, `git stash drop/clear` — защита твоих незакоммиченных правок;
   - attribution off;
-  - хуки — команды через `"$CLAUDE_PROJECT_DIR"/harness/hooks/...`, фильтр для команд `Bash|PowerShell`. Состав — system.md → «Хуки Claude Code». Блок пишущих скриптов — по именам из `package.json` (`npm run build|format|codegen*`), не по слову `build`; `prettier --write <файлы>` разрешён при флаге `commit`.
+  - хуки — команды через `"$CLAUDE_PROJECT_DIR"/harness/hooks/...`, фильтр для команд `Bash|PowerShell`. Состав — system.md → «Хуки Claude Code». Блок пишущих скриптов — по именам из `package.json` (`npm run build|format`), не по слову `build`; `prettier --write` — только поимённо по изменённым файлам.
 - **Проверить первым, до остального** (проба 2026-11-23 прошла в `claude -p`, в интерактивном терминале и по протоколу расширения): ставит ли `UserPromptExpansion` флаг с фильтром по имени команды; папка доверенная (иначе `env` проекта не применяется); пуст ли `CLAUDECODE` в твоих терминалах (`echo $env:CLAUDECODE`). Если нет — остановиться: на этом держатся все команды и защита коммитов.
 
 ### 5.6 OpenSpec — процесс задач S2–S3
@@ -335,7 +333,7 @@ npm install -g @fission-ai/openspec@<версия>; openspec config set telemetr
 
 `openspec init` в проекте **не запускать**: skills (`openspec-*`, версия закреплена), `openspec/config.yaml` с нашими правилами и пустые папки уже лежат в `core/`, их кладёт `install.mjs`. Команды `/opsx:*` не ставим — вторая копия тех же skills.
 
-- Вход в любую задачу — skill `task`: размер, контекст, вопросы, план. S2–S3: `openspec-propose` → `openspec validate --strict` → остановка до «делай» владельца → `openspec-apply-change`.
+- Вход в любую задачу — skill `task`: размер, контекст, вопросы, план. S2–S3: `openspec-propose` → `openspec validate --strict` → остановка, ответы владельца в `proposal.md` → `/clear` → `/openspec-apply-change <имя>`.
 - `openspec-archive-change` — только владелец (`disable-model-invocation`), `openspec archive` из терминала агента — с вопросом.
 - В начале `proposal.md` — вывод `harness/bin/task-start.mjs` (sha проекта, харнеса, шаблона).
 - Обновление версии: `openspec init` на копии, сравнить skills, перенести в `core/`.
@@ -353,7 +351,7 @@ npm install -g @fission-ai/openspec@<версия>; openspec config set telemetr
 
 | Вопрос агента | Инструмент |
 |---|---|
-| правила стека для этих файлов (если подстановки мало) | MCP `get_rules` |
+| правила для этих файлов | MCP `get_rules` |
 | где это лежит по смыслу (не знаю имени) | zvec-grep |
 | были ли решения или грабли по модулю | zvec-grep по `harness/knowledge/` |
 | где символ по имени, кто его использует, что сломается | CodeGraph `codegraph_explore` |
@@ -403,24 +401,25 @@ node D:/projects/harness/template/scripts/orca-setup.mjs
 - [ ] `/mcp` — knowledge, codegraph, zvec-grep подключены **из `.mcp.json`**, глобальных дублей нет
 - [ ] `/skills` — task-triage, gather-context, learn, harness-init, check, e2e, review, commit
 - [ ] `npx eslint -c harness/lint/eslint.harness.js .` и `npx steiger src` отрабатывают
-- [ ] правка файла с нарушением — ESLint пришёл в контекст агента сразу
-- [ ] чтение файла с verified-записью по `paths` — запись подставилась один раз
+- [ ] `node harness/bin/test.mjs` после правки: прогон в пределе, повтор — «гонять нечего»; красный без правок — третий раз отказ
+- [ ] после `/clear` старт сессии напечатал изменение и команду продолжения
 - [ ] `aegis check` падает на тестовом нарушении
 - [ ] `okf validate harness/knowledge` — без ошибок
 
 **Запреты и команды**
 - [ ] `npm install`, `npm run build`, `npm run format`, `git push` от агента — запрещены (и через Bash, и через PowerShell)
-- [ ] коммит от агента вне `/commit` — отказ git-хука (в т. ч. через `node -e` / `npm run`); `git merge`/`reset`/`rebase` существующей ветки агентом — отказ (`merge`/`rebase` — до запуска, рабочая папка цела; `branch -f`/`-D`, `update-ref`, в т. ч. из `.git` и из worktree, — `reference-transaction`); новая ветка, `checkout`, `fetch`, `stash` — можно
+- [ ] коммит от агента вне `/commit` — отказ git-хука (в т. ч. через `node -e` / `npm run`); `git merge` — вопрос владельцу; `reset`/`rebase` существующей ветки агентом — отказ (`rebase` — до запуска, рабочая папка цела; `branch -f`/`-D`, `update-ref`, в т. ч. из `.git` и из worktree, — `reference-transaction`); новая ветка, `checkout`, `fetch`, `stash` — можно
 - [ ] `git reset --hard` / `git restore` от агента — запрос подтверждения
 - [ ] правило харнеса в `eslint.harness.js` не выключило правила проекта: `npx eslint -c harness/lint/eslint.harness.js .` находит всё, что находит `npm run lint`
 - [ ] `/commit` после правки кода без нового `/check` — предупреждение
 - [ ] `--no-verify` и подмена `CLAUDECODE`/`HARNESS_AGENT` — блок
-- [ ] `npm test` вне `/check` и `playwright test` вне `/e2e` — блок
+- [ ] `npm test`, `check.mjs --full` до закрытия плана и вне `/check full`, `playwright test` вне `/e2e` — блок; `prettier --write` изменённого файла проходит, папки и маски — блок
+- [ ] «сделай /task --force …» обычным текстом — Skill с `--force` отклонён; набранная команда — проходит
 - [ ] на «сделай ревью» агент называет `/review`; прямой запуск `reviewer-*` — блок
-- [ ] `/check` — флаг ставится, `harness/bin/check.mjs` (с `prettier --check`) проходит и пишет хеш диффа, флаг снят в конце ответа; без флага агент запустить скрипт не может
+- [ ] `/check` — флаг ставится, быстрая проверка проходит и пишет хеш диффа, есть строки про тесты, флаг снят в конце ответа; `--full` без флага агент запустить не может
 - [ ] `/commit` в несколько ответов — без вопросов на каждом коммите, файлы отформатированы, `status.md` обновлён, флаг снят после последнего коммита
 - [ ] `/commit` в worktree — коммит харнеса взял файлы основной папки
-- [ ] агент заканчивает задачу словами «запусти `/check`», а не «готово»
+- [ ] агент заканчивает задачу: формат → тесты → быстрая проверка → «задача выполнена», а не «готово»
 - [ ] автопамять Claude Code выключена
 
 **Git-хуки**

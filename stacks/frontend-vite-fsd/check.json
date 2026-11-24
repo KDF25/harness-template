@@ -8,6 +8,7 @@
 		"batches": 1,
 		"retryLimit": 10,
 		"retryTimeout": 15000,
-		"fullPattern": "^(package(-lock)?\\.json|(vite|vitest)\\.config\\.ts|tsconfig.*\\.json|public/locales/|src/app/(test|mws)/|src/entities/[^/]+/(mock|handlers)/)"
+		"limitSeconds": 180,
+		"sharedPattern": "^(src/app/|src/shared/(api|config)/|src/entities/[^/]+/(mock|handlers)/|public/locales/)"
 	}
 }

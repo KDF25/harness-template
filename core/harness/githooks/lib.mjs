@@ -153,6 +153,18 @@ export function runCheck(cwd) {
 	}
 }
 
+// Изменённое в рабочей папке и уже закоммиченное в ветке: при пуше рабочая папка чистая.
+export function changedFiles(top) {
+	const lists = [
+		['diff', '--name-only', '-z', '--diff-filter=ACMR', 'HEAD'],
+		['ls-files', '--others', '--exclude-standard', '-z']
+	];
+	const base = tryGitClean(top, ['merge-base', 'HEAD', 'origin/main']);
+	if (base) lists.push(['diff', '--name-only', '-z', '--diff-filter=ACMR', base, 'HEAD']);
+	const files = lists.flatMap((args) => gitClean(top, args).split('\0').filter(Boolean));
+	return [...new Set(files)].map(slash).filter((file) => existsSync(join(top, file)));
+}
+
 // Хеш текущих изменений: /commit сверяет его с последним зелёным /check.
 export function diffHash(top) {
 	const hash = createHash('sha256').update(gitClean(top, ['diff', 'HEAD', '--binary', '--no-ext-diff', '--no-color']));

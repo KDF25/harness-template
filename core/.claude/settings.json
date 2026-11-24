@@ -23,18 +23,12 @@
 				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/guard-agent.mjs" }]
 			},
 			{
-				"matcher": "Edit|Write|NotebookEdit",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/guard-edit.mjs" }]
-			}
-		],
-		"PostToolUse": [
-			{
-				"matcher": "Edit|Write",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/lint-edit.mjs", "timeout": 60 }]
+				"matcher": "Skill",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/guard-skill.mjs" }]
 			},
 			{
-				"matcher": "Read",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/inject-knowledge.mjs" }]
+				"matcher": "Edit|Write|NotebookEdit",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/guard-edit.mjs" }]
 			}
 		],
 		"Stop": [
