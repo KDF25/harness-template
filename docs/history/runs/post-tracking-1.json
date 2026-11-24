@@ -1,0 +1,52 @@
+{
+	"id": "post-tracking-1",
+	"task": "post-tracking: экран сроков отслеживания постов",
+	"size": "S2",
+	"project": "vite-admin",
+	"harness": {
+		"template": "eaf6969 (задача шла на состоянии до коммита)",
+		"harness": "88ec79c"
+	},
+	"diff": {
+		"repo": "D:/projects/main/<group>/vite-admin",
+		"base": "df7c6eb",
+		"result": "59a3a55"
+	},
+	"restore": "git fetch D:/projects/harness/<group>/rerun-post-tracking/admin-refs.bundle refs/heads/main:refs/heads/old-post-tracking",
+	"conditions": "машина занята: автор гонял ESLint и замеры, работал vite; ответов бэкенда не было, готовились по ходу; одна сессия без /clear",
+	"manual": {
+		"owner_fixes": "описание страницы убрано; 13 файлов формата после коммита",
+		"quality": "владельца устроило с первого раза"
+	},
+	"phases": [
+		{
+			"name": "1-analysis",
+			"session": "432030de-9612-4819-a618-783542876712",
+			"from": "2026-11-23T14:04:50Z",
+			"to": "2026-11-23T14:46:30Z",
+			"note": "разбор ТЗ и вопросы бэкенду"
+		},
+		{
+			"name": "2-plan",
+			"session": "432030de-9612-4819-a618-783542876712",
+			"from": "2026-11-23T14:58:51Z",
+			"to": "2026-11-23T15:04:05Z",
+			"note": "«делай OpenSpec» → план записан"
+		},
+		{
+			"name": "3-code",
+			"session": "432030de-9612-4819-a618-783542876712",
+			"from": "2026-11-23T15:13:50Z",
+			"to": "2026-11-23T16:27:31Z",
+			"diff": true,
+			"note": "«делай» → «задача выполнена»"
+		},
+		{
+			"name": "4-to-commit",
+			"session": "432030de-9612-4819-a618-783542876712",
+			"from": "2026-11-23T15:13:50Z",
+			"to": "2026-11-23T16:38:45Z",
+			"note": "окно прежнего замера: «делай» → коммит владельца (включает 3-code)"
+		}
+	]
+}

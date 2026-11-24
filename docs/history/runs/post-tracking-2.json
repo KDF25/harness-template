@@ -1,0 +1,44 @@
+{
+	"id": "post-tracking-2",
+	"task": "та же задача повторно на новой обвязке, ветка от той же базы",
+	"size": "S2",
+	"project": "vite-admin",
+	"harness": {
+		"template": "c2dc1be",
+		"harness": "fe8fcb0"
+	},
+	"diff": {
+		"repo": "D:/projects/main/<group>/vite-admin",
+		"base": "df7c6eb",
+		"result": "d3a1f11"
+	},
+	"conditions": "машина свободна; ответы бэкенда готовы; прежний код, план и метки git убраны; /clear между планом и кодом",
+	"manual": {
+		"owner_fixes": "описание страницы убрано; пункт меню перенесён в «Юзерботы»; автор: дата с поясом, вторая строка названия",
+		"quality": "владелец оставил эту версию"
+	},
+	"phases": [
+		{
+			"name": "2-plan",
+			"session": "bc85a718-f3af-465d-9443-ff2aa5c50c33",
+			"from": "2026-11-24T01:49:10Z",
+			"to": "2026-11-24T01:56:25Z",
+			"note": "/task → план записан"
+		},
+		{
+			"name": "3-code",
+			"session": "7f42c94a-d6b4-4573-8e02-32a003cf7fce",
+			"from": "2026-11-24T02:27:58Z",
+			"to": "2026-11-24T02:49:15Z",
+			"diff": true,
+			"note": "/openspec-apply-change → «задача выполнена»"
+		},
+		{
+			"name": "4-rework",
+			"session": "7f42c94a-d6b4-4573-8e02-32a003cf7fce",
+			"from": "2026-11-24T02:49:49Z",
+			"to": "2026-11-24T02:51:31Z",
+			"note": "правки владельца"
+		}
+	]
+}

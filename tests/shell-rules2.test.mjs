@@ -1,0 +1,11 @@
+// Разбор команд агента, дополнение: node tests/shell-rules2.test.mjs
+import { judge } from '../core/harness/hooks/shell-rules.mjs';
+const T = [
+  ['deny', 'npx eslint . --suppress-all'], ['deny', 'npx eslint src --suppress-rule harness/file-size'], ['deny', 'npx eslint . --prune-suppressions'],
+  [null, 'npx eslint -c harness/lint/eslint.harness.js --suppressions-location harness/lint/suppressions.json src/a.ts'], [null, 'npx eslint --pass-on-unpruned-suppressions src/a.ts'],
+  ['deny', 'echo {} > harness/lint/suppressions.json'], ['deny', 'sed -i s/1/9/ harness/lint/suppressions.json'], ['deny', 'rm harness/lint/suppressions.json'], ['deny', 'Set-Content harness/lint/suppressions.json x'],
+  [null, 'cat harness/lint/suppressions.json'], [null, 'git diff harness/lint/suppressions.json'], [null, 'grep -c void harness/lint/suppressions.json']
+];
+let bad = 0;
+for (const [want, cmd] of T) { const got = judge(cmd, () => false)?.decision ?? null; if (got !== want) { bad += 1; console.log('BAD', cmd, want, got); } }
+console.log(`команд ${T.length}, расхождений ${bad}`);

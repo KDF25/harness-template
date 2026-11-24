@@ -1,0 +1,50 @@
+{
+	"id": "author",
+	"task": "работа автора обвязки",
+	"project": "harness",
+	"conditions": "одна сессия с двумя сжатиями; в окно попадают ожидания фоновых прогонов",
+	"phases": [
+		{
+			"name": "2026-11-22-audit",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-22T11:29:00Z",
+			"to": "2026-11-23T06:34:00Z"
+		},
+		{
+			"name": "2026-11-23-foundation",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-23T06:34:00Z",
+			"to": "2026-11-23T11:20:00Z"
+		},
+		{
+			"name": "2026-11-23-knowledge-rules",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-23T11:20:00Z",
+			"to": "2026-11-23T14:26:00Z"
+		},
+		{
+			"name": "2026-11-23-openspec-first-task",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-23T14:26:00Z",
+			"to": "2026-11-23T16:44:00Z"
+		},
+		{
+			"name": "2026-11-24-fast-finish-a-analysis",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-23T16:44:00Z",
+			"to": "2026-11-23T23:31:00Z"
+		},
+		{
+			"name": "2026-11-24-fast-finish-b-build",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-23T23:31:00Z",
+			"to": "2026-11-24T01:50:00Z"
+		},
+		{
+			"name": "2026-11-24-fast-finish-c-rerun",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-24T02:49:00Z",
+			"to": "2026-11-24T03:17:00Z"
+		}
+	]
+}

@@ -1,0 +1,15 @@
+run,phase,date,formula,models,min_window,min_active,min_checks,requests,weight_m,weight_sub_m,cache_read_m,cache_write_k,output_k,ctx_start_k,ctx_end_k,ctx_max_k,ctx_avg_k,tools,tool_errors,harness_denials,owner_messages,files,lines_added,lines_code,lines_tests,lines_codegen,lines_locales,lines_mocks,min_per_1000,weight_per_1000
+author,2026-11-22-audit,2026-11-22,v1,claude-opus-5-5,1145,119.4,0,79,3.96,0.26,15.2,638,233,43,411,411,200,189,3,0,33,,,,,,,,,
+author,2026-11-23-foundation,2026-11-23,v1,claude-opus-5-5,286,120.7,76.6,112,6.14,0.46,36.1,662,240,60,539,539,329,241,12,0,12,,,,,,,,,
+author,2026-11-23-knowledge-rules,2026-11-23,v1,claude-opus-5-5,186,48,14.5,85,7.25,0,58,287,175,540,826,826,686,137,3,0,22,,,,,,,,,
+author,2026-11-23-openspec-first-task,2026-11-23,v1,claude-opus-5-5,138,21.8,0.7,40,6.61,0,31.5,1610,47,827,804,892,828,48,2,0,9,,,,,,,,,
+author,2026-11-24-fast-finish-a-analysis,2026-11-23,v1,claude-opus-5-5,407,24,1.1,47,6.4,1.46,41.1,901,97,804,966,966,893,37,1,0,20,,,,,,,,,
+author,2026-11-24-fast-finish-b-build,2026-11-23,v1,claude-opus-5-5,139,105.1,44.8,66,2.47,0,14.2,243,113,966,281,966,219,97,6,0,11,,,,,,,,,
+author,2026-11-24-fast-finish-c-rerun,2026-11-24,v1,claude-opus-5-5,28,10.8,0.7,27,1.83,0,9.4,361,34,283,390,390,360,39,2,0,6,,,,,,,,,
+post-tracking-1,1-analysis,2026-11-23,v1,claude-opus-5-5,41.7,5.1,0,15,0.66,0,1.7,173,29,47,173,173,124,28,1,0,4,,,,,,,,,
+post-tracking-1,2-plan,2026-11-23,v1,claude-opus-5-5,5.2,4.1,0,12,0.67,0,2.9,127,24,179,300,300,254,36,1,0,2,,,,,,,,,
+post-tracking-1,3-code,2026-11-23,v1,claude-opus-5-5,73.7,67.9,32.2,84,4.97,0,29.5,816,79,287,431,431,361,117,2,0,2,72,2000,878,599,121,209,193,34,2.48
+post-tracking-1,4-to-commit,2026-11-23,v1,claude-opus-5-5,84.9,69.1,32.2,90,5.24,0,32.1,816,81,287,434,434,366,118,2,0,8,,,,,,,,,
+post-tracking-2,2-plan,2026-11-24,v1,claude-opus-5-5,7.3,5,0,14,0.84,0,1.9,242,32,45,242,242,154,42,1,1,2,,,,,,,,,
+post-tracking-2,3-code,2026-11-24,v1,claude-opus-5-5,21.3,21.3,11.5,30,1.51,0,6.3,266,70,48,290,290,218,53,4,0,1,85,2330,1051,736,121,216,206,9.1,0.65
+post-tracking-2,4-rework,2026-11-24,v1,claude-opus-5-5,1.7,1.7,1.3,4,0.14,0,1.2,7,3,291,296,296,294,3,0,0,1,,,,,,,,,
