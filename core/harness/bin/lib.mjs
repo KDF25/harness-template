@@ -152,6 +152,11 @@ export function refuseFull(key) {
 	return null;
 }
 
+// Прогон до тестов не дошёл — он дешёвый, в лимит не считаем.
+export function forgetFull(key) {
+	if (isAgent()) writeJson('full.json', readJson('full.json', []).filter((run) => run.key !== key));
+}
+
 export function remember(name, key, result) {
 	if (!isAgent()) return;
 	const all = readJson('loop.json', {});

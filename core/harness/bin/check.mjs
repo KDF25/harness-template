@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { changedFiles, diffHash, lintArgs, slash, tryGitClean } from '../githooks/lib.mjs';
-import { bin, config, countUnstable, digest, disabledTests, receiptLines, refuseFull, remember, repeated, saveLog, snapshot, state as dir, testState, toolEnv, top, writeReceipt } from './lib.mjs';
+import { bin, config, countUnstable, digest, disabledTests, forgetFull, receiptLines, refuseFull, remember, repeated, saveLog, snapshot, state as dir, testState, toolEnv, top, writeReceipt } from './lib.mjs';
 
 const full = process.argv.includes('--full');
 const current = diffHash(top);
@@ -132,6 +132,7 @@ function eslintStep() {
 	return code.length ? () => chunked(code, eslint) : null;
 }
 
+let failed = 0;
 const steps = [
 	['prettier', format.length ? () => chunked(format, (files) => run([bin('prettier/bin/prettier.cjs'), '--check', ...files])) : null],
 	['typecheck', () => run([bin(config.typecheck[0]), ...config.typecheck.slice(1)])],
@@ -153,10 +154,10 @@ const steps = [
 			? () => chunked(changed, (files) => spawnSync('aegis', ['check', ...files], { cwd: top, env, encoding: 'utf8' }))
 			: null
 	],
-	...(full ? [['тесты', runTests]] : [])
+	// Тесты — минуты: при красной статике их всё равно гонять заново.
+	...(full ? [['тесты', () => (failed ? null : runTests())]] : [])
 ];
 
-let failed = 0;
 for (const [name, start] of steps) {
 	if (!start) {
 		console.log(`–  ${name}: нечего проверять`);
@@ -164,6 +165,11 @@ for (const [name, start] of steps) {
 	}
 	const began = Date.now();
 	const result = start();
+	if (!result) {
+		console.log(`–  ${name}: не запускались, сначала исправь ошибки выше`);
+		forgetFull(current);
+		continue;
+	}
 	const seconds = Math.round((Date.now() - began) / 1000);
 	const output = `${result.stdout ?? ''}${result.stderr ?? ''}${result.error ? `\n${result.error.message}` : ''}`.trim();
 	const summary = output.split('\n').filter((line) => /problems? \(|^Found \d+|^\s*Tests {2}\d/.test(line)).at(-1)?.trim() ?? '';

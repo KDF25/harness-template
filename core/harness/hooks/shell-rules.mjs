@@ -4,6 +4,10 @@ const GIT = String.raw`\bgit(?:\.exe)?(?:\s+(?:-[cC]\s+\S+|--(?:git-dir|work-tre
 const PM = String.raw`\b(?:npm|pnpm|yarn|bun)(?:\.cmd)?\s+`;
 const git = (names) => new RegExp(`${GIT}(?:${names})(?![-\\w])`);
 
+// Тело heredoc, которое cat или tee пишет в файл, — текст, а не команды. Только с кавычками у метки (без подстановок) и без конвейера дальше.
+const HEREDOC = /(^|[\n;&(]\s*)((?:cat|tee)\b[^\n|]*<<-?[ \t]*(['"])(\w+)\3[^\n|]*\n)[\s\S]*?\n[ \t]*\4(?=[ \t]*(?:\n|$))/g;
+const dropText = (command) => command.replace(HEREDOC, '$1$2');
+
 const unquote = (command) => command.replace(/'[^']*'|"[^"]*"/g, '""');
 // Аргументы команды до конца простой команды (до |, ;, &, перевода строки).
 const tail = (command, pattern) => {
@@ -115,7 +119,7 @@ export const denyReasons = DENY.map(([, reason]) => reason);
 export const askReasons = ASK.map(([, reason]) => reason);
 
 export function judge(text, flag, isOwn = () => false) {
-	const command = text.replace(/\\\r?\n/g, ' ');
+	const command = dropText(text.replaceAll('\r\n', '\n')).replace(/\\\n/g, ' ');
 	const plain = unquote(command);
 	const denied = DENY.find(([test]) => test(command, plain, flag, isOwn));
 	if (denied) return { decision: 'deny', reason: `${denied[1]}. ${denied[2] ? `Вместо этого — ${denied[2]}` : 'Не обходить: сообщи владельцу и остановись'}` };
