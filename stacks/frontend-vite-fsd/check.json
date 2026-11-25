@@ -9,6 +9,6 @@
 		"retryLimit": 10,
 		"retryTimeout": 15000,
 		"limitSeconds": 180,
-		"sharedPattern": "^(src/app/|src/shared/(api|config)/|src/entities/[^/]+/(mock|handlers)/|public/locales/)"
+		"sharedPattern": "^(src/app/|src/shared/(api|config)/|src/entities/.+/(mock|handlers)/|public/locales/)"
 	}
 }
