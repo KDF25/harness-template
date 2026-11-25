@@ -80,7 +80,7 @@ node $T\scripts\install.mjs prepare --project $P --harness $H --stack frontend-v
 | Стек | Проект-образец | Что даёт |
 |---|---|---|
 | `stacks/frontend-next-fsd` | next-app | Next.js App Router, next-intl, boundaries + steiger |
-| `stacks/frontend-vite-fsd` | vite-admin | Vite, react-router, react-i18next, boundaries + steiger |
+| `stacks/frontend-vite-fsd` | vite-admin, vite-platform | Vite, react-router, react-i18next, boundaries + steiger |
 | `stacks/backend-node` | analytics-service | слои http → application → ports, dependency-cruiser |
 
 Из стека:

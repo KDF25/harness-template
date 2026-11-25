@@ -292,7 +292,7 @@ template/
 │   └── .claude/{settings.json,agents/reviewer-behavior.md,agents/reviewer-architecture.md}   # .claude/skills — junction на .agents/skills, создаёт install
 ├── stacks/
 │   ├── frontend-next-fsd/{AGENTS.stack.md,INVARIANTS.stack.md,eslint.rules.mjs,steiger.config.mjs}
-│   ├── frontend-vite-fsd/{AGENTS.stack.md,INVARIANTS.stack.md,eslint.rules.mjs,steiger.config.mjs}   # vite-admin
+│   ├── frontend-vite-fsd/{AGENTS.stack.md,INVARIANTS.stack.md,eslint.rules.mjs,steiger.config.mjs}   # vite-admin, vite-platform
 │   └── backend-node/{AGENTS.stack.md,INVARIANTS.stack.md,.dependency-cruiser.json}
 ├── integrations/{openspec,codegraph,zvec-grep,okf,aegis,react-rules-mcp,git-hooks,orca}/
 └── catalog/               # межпроектное знание (OKF), только обезличенные примеры; где поведение зависит от стека — scope stack:<имя>

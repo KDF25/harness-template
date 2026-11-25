@@ -45,6 +45,30 @@
 			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
 			"from": "2026-11-24T02:49:00Z",
 			"to": "2026-11-24T03:17:00Z"
+		},
+		{
+			"name": "2026-11-24-history",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-24T03:18:00Z",
+			"to": "2026-11-24T04:40:00Z"
+		},
+		{
+			"name": "2026-11-25-vite-platform-a-plan",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-25T11:39:00Z",
+			"to": "2026-11-25T12:12:30Z"
+		},
+		{
+			"name": "2026-11-25-vite-platform-b-build",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-25T12:12:30Z",
+			"to": "2026-11-25T14:00:00Z"
+		},
+		{
+			"name": "2026-11-25-vite-platform-c-commit",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-25T21:10:00Z",
+			"to": "2026-11-25T21:30:00Z"
 		}
 	]
 }
