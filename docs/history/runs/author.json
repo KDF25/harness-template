@@ -69,6 +69,24 @@
 			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
 			"from": "2026-11-25T21:10:00Z",
 			"to": "2026-11-25T21:30:00Z"
+		},
+		{
+			"name": "2026-11-26-next-app-a-plan",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-26T17:56:48Z",
+			"to": "2026-11-26T18:04:30Z"
+		},
+		{
+			"name": "2026-11-26-next-app-b-build",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-26T18:04:30Z",
+			"to": "2026-11-26T19:00:00Z"
+		},
+		{
+			"name": "2026-11-26-next-app-c-commit",
+			"session": "c6be2273-da59-41f8-b0ed-6f0f841aa27f",
+			"from": "2026-11-26T19:00:00Z",
+			"to": "2026-11-26T19:15:00Z"
 		}
 	]
 }

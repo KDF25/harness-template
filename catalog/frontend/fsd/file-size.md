@@ -1,7 +1,7 @@
 ---
 type: AntiPattern
 title: "Файл разбит или раздут не по теме"
-scope: [stack:frontend-vite-fsd]
+scope: [stack:frontend-vite-fsd, stack:frontend-next-fsd]
 paths: ["src/**/types/**", "src/**/converters/**", "src/**/hooks/**", "src/**/lib/**"]
 enforcement: eslint:harness/file-size
 status: verified

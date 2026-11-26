@@ -1,7 +1,7 @@
 ---
 type: AntiPattern
 title: "Разбить файл ради строк"
-scope: [stack:frontend-vite-fsd]
+scope: [stack:frontend-vite-fsd, stack:frontend-next-fsd]
 paths: ["src/widgets/**/ui/**", "src/features/**/ui/**", "src/pages/**"]
 enforcement: eslint:harness/jsx-complexity
 status: verified

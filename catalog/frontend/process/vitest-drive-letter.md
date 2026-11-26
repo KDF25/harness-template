@@ -1,7 +1,7 @@
 ---
 type: Gotcha
 title: "Vitest из Git Bash: маленькая буква диска ломает запуск"
-scope: [stack:frontend-vite-fsd]
+scope: [stack:frontend-vite-fsd, stack:frontend-next-fsd]
 paths: ["src/**/*.test.ts", "src/**/*.test.tsx"]
 enforcement: none
 status: verified

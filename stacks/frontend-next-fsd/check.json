@@ -1,0 +1,14 @@
+{
+	"typecheck": ["typescript/bin/tsc", "--noEmit"],
+	"formatPattern": "^(src/.*\\.(js|jsx|ts|tsx|css)|config/.*\\.ts|messages/.*\\.json|e2e/.*\\.ts)$",
+	"steiger": "src",
+	"tests": {
+		"bin": "vitest/vitest.mjs",
+		"workers": 4,
+		"batches": 1,
+		"retryLimit": 10,
+		"retryTimeout": 15000,
+		"limitSeconds": 180,
+		"sharedPattern": "^(src/app/(test|msw|__providers)/|src/shared/(api|config)/|src/entities/.+/(mock|handlers)/|messages/)"
+	}
+}
