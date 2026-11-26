@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Набор проверок. Ничего не меняет в проекте.
 // По умолчанию — быстрый: формат, типы, ESLint изменённых, steiger; тесты по квитанции test.mjs, сами не гоняются.
-// --full (конец плана, git-хуки main, /check full) — ESLint всего проекта и все тесты.
+// --full (конец плана, пуш в main, /check full) — ESLint всего проекта и все тесты; зелёный на том же
+// содержимом файлов не повторяется. Коммит в main — быстрый набор.
 // Команды — harness/check.json (из стека, уточняет harness-init). При успехе пишет хеш изменений.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { changedFiles, diffHash, lintArgs, slash, tryGitClean } from '../githooks/lib.mjs';
+import { changedFiles, contentHash, diffHash, lintArgs, slash, tryGitClean } from '../githooks/lib.mjs';
 import { bin, config, countUnstable, digest, disabledTests, forgetFull, receiptLines, refuseFull, remember, repeated, saveLog, snapshot, state as dir, testState, toolEnv, top, writeReceipt } from './lib.mjs';
 
 const full = process.argv.includes('--full');
@@ -32,11 +33,18 @@ if (before && before.runs >= 2) {
 	process.exit(1);
 }
 
+// Полный набор на том же содержимом файлов уже зелёный — не повторяем (коммит, пуш, /check full).
+const content = full ? contentHash(top) : null;
+const fullGreen = full && existsSync(join(dir, 'check.full')) && readFileSync(join(dir, 'check.full'), 'utf8') === content;
+if (fullGreen) {
+	console.log('полный набор уже зелёный на этом коде — повтор не нужен');
+	process.exit(0);
+}
+
 const refused = full ? refuseFull(current) : null;
 if (refused) {
-	const green = existsSync(join(dir, 'check.full')) && readFileSync(join(dir, 'check.full'), 'utf8') === current;
-	console.log(green ? 'полный набор уже зелёный на этом состоянии кода' : `${refused}.\n→ Остановись и сообщи владельцу, что красное. Дальше — /check full.`);
-	process.exit(green ? 0 : 1);
+	console.log(`${refused}.\n→ Остановись и сообщи владельцу, что красное. Дальше — /check full.`);
+	process.exit(1);
 }
 
 const template = tryGitClean(top, ['config', '--get', 'harness.template']);
@@ -191,5 +199,5 @@ if (failed) {
 	process.exit(1);
 }
 writeFileSync(join(dir, 'check.hash'), current);
-if (full) writeFileSync(join(dir, 'check.full'), current);
+if (full) writeFileSync(join(dir, 'check.full'), content);
 console.log(full ? '\nполный набор зелёный' : '\nстатика зелёная; тесты — по строке выше');

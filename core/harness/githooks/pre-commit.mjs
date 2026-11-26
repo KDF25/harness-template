@@ -92,7 +92,8 @@ function commitProject() {
 	if (code.length && existsSync(join(top, config))) eslint(code, lintArgs(top));
 	else if (code.length) console.error('harness: в этой папке нет обвязки — ESLint харнеса не запущен');
 
-	if (tryGit(['symbolic-ref', '--short', '-q', 'HEAD']) === 'main') runCheck(top);
+	// Полный набор — на пуше в main; коммиту хватает быстрой проверки.
+	if (tryGit(['symbolic-ref', '--short', '-q', 'HEAD']) === 'main') runCheck(top, { full: false });
 
 	const drafts = join(top, 'harness', 'knowledge', '_drafts');
 	const count = existsSync(drafts) ? readdirSync(drafts).filter((name) => name.endsWith('.md')).length : 0;

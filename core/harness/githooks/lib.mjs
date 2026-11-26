@@ -143,14 +143,29 @@ export function underRoots(file, roots) {
 		.some((root) => (root.endsWith('/') ? file.startsWith(root) : file === root));
 }
 
-export function runCheck(cwd) {
+// Коммит в main — быстрая проверка; пуш в main — полный набор (зелёный на том же коде не повторяется).
+export function runCheck(cwd, { full = true } = {}) {
+	const what = full ? 'полный набор' : 'быстрая проверка';
 	const script = join(cwd, 'harness', 'bin', 'check.mjs');
-	if (!existsSync(script)) refuse('нет harness/bin/check.mjs — полный набор не запустить', 'прокинь обвязку (install.mjs link)');
+	if (!existsSync(script)) refuse(`нет harness/bin/check.mjs — ${what} не запустить`, 'прокинь обвязку (install.mjs link)');
 	try {
-		execFileSync(process.execPath, [script, '--full'], { cwd, env: cleanEnv(), stdio: 'inherit' });
+		execFileSync(process.execPath, [script, ...(full ? ['--full'] : [])], { cwd, env: cleanEnv(), stdio: 'inherit' });
 	} catch {
-		refuse('полный набор не прошёл', 'исправь ошибки выше; в main попадает только проверенное');
+		refuse(full ? 'полный набор не прошёл' : 'быстрая проверка не прошла', 'исправь ошибки выше; в main попадает только проверенное');
 	}
+}
+
+// Ключ полного набора — содержимое файлов проекта, а не дифф от HEAD: он одинаковый
+// до коммита и после, поэтому пуш после зелёного прогона его не повторяет.
+export function contentHash(top) {
+	const files = gitClean(top, ['ls-files', '--cached', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean);
+	const hash = createHash('sha256');
+	for (const file of [...new Set(files)].sort()) {
+		const path = resolve(top, file);
+		if (!existsSync(path) || statSync(path).isDirectory()) continue;
+		hash.update(file).update('\0').update(readFileSync(path)).update('\0');
+	}
+	return hash.digest('hex');
 }
 
 // Изменённое в рабочей папке и уже закоммиченное в ветке: при пуше рабочая папка чистая.
