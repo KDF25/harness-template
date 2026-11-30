@@ -2,6 +2,15 @@
 export const BEGIN = '# >>> private';
 export const END = '# <<< private';
 
+// Файлы стека, которые кладутся целиком: источник → место в харнесе.
+export const STACK_FILES = [
+	['eslint.rules.mjs', 'harness/lint/eslint.harness.js'],
+	['structure.rules.mjs', 'harness/lint/structure.rules.mjs'],
+	['suppressions.json', 'harness/lint/suppressions.json'],
+	['steiger.config.mjs', 'harness/lint/steiger.config.mjs'],
+	['check.json', 'harness/check.json']
+];
+
 export const projectExclude = (manifest) => [...manifest.roots, ...manifest.projectOnly];
 export const harnessWhitelist = (manifest) => [
 	'/*',

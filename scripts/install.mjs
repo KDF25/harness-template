@@ -23,18 +23,10 @@ import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { withForbidden } from './forbidden.mjs';
-import { BEGIN, END, harnessAttributes, harnessWhitelist, projectExclude } from './lists.mjs';
+import { BEGIN, END, harnessAttributes, harnessWhitelist, projectExclude, STACK_FILES } from './lists.mjs';
 
 const TEMPLATE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = JSON.parse(readFileSync(join(TEMPLATE, 'scripts/manifest.json'), 'utf8'));
-// Файлы стека, которые кладутся целиком: источник → место в харнесе.
-const STACK_FILES = [
-	['eslint.rules.mjs', 'harness/lint/eslint.harness.js'],
-	['structure.rules.mjs', 'harness/lint/structure.rules.mjs'],
-	['suppressions.json', 'harness/lint/suppressions.json'],
-	['steiger.config.mjs', 'harness/lint/steiger.config.mjs'],
-	['check.json', 'harness/check.json']
-];
 
 // Общие файлы: хозяин — шаблон, update их перезаписывает. Остальное — проектное.
 const SHARED = ['harness/githooks/', 'harness/hooks/', 'harness/bin/', '.agents/skills/', '.claude/agents/', '.claude/settings.json'];

@@ -1,3 +1,5 @@
+// git pre-push: агент → отказ всегда (пушит владелец). Проект: пушит и харнес в origin main (бэкап, сбой
+// не блокирует), пуш main → полный набор. Харнес и шаблон — больше ничего: без рекурсии и повторного набора.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gitClean, isAgent, refuse, role, runCheck, toplevel, tryGit, tryGitClean } from './lib.mjs';

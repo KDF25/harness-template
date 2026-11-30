@@ -1,3 +1,7 @@
+// git pre-commit, роль по git config harness.role. Везде: агент без флага commit → отказ.
+// Проект: охрана от утечек обвязки, ESLint харнеса, в main — быстрая проверка. Харнес: пути по манифесту,
+// пределы закона, списки exclude, enforcement, шапки записей знания, gitleaks, lint. Шаблон: типы коммитов,
+// gitleaks, записи catalog, доки (scripts/check-docs.mjs).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -177,15 +181,26 @@ function checkCommitTypes() {
 	}
 }
 
-function commitTemplate() {
+// Доки шаблона против кода (пути, ссылки, README механики, предел system.md) — по индексу: что уходит в коммит.
+// Сам скрипт проверки грузится из рабочей папки.
+async function checkDocs() {
+	const docs = await import(pathToFileURL(join(top, 'scripts', 'check-docs.mjs')).href);
+	const errors = docs.checkDocs(top, { source: docs.indexSource(top) });
+	if (!errors.length) return;
+	for (const error of errors.slice(0, 20)) console.error(`  ${error}`);
+	refuse(`доки расходятся с кодом: ${errors.length}`, 'поправь доки или README механики; node scripts/check-docs.mjs');
+}
+
+async function commitTemplate() {
 	checkCommitTypes();
 	gitleaks();
 	okf('catalog');
+	await checkDocs();
 }
 
 refuseAgentCommit();
 if (!top) refuse('не определился корень репо');
 const kind = role();
 if (kind === 'harness') await commitHarness();
-else if (kind === 'template') commitTemplate();
+else if (kind === 'template') await commitTemplate();
 else commitProject();

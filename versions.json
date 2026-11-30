@@ -1,5 +1,8 @@
 {
 	"@zvec/zvec-grep": "0.3.0",
 	"@colbymchenry/codegraph": "1.6.2",
-	"@fission-ai/openspec": "1.16.1"
+	"@fission-ai/openspec": "1.16.1",
+	"steiger": "0.8.1",
+	"@feature-sliced/steiger-plugin": "0.8.0",
+	"gitleaks": "8.30.1"
 }

@@ -1,3 +1,5 @@
+// git commit-msg: Co-Authored-By и подписи инструментов → отказ (все репо); маркеры обвязки → отказ (проект).
+// Формат «<тип>: …», блоки «Название:» + «- что — путь» (fix: Where/Cause/Fix) — только у агента; владелец пишет как хочет.
 import { readFileSync } from 'node:fs';
 import { COMMIT_TYPES as TYPES, findMarker, git, hasFlag, isAgent, readManifest, refuse, role, tryGit } from './lib.mjs';
 

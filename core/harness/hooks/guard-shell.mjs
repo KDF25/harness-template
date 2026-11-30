@@ -1,3 +1,5 @@
+// PreToolUse (Bash|PowerShell): правила shell-rules.mjs — то, что обходит git-хуки или флаги,
+// и команды, которые переписывают проект или гоняют всё подряд. Отказ или вопрос владельцу.
 import { isAbsolute, relative } from 'node:path';
 import { changedFiles, slash } from '../githooks/lib.mjs';
 import { decide, flagged, input, root, setFlag } from './lib.mjs';
