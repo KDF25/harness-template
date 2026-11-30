@@ -8,7 +8,8 @@ export const STACK_FILES = [
 	['structure.rules.mjs', 'harness/lint/structure.rules.mjs'],
 	['suppressions.json', 'harness/lint/suppressions.json'],
 	['steiger.config.mjs', 'harness/lint/steiger.config.mjs'],
-	['check.json', 'harness/check.json']
+	['check.json', 'harness/check.json'],
+	['importlinter.ini', 'harness/lint/importlinter.ini']
 ];
 
 export const projectExclude = (manifest) => [...manifest.roots, ...manifest.projectOnly];

@@ -1,7 +1,7 @@
 // git commit-msg: Co-Authored-By и подписи инструментов → отказ (все репо); маркеры обвязки → отказ (проект).
 // Формат «<тип>: …», блоки «Название:» + «- что — путь» (fix: Where/Cause/Fix) — только у агента; владелец пишет как хочет.
 import { readFileSync } from 'node:fs';
-import { COMMIT_TYPES as TYPES, findMarker, git, hasFlag, isAgent, readManifest, refuse, role, tryGit } from './lib.mjs';
+import { COMMIT_TYPES as TYPES, findMarker, git, hasFlag, isAgent, readManifest, readUnits, refuse, role, toplevel, tryGit } from './lib.mjs';
 
 const MAX_HEADER = 72;
 // «Название:», сразу под ним буллеты; перенос длинного буллета — с отступом в два пробела.
@@ -27,14 +27,17 @@ if (isProject) {
 }
 
 // Путь — файл или папка, где в этом коммите есть изменения: выдуманных путей не бывает.
+// От src/ без самого src/; у подпроекта в папке — с его папкой: frontend/features/x = frontend/src/features/x.
 function checkPaths(list) {
 	const files = git(['diff', '--cached', '--name-only', '-z', '--no-renames']).split('\0').filter(Boolean);
-	const changed = (path) => files.some((file) => [path, `src/${path}`].some((root) => file === root || file.startsWith(`${root}/`)));
+	const dirs = readUnits(toplevel() ?? '.').map((unit) => unit.dir).filter(Boolean);
+	const roots = (path) => [path, `src/${path}`, ...dirs.filter((dir) => path.startsWith(`${dir}/`)).map((dir) => `${dir}/src/${path.slice(dir.length + 1)}`)];
+	const changed = (path) => files.some((file) => roots(path).some((root) => file === root || file.startsWith(`${root}/`)));
 	const unknown = list
 		.split(',')
 		.map((path) => path.trim().replace(/\/$/, ''))
 		.filter((path) => !path || !changed(path));
-	if (files.length && unknown.length) refuse(`в коммите нет изменений по пути: ${unknown.join(', ')}`, 'укажи изменённый файл, от src/ без самого src/');
+	if (files.length && unknown.length) refuse(`в коммите нет изменений по пути: ${unknown.join(', ')}`, 'укажи изменённый файл: от src/ без самого src/, у подпроекта — с его папкой');
 }
 
 function checkBullets(list) {

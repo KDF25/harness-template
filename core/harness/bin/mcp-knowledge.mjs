@@ -3,7 +3,7 @@
 import { createInterface } from 'node:readline';
 import { isAbsolute, relative } from 'node:path';
 import { slash, tryGitClean } from '../githooks/lib.mjs';
-import { loadRecords, matchRecords, pick, render } from '../hooks/knowledge.mjs';
+import { knowledgeUnits, loadRecords, matchRecords, pick, render } from '../hooks/knowledge.mjs';
 
 const LIMIT = 12;
 const MAX_CHARS = 12_000;
@@ -21,11 +21,12 @@ const TOOL = {
 };
 
 function getRules(files) {
-	const records = loadRecords(top);
+	const units = knowledgeUnits(top);
+	const records = loadRecords(top, units);
 	const found = new Map();
 	for (const file of files) {
 		const path = slash(isAbsolute(file) ? relative(top, file) : file).replace(/^\.\//, '');
-		for (const record of matchRecords(records, path)) found.set(record.id, record);
+		for (const record of matchRecords(records, path, units)) found.set(record.id, record);
 	}
 	const all = [...found.values()];
 	const chosen = pick(all, LIMIT, MAX_CHARS);

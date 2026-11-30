@@ -3,12 +3,13 @@
 // По умолчанию — быстрый: формат, типы, ESLint изменённых, steiger; тесты по квитанции test.mjs, сами не гоняются.
 // --full (конец плана, пуш в main, /check full) — ESLint всего проекта и все тесты; зелёный на том же
 // содержимом файлов не повторяется. Коммит в main — быстрый набор.
-// Команды — harness/check.json (из стека, уточняет harness-init). При успехе пишет хеш изменений.
+// Команды — harness/check.json, по подпроектам (из стеков, уточняет harness-init). Подпроект Node проверяется
+// своими tsc, ESLint, prettier, vitest; подпроект commands — своими командами. При успехе пишет хеш изменений.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { changedFiles, contentHash, diffHash, lintArgs, slash, tryGitClean } from '../githooks/lib.mjs';
-import { bin, config, countUnstable, digest, disabledTests, forgetFull, receiptLines, refuseFull, remember, repeated, saveLog, snapshot, state as dir, testState, toolEnv, top, writeReceipt } from './lib.mjs';
+import { changedFiles, contentHash, diffHash, inUnit, lintArgs, lintDir, slash, tryGitClean, unitOf, upFrom } from '../githooks/lib.mjs';
+import { bin, countUnstable, digest, disabledTests, forgetFull, kindOf, label, receiptLines, refuseFull, remember, repeated, saveLog, snapshot, state as dir, testState, toolEnv, top, unitCwd, units, writeReceipt } from './lib.mjs';
 
 const full = process.argv.includes('--full');
 const current = diffHash(top);
@@ -51,8 +52,13 @@ const template = tryGitClean(top, ['config', '--get', 'harness.template']);
 const tools = template ? join(template, 'tools') : '';
 const env = { ...toolEnv, HARNESS_TOOLS: tools };
 
-const run = (args, options = {}) =>
-	spawnSync(process.execPath, args, { cwd: top, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...options });
+const spawnOptions = { env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 };
+const run = (unit, args, options = {}) => spawnSync(process.execPath, args, { cwd: unitCwd(unit), ...spawnOptions, ...options });
+// Команда подпроекта commands: исполняемый файл и аргументы, {lint} — папка его правил от папки подпроекта.
+const command = (unit, cmd, extra = []) => {
+	const args = cmd.slice(1).map((arg) => arg.replaceAll('{lint}', `${upFrom(unit)}${lintDir(unit)}`));
+	return spawnSync(cmd[0], [...args, ...extra], { cwd: unitCwd(unit), ...spawnOptions });
+};
 
 function chunked(files, start) {
 	let last = { status: 0, stdout: '', stderr: '' };
@@ -63,11 +69,11 @@ function chunked(files, start) {
 	return last;
 }
 
-function vitest(args, report) {
+function vitest(unit, args, report) {
 	rmSync(report, { force: true });
-	const { bin: cli, workers } = config.tests;
-	const result = run([
-		bin(cli),
+	const { bin: cli, workers } = unit.tests;
+	const result = run(unit, [
+		bin(unit, cli),
 		'run',
 		`--maxWorkers=${workers}`,
 		'--reporter=default',
@@ -84,28 +90,25 @@ function vitest(args, report) {
 	};
 }
 
-const testRuns = (report) =>
-	Array.from({ length: config.tests.batches }, (_, i) => {
-		const shard = `${i + 1}/${config.tests.batches}`;
-		return [`пачка ${shard}`, () => vitest([`--shard=${shard}`], report)];
-	});
+const ownFiles = (unit, files) => files.filter((file) => unitOf(units, file) === unit);
 
 // Тесты идут пачками: меньше файлов делят один процесс и память. Упавшие файлы — ещё раз, по одному.
-function runTests() {
-	const { retryLimit, retryTimeout } = config.tests;
-	const report = join(dir, 'vitest.json');
+function nodeTests(unit) {
+	const { retryLimit, retryTimeout, batches } = unit.tests;
+	const report = join(dir, `vitest-${unit.dir.replaceAll('/', '-') || 'root'}.json`);
 	const failed = new Set();
-	const { fresh, red, stale } = testState(changed);
+	const { fresh, red, stale } = testState(ownFiles(unit, changed));
 	const shas = snapshot([...fresh, ...red, ...stale]);
 	let output = '';
 	let passed = 0;
-	for (const [name, start] of testRuns(report)) {
-		const result = start();
+	for (let i = 0; i < batches; i += 1) {
+		const shard = `${i + 1}/${batches}`;
+		const result = vitest(unit, [`--shard=${shard}`], report);
 		output += result.output;
 		passed += result.passed;
 		if (result.status === 0) continue;
 		// Ненулевой код без упавших файлов — сбой прогона или ошибка вне теста: перезапуск её скрыл бы.
-		if (!result.failedFiles.length) return { status: 1, stdout: `${output}\nFAIL ${name}: ошибка вне тестов` };
+		if (!result.failedFiles.length) return { status: 1, stdout: `${output}\nFAIL пачка ${shard}: ошибка вне тестов` };
 		for (const file of result.failedFiles) failed.add(file);
 	}
 	const green = () => writeReceipt(shas, { ok: true, passed, failed: 0 });
@@ -120,7 +123,7 @@ function runTests() {
 	const unstable = [];
 	let broken = '';
 	for (const file of failed) {
-		const retry = vitest([file, `--testTimeout=${retryTimeout}`], report);
+		const retry = vitest(unit, [inUnit(unit, file), `--testTimeout=${retryTimeout}`], report);
 		if (retry.status === 0) unstable.push(file);
 		else broken += retry.output;
 	}
@@ -128,43 +131,77 @@ function runTests() {
 	return { status: broken ? 1 : 0, stdout: broken || output, notes: countUnstable(unstable) };
 }
 
+// Подпроект commands: весь набор тестов одной командой из tests.cmd; квитанция — по зелёному.
+function commandTests(unit) {
+	const { fresh, red, stale } = testState(ownFiles(unit, changed));
+	const shas = snapshot([...fresh, ...red, ...stale]);
+	const result = command(unit, unit.tests.cmd);
+	if (result.status === 0) writeReceipt(shas, { ok: true, passed: Number(/(\d+) passed/.exec(result.stdout ?? '')?.[1] ?? 0), failed: 0 });
+	return result;
+}
+
 const changed = changedFiles(top);
-const code = changed.filter((file) => /\.(ts|tsx)$/.test(file));
-const format = changed.filter((file) => new RegExp(config.formatPattern).test(file));
 const aegisRules = join(top, '.aegis', 'rules');
 const hasAegis = existsSync(aegisRules) && readdirSync(aegisRules, { recursive: true }).some((name) => /\.(md|ya?ml)$/.test(String(name)));
 
-function eslintStep() {
-	const eslint = (files) => run([bin('eslint/bin/eslint.js'), ...lintArgs(top), '--no-warn-ignored', ...files]);
-	if (full) return () => eslint(['.']);
-	return code.length ? () => chunked(code, eslint) : null;
+function nodeSteps(unit, files) {
+	const code = files.filter((file) => /\.(ts|tsx)$/.test(file));
+	const format = files.filter((file) => new RegExp(unit.formatPattern).test(file));
+	const eslint = (list) => run(unit, [bin(unit, 'eslint/bin/eslint.js'), ...lintArgs(top, unit), '--no-warn-ignored', ...list]);
+	return [
+		[label(unit, 'prettier'), format.length ? () => chunked(format, (list) => run(unit, [bin(unit, 'prettier/bin/prettier.cjs'), '--check', ...list])) : null],
+		[label(unit, 'typecheck'), () => run(unit, [bin(unit, unit.typecheck[0]), ...unit.typecheck.slice(1)])],
+		[label(unit, 'eslint'), full ? () => eslint(['.']) : code.length ? () => chunked(code, eslint) : null],
+		[
+			// steiger ищет конфиг только в текущей папке, поэтому запускается из папки правил подпроекта.
+			label(unit, 'steiger'),
+			unit.steiger
+				? () => {
+						const cli = join(tools, 'node_modules', 'steiger', 'dist', 'cli.mjs');
+						if (!existsSync(cli)) return { status: 1, stdout: '', stderr: `нет ${cli}: npm ci в tools шаблона` };
+						const rules = join(top, lintDir(unit));
+						return run(unit, [cli, relative(rules, join(unitCwd(unit), unit.steiger))], { cwd: rules });
+					}
+				: null
+		],
+		...(full ? [[label(unit, 'тесты'), () => (failed ? null : nodeTests(unit))]] : [])
+	];
 }
+
+// Подпроект commands: fast — всегда, full — только с --full. files: true — команда получает изменённые файлы
+// подпроекта по codePattern (в полном наборе — без файлов, на всю папку); нет таких файлов — шаг пропускается.
+function commandSteps(unit, files) {
+	const code = files.filter((file) => new RegExp(unit.codePattern ?? '.').test(file));
+	const step = ({ name, cmd, files: withFiles }) => [
+		label(unit, name),
+		!withFiles || full ? () => command(unit, cmd) : code.length ? () => chunked(code, (list) => command(unit, cmd, list)) : null
+	];
+	return [
+		...(unit.fast ?? []).map(step),
+		...(full ? (unit.full ?? []).map(step) : []),
+		...(full && unit.tests?.cmd ? [[label(unit, 'тесты'), () => (failed ? null : commandTests(unit))]] : [])
+	];
+}
+
+// Быстрый набор — подпроекты с изменениями; без изменений и в полном — все (typecheck идёт всегда).
+const touched = units.filter((unit) => ownFiles(unit, changed).length);
+const checked = full || !touched.length ? units : touched;
 
 let failed = 0;
 const steps = [
-	['prettier', format.length ? () => chunked(format, (files) => run([bin('prettier/bin/prettier.cjs'), '--check', ...files])) : null],
-	['typecheck', () => run([bin(config.typecheck[0]), ...config.typecheck.slice(1)])],
-	['eslint', eslintStep()],
-	[
-		// steiger ищет конфиг только в текущей папке, поэтому запускается из harness/lint.
-		'steiger',
-		config.steiger
-			? () => {
-					const cli = join(tools, 'node_modules', 'steiger', 'dist', 'cli.mjs');
-					if (!existsSync(cli)) return { status: 1, stdout: '', stderr: `нет ${cli}: npm ci в tools шаблона` };
-					return run([cli, join('..', '..', config.steiger)], { cwd: join(top, 'harness', 'lint') });
-				}
-			: null
-	],
+	...checked.flatMap((unit) => {
+		const files = ownFiles(unit, changed).map((file) => inUnit(unit, file));
+		return kindOf(unit) === 'commands' ? commandSteps(unit, files) : nodeSteps(unit, files);
+	}),
 	[
 		'aegis',
 		hasAegis && changed.length
 			? () => chunked(changed, (files) => spawnSync('aegis', ['check', ...files], { cwd: top, env, encoding: 'utf8' }))
 			: null
-	],
-	// Тесты — минуты: при красной статике их всё равно гонять заново.
-	...(full ? [['тесты', () => (failed ? null : runTests())]] : [])
+	]
 ];
+// Тесты — минуты: при красной статике их всё равно гонять заново. Поэтому тесты всех подпроектов — в конце.
+steps.sort(([a], [b]) => Number(a.endsWith('тесты')) - Number(b.endsWith('тесты')));
 
 for (const [name, start] of steps) {
 	if (!start) {
@@ -180,7 +217,7 @@ for (const [name, start] of steps) {
 	}
 	const seconds = Math.round((Date.now() - began) / 1000);
 	const output = `${result.stdout ?? ''}${result.stderr ?? ''}${result.error ? `\n${result.error.message}` : ''}`.trim();
-	const summary = output.split('\n').filter((line) => /problems? \(|^Found \d+|^\s*Tests {2}\d/.test(line)).at(-1)?.trim() ?? '';
+	const summary = output.split('\n').filter((line) => /problems? \(|^Found \d+|^\s*Tests {2}\d|^=+ .*(passed|failed)/.test(line)).at(-1)?.trim() ?? '';
 	console.log(`${result.status === 0 ? 'ok' : 'ОШИБКА'}  ${name} (${seconds} с) ${summary}`);
 	for (const note of result.notes ?? []) console.log(note);
 	if (result.status !== 0) {

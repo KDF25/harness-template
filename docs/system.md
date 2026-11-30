@@ -4,7 +4,7 @@
 
 ## Цель
 
-`D:\projects\harness\template` — личная библиотека шаблонов обвязки AI-агента для своих проектов. Основной агент — **Claude Code**; Codex — по остаточному принципу (получает только `AGENTS.md` и skills; хуков и защиты коммитов у него нет). Стеки: frontend Next.js + FSD (next-app), frontend Vite + FSD (vite-admin, vite-platform), backend Node (стек пока пустой — P-123). Минимум своей инфраструктуры: готовые инструменты + свои правила маршрутизации + один скрипт установки.
+`D:\projects\harness\template` — личная библиотека шаблонов обвязки AI-агента для своих проектов. Основной агент — **Claude Code**; Codex — по остаточному принципу (получает только `AGENTS.md` и skills; хуков и защиты коммитов у него нет). Стеки: frontend Next.js + FSD (next-app), frontend Vite + FSD (vite-admin, vite-platform), backend Python с чистой архитектурой (next-python-app), backend Node (стек пока пустой — P-123). Репо может состоять из подпроектов разных стеков (фронт и бэк в папках) — один агент, одна обвязка (см. «Подпроекты»). Минимум своей инфраструктуры: готовые инструменты + свои правила маршрутизации + один скрипт установки.
 
 **Харнес полностью приватный.** Закон, знание, спеки, доп. правила линтинга, граф знаний — всё в личном репо обвязки, проект их не видит: ни файлы, ни следы в коде и коммитах. Цель — защитить свой метод и знания, а не код проекта.
 
@@ -35,7 +35,7 @@
 | где символ по имени, кто его вызывает, что сломается | CodeGraph |
 | точная строка не в символах (ключ i18n, класс CSS, текст в конфиге/md) | встроенный Grep |
 
-**Проверки — один скрипт `check.mjs`** на `/check`, агента и git-хуки: быстрый набор (формат, типы, ESLint изменённых, steiger, `aegis check` при наличии правил) и полный (`--full`: ESLint всего проекта и все тесты). Только команды, которые ничего не меняют: `build`, `format`, `codegen` пишут файлы, поэтому не входят. Тесты в работе — только тесты задачи (`test.mjs`): тесты слайса вместо `vitest related` (56 файлов и 129 с против 44 с). Подробно — `core/harness/bin/README.md`.
+**Проверки — один скрипт `check.mjs`** на `/check`, агента и git-хуки, по подпроектам (у каждого свои команды): быстрый набор (формат, типы, ESLint изменённых, steiger, `aegis check` при наличии правил) и полный (`--full`: ESLint всего проекта и все тесты). Только команды, которые ничего не меняют: `build`, `format`, `codegen` пишут файлы, поэтому не входят. Тесты в работе — только тесты задачи (`test.mjs`): тесты слайса вместо `vitest related` (56 файлов и 129 с против 44 с). Подробно — `core/harness/bin/README.md`.
 
 ## Инструменты и их место
 
@@ -112,7 +112,7 @@
 Хук на Read убран 2026-11-24 (решение владельца): в режиме auto агент читает через Bash, и хук не срабатывал ни разу. Вместо него на этапе плана `get_rules` по файлам группы, правила и эталоны — строками в `tasks.md`: они переживают `/clear`.
 
 - только verified; `_drafts/` — никогда;
-- из catalog — только `scope: core` и `scope: stack:<свой стек>` (`git config harness.stack`);
+- из catalog — только `scope: core` и `scope: stack:<стек подпроекта, где лежит файл>` (`harness/check.json` → `units`; без них — `git config harness.stack`), путь записи — от папки подпроекта;
 - проектная запись главнее записи стека.
 
 ### Защита: флаги и git-хуки
@@ -179,7 +179,7 @@ template/
 │   ├── harness/{INVARIANTS.md,status.md,knowledge/,bin/,hooks/,githooks/}
 │   ├── .agents/skills/   # task, check, e2e, review, commit, openspec-*; единственный источник skills
 │   └── .claude/{settings.json,agents/}   # ревьюеры, commit-writer; .claude/skills — junction, создаёт install
-├── stacks/{frontend-next-fsd,frontend-vite-fsd}/   # добавки стека: AGENTS/INVARIANTS.stack.md, правила ESLint и steiger, check.json; backend-node — пустой (P-123)
+├── stacks/{frontend-next-fsd,frontend-vite-fsd,backend-python}/   # добавки стека: AGENTS/INVARIANTS.stack.md, правила линтеров, check.json; backend-node — пустой (P-123)
 ├── tools/     # steiger и плагин
 └── catalog/   # межпроектное знание, только обезличенные примеры; scope stack:<имя>, где зависит от стека
 ```
@@ -199,6 +199,10 @@ project/
 
 Состояние хуков (флаги) — вне проекта, в `~/.harness-state/`.
 
+### Подпроекты
+
+Репо из нескольких подпроектов (`frontend/` на Next, `backend/` на Python) — одна обвязка в корне и один агент: `install.mjs --unit <папка>=<стек>` на каждый. `harness/check.json` — `{ "units": [{ name, dir, stack, …команды стека }] }`, пути внутри — от папки подпроекта; старый формат без `units` — один подпроект в корне, три прежних установки не меняются. `check.mjs`, `test.mjs`, `finish.mjs`, ESLint в pre-commit идут по подпроектам из их папок; быстрый набор — только тронутые. Подпроект Node — tsc, ESLint, prettier, vitest из его `node_modules`; подпроект `commands` (Python) — свои команды из `check.json` (`{lint}` — папка его правил), тесты задачи — зеркалом `tests/`. Правила линтера подпроекта — `harness/lint/<папка>/`. Команда `commands` запускается без оболочки: на Windows — только `.exe` (`uv`), не `.cmd`.
+
 **Видимость для поиска.** ripgrep (а значит Grep/Glob Claude Code) пропускает всё из `.git/info/exclude` — а `harness/` там. Поэтому в корне лежит `.ignore` (сам он тоже в exclude); у ripgrep `.ignore` приоритетнее `info/exclude`: `!harness/`, `harness/knowledge/_drafts/`.
 
 ## Обвязка в личном git, невидимая для проекта
@@ -213,7 +217,7 @@ project/
 | `core.worktree = <$P>` | `$H` | коммит харнеса всегда из основной папки — и из worktree тоже; `git -C $H status` не показывает «всё удалено» |
 | `core.hooksPath = <$P>/harness/githooks` | проект и `$H` | один набор хуков, **путь абсолютный**: с относительным хуки молча не запускаются из `.git`, при `GIT_DIR=…` извне, при `git push .` и в worktree без копии обвязки |
 | `harness.dir = <$H>` | проект | путь к репо харнеса для хуков и skills |
-| `harness.stack = <имя стека>` | проект | какие записи catalog подставлять (`core` + `stack:<имя>`) |
+| `harness.stack = <имя стека>` | проект | какие записи catalog подставлять (`core` + `stack:<имя>`); у подпроектов в папках — `harness.units = <папка>=<стек>,…`, стеки берутся из `harness/check.json` |
 | `harness.template = <$T>` | проект | путь к шаблону: catalog для знания и MCP, ключ флага `commit` для шаблона |
 | `harness.role = harness` | `$H` | хук понимает, что коммитится харнес |
 | `status.showUntrackedFiles = no` | `$H` | `h status` не показывает весь проект |

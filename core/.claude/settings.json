@@ -3,7 +3,7 @@
 	"autoMemoryEnabled": false,
 	"attribution": { "commit": "", "pr": "" },
 	"permissions": {
-		"deny": ["Bash(git push *)", "Bash(npm install *)", "Bash(npm i *)", "Bash(pnpm add *)", "Bash(yarn add *)"],
+		"deny": ["Bash(git push *)", "Bash(npm install *)", "Bash(npm i *)", "Bash(pnpm add *)", "Bash(yarn add *)", "Bash(uv add *)", "Bash(uv remove *)", "Bash(uv pip install *)", "Bash(pip install *)", "Bash(pip3 install *)", "Bash(poetry add *)"],
 		"ask": ["Bash(git reset --hard *)", "Bash(git clean *)", "Bash(git stash drop *)", "Bash(git stash clear *)"]
 	},
 	"hooks": {

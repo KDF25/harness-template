@@ -6,8 +6,8 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { gitClean, isAgent, refuse, slash } from '../githooks/lib.mjs';
-import { bin, config, top } from './lib.mjs';
+import { gitClean, inUnit, isAgent, refuse, slash, unitOf } from '../githooks/lib.mjs';
+import { bin, kindOf, top, unitCwd, units } from './lib.mjs';
 
 if (isAgent()) refuse('finish запускает владелец из своего терминала', 'агент коммитит через /commit');
 
@@ -40,10 +40,17 @@ if (!named.length && !has('--yes')) {
 	process.exit(1);
 }
 
-const format = files.filter((file) => new RegExp(config.formatPattern).test(file) && existsSync(join(top, file)));
-for (let i = 0; i < format.length; i += 100) {
-	const write = [bin('prettier/bin/prettier.cjs'), '--write', '--log-level', 'warn', ...format.slice(i, i + 100)];
-	if (spawnSync(process.execPath, write, { cwd: top, stdio: 'inherit' }).status !== 0) console.log('prettier не смог отформатировать файлы выше');
+// Формат — по подпроектам: Node — prettier по formatPattern, commands — format.cmd по format.pattern (пути от папки подпроекта).
+for (const unit of units) {
+	const own = files.filter((file) => unitOf(units, file) === unit && existsSync(join(top, file))).map((file) => inUnit(unit, file));
+	const commands = kindOf(unit) === 'commands';
+	const pattern = commands ? unit.format?.pattern : unit.formatPattern;
+	const format = pattern ? own.filter((file) => new RegExp(pattern).test(file)) : [];
+	for (let i = 0; i < format.length; i += 100) {
+		const list = format.slice(i, i + 100);
+		const [exe, ...rest] = commands ? [...unit.format.cmd, ...list] : [process.execPath, bin(unit, 'prettier/bin/prettier.cjs'), '--write', '--log-level', 'warn', ...list];
+		if (spawnSync(exe, rest, { cwd: unitCwd(unit), stdio: 'inherit' }).status !== 0) console.log('не удалось отформатировать файлы выше');
+	}
 }
 
 const check = spawnSync(process.execPath, [join(top, 'harness', 'bin', 'check.mjs')], { cwd: top, stdio: 'inherit' });

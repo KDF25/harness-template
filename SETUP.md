@@ -24,6 +24,7 @@ $H = "D:\projects\harness\<группа>\<проект>"         # репо об
 | eslint_d | задуман для проверки каждой правки, хука пока нет (P-122) — можно не ставить | `eslint_d --version` |
 | Node.js 24 | скрипты и хуки (.mjs), OpenSpec, CodeGraph, zvec-grep (нужен ≥22), MCP, steiger через npx | `node -v` |
 | Python 3.9+ и pipx | Aegis-Guardrails | `pipx --version` |
+| uv | подпроекты на стеке `backend-python`: окружение, ruff, mypy, import-linter, pytest | `uv --version` |
 | gitleaks | секреты при коммите харнеса и шаблона | `gitleaks version` |
 | Claude Code (основной), Codex (по желанию) | агенты | `claude --version`, `codex --version` |
 
@@ -74,12 +75,21 @@ node $T\scripts\install.mjs prepare --project $P --harness $H --stack frontend-v
 
 Копирует core и дописывает части стека; существующие в `$H` файлы не трогает.
 
-Стек выбрать один:
+**Подпроекты.** Репо из нескольких подпроектов в папках (фронт и бэк) — одна обвязка и один агент: вместо `--stack` — `--unit <папка>=<стек>` на каждый, в `prepare`, `link` и `update` одинаково (system.md → «Подпроекты»):
+
+```powershell
+node $T\scripts\install.mjs prepare --project $P --harness $H --unit frontend=frontend-next-fsd --unit backend=backend-python
+```
+
+Тогда `harness/check.json` — список подпроектов, правила линтеров — в `harness/lint/<папка>/`, в `AGENTS.md` и `INVARIANTS.md` — раздел на каждый. Зависимости подпроекта ставит владелец в его папке (`npm ci`, `uv sync`).
+
+Стек — один на подпроект:
 
 | Стек | Проект-образец | Что даёт |
 |---|---|---|
 | `stacks/frontend-next-fsd` | next-app | Next.js App Router, next-intl, boundaries + steiger |
 | `stacks/frontend-vite-fsd` | vite-admin, vite-platform | Vite, react-router, react-i18next, boundaries + steiger |
+| `stacks/backend-python` | next-python-app (`backend/`) | Python, uv, чистая архитектура (`domain` → `application` → `infrastructure`/`presentation` → `bootstrap`), import-linter, ruff, mypy, pytest; подпроект `commands` |
 | `stacks/backend-node` | — | **пока пустой** (P-123): задуманы слои http → application → ports, dependency-cruiser |
 
 Из стека:
@@ -87,7 +97,8 @@ node $T\scripts\install.mjs prepare --project $P --harness $H --stack frontend-v
 - `INVARIANTS.stack.md` → дописать в `$H\harness\INVARIANTS.md`;
 - `eslint.rules.mjs` → основа `$H\harness\lint\eslint.harness.js`;
 - `steiger.config.mjs` → `$H\harness\lint\steiger.config.mjs`;
-- `.dependency-cruiser.json` (бэк, когда стек появится) → `$H\harness\lint\`.
+- `importlinter.ini` (Python) → `$H\harness\lint\importlinter.ini`;
+- `.dependency-cruiser.json` (бэк Node, когда стек появится) → `$H\harness\lint\`.
 
 Конфиги линтеров проекта (`eslint.config.js` и т. п.) **не трогать**: доп. правила живут только в `harness/lint/`.
 
@@ -122,7 +133,7 @@ git -C $H config status.showUntrackedFiles no
 git -C $P config core.hooksPath "$P/harness/githooks"
 git -C $P config harness.dir $H               # путь к репо харнеса для хуков и skills
 git -C $P config harness.template $T          # путь к шаблону: catalog для подстановки и MCP, флаг commit для шаблона
-git -C $P config harness.stack frontend-vite-fsd   # стек: какие записи catalog подставлять
+git -C $P config harness.stack frontend-vite-fsd   # стек: какие записи catalog подставлять; у подпроектов — harness.units frontend=…,backend=…
 
 function h { git --git-dir="$H\.git" @args }  # и в $PROFILE — для тебя; хуки и skills её не используют
 ```
@@ -170,6 +181,7 @@ h status                  # только файлы обвязки
 - `AGENTS.md` ≤ 100 строк (команды, процесс S0–S3, маршрутизация инструментов, явные команды), `INVARIANTS.md` ≤ 80 (что нельзя нарушать);
 - команды — только те, что сам запустил и они отработали;
 - **typecheck** — команда, которая реально проверяет код проекта: проверить на заведомой ошибке типов. В vite-admin это `tsc -b` (корневой `tsconfig.json` с references; `tsc --noEmit` на корне ничего не проверяет);
+- у подпроекта `commands` (Python) — каждая команда из `check.json` запускается из его папки и падает на заведомом нарушении: mypy — на ошибке типов, import-linter — на импорте против слоя, ruff — на ошибке стиля;
 - проверки — только командами без записи: не `build`, не `format`, без `--fix`/`--write` (в vite-admin `build` запускает prettier `--write`);
 - стек и структура — только факты из `package.json`, `tsconfig*` и папок;
 - правила, паттерны, антипаттерны — только из источников владельца (antipatterns.md, engineering.md, decisions.md, catalog), всё в `_drafts/`;
@@ -328,7 +340,7 @@ npm install -g @fission-ai/openspec@<версия>; openspec config set telemetr
 
 | Ситуация | Что делать |
 |---|---|
-| новый клон проекта | 3.1, часть 3.3 для `$P` (`core.hooksPath`, `harness.dir`, `harness.template`, `harness.stack`), в `$H` — `core.worktree` и `core.hooksPath` на новый путь, 3.4 |
+| новый клон проекта | 3.1, часть 3.3 для `$P` (`core.hooksPath`, `harness.dir`, `harness.template`, `harness.stack` или `harness.units`), в `$H` — `core.worktree` и `core.hooksPath` на новый путь, 3.4 |
 | `git clean -fdx` удалил обвязку | `install.mjs link` с теми же параметрами (или `cd $P; h checkout -f HEAD -- .` + junction) |
 | обновил инструмент и что-то сломалось | откатить версию по таблице, прогнать чек-лист |
 | улучшил шаблон, нужно в установленный проект | `node scripts/install.mjs update --project <P> --harness <H> --stack <стек> [--dry-run]`: общие файлы перезаписываются (прежние — в `~/.harness-state/backup`), проектные только сравниваются, списки исключений переписываются по манифесту. Убрал файл из шаблона — `update --prune`: удаляет лишнее в `harness/bin`, `hooks`, `githooks`; лишнее в скиллах и агентах только называет. Затем `stage.mjs` и коммит харнеса |

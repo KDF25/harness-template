@@ -1,7 +1,7 @@
 // Закон грузится через @ в CLAUDE.md; здесь только текущее состояние. Обычный вывод становится контекстом сессии.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { stateDir, tryGitClean } from '../githooks/lib.mjs';
+import { readUnits, stateDir, tryGitClean } from '../githooks/lib.mjs';
 import { projectDir, root } from './lib.mjs';
 import { readPlan } from './plan.mjs';
 
@@ -28,9 +28,11 @@ function printIndex(top) {
 	if (!existsSync(file)) return;
 	try {
 		const { at, commit } = JSON.parse(readFileSync(file, 'utf8'));
-		const changed = commit ? tryGitClean(top, ['diff', '--name-only', commit, '--', 'src']) : '';
+		// Код — src корневого подпроекта или папки подпроектов.
+		const roots = readUnits(top).map((unit) => unit.dir || 'src');
+		const changed = commit ? tryGitClean(top, ['diff', '--name-only', commit, '--', ...(roots.length ? roots : ['src'])]) : '';
 		const count = (changed ?? '').split('\n').filter(Boolean).length;
-		console.log(`- Индекс zvec-grep: ${at.slice(0, 16).replace('T', ' ')} UTC${count ? `, с тех пор изменено файлов в src: ${count}` : ''}`);
+		console.log(`- Индекс zvec-grep: ${at.slice(0, 16).replace('T', ' ')} UTC${count ? `, с тех пор изменено файлов в коде (${roots.join(', ') || 'src'}): ${count}` : ''}`);
 	} catch {
 		// Битый журнал старту сессии не мешает.
 	}

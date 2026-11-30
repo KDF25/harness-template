@@ -1,9 +1,9 @@
-// Общее для check.mjs, test.mjs, finish.mjs: настройки проекта, квитанция тестов, счётчик повторов.
+// Общее для check.mjs, test.mjs, finish.mjs: подпроекты и их настройки, квитанция тестов, счётчик повторов.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { addedLines, changedFiles, cleanEnv, gitClean, hasFlag, isAgent, slash, stateDir, tryGitClean } from '../githooks/lib.mjs';
+import { addedLines, changedFiles, cleanEnv, gitClean, hasFlag, inUnit, isAgent, readUnits, slash, stateDir, tryGitClean, unitOf } from '../githooks/lib.mjs';
 
 // rev-parse даёт букву диска как на диске (D:), а не как в cwd Git Bash (d:): от неё зависит, запустится ли vitest.
 export const top = tryGitClean(process.cwd(), ['rev-parse', '--show-toplevel']);
@@ -12,11 +12,21 @@ if (!top) {
 	process.exit(1);
 }
 
-export const config = JSON.parse(readFileSync(join(top, 'harness', 'check.json'), 'utf8'));
+// Подпроекты — harness/check.json (githooks/lib.mjs → readUnits). Старый формат — один подпроект в корне.
+export const units = readUnits(top);
+if (!units.length) {
+	console.error('нет harness/check.json — прокинь обвязку (install.mjs link)');
+	process.exit(1);
+}
 export const state = stateDir(top);
 mkdirSync(state, { recursive: true });
-export const bin = (path) => join(top, 'node_modules', path);
-export const toolEnv = { ...cleanEnv(), FORCE_COLOR: '0', NO_COLOR: '1' };
+// Подпроект Node (по умолчанию) — tsc, ESLint, prettier, vitest из его node_modules; commands — свои команды из check.json.
+export const kindOf = (unit) => unit.kind ?? 'node';
+export const unitCwd = (unit) => join(top, unit.dir);
+export const bin = (unit, path) => join(top, unit.dir, 'node_modules', path);
+export const label = (unit, name) => (unit.name ? `${unit.name}: ${name}` : name);
+// TERM=dumb: rich (import-linter и др.) без прогресс-баров и жирного — в выводе только текст.
+export const toolEnv = { ...cleanEnv(), FORCE_COLOR: '0', NO_COLOR: '1', TERM: 'dumb' };
 
 const readJson = (name, empty) => {
 	try {
@@ -46,9 +56,15 @@ export function saveLog(name, output) {
 
 // --- Тесты: что гонять и что уже прогнано
 
-const { sharedPattern } = config.tests;
-const isShared = (file) => Boolean(sharedPattern) && new RegExp(sharedPattern).test(file);
-const isCode = (file) => /^src\/.*\.(ts|tsx)$/.test(file) && !file.endsWith('.d.ts');
+// Шаблоны путей — от папки подпроекта: codePattern (код под тестами), tests.sharedPattern, tests.testPattern.
+const unitTest = (file, read) => {
+	const unit = unitOf(units, file);
+	return unit ? read(unit, inUnit(unit, file)) : false;
+};
+const isShared = (file) =>
+	unitTest(file, (unit, path) => Boolean(unit.tests?.sharedPattern) && new RegExp(unit.tests.sharedPattern).test(path));
+export const isCode = (file) =>
+	unitTest(file, (unit, path) => new RegExp(unit.codePattern ?? '^src/.*\\.(ts|tsx)$').test(path) && !path.endsWith('.d.ts'));
 
 // fresh — прогнан и не менялся, red — последний прогон красный, stale — менялся или не прогонялся,
 // shared — общее (моки, маршруты, переводы): касается почти всех тестов, проверяет CI.
@@ -64,20 +80,48 @@ export function testState(files = changedFiles(top)) {
 	return result;
 }
 
-const isTest = (file) => /\.(test|spec)\.tsx?$/.test(file);
+export const isTest = (file) =>
+	unitTest(file, (unit, path) => new RegExp(unit.tests?.testPattern ?? '\\.(test|spec)\\.tsx?$').test(path));
+// dir — от корня репо; найденные тесты — тоже от корня.
 const testsIn = (dir) =>
-	readdirSync(join(top, dir), { recursive: true })
-		.map((name) => `${dir}/${slash(String(name))}`)
-		.filter(isTest);
+	existsSync(join(top, dir))
+		? readdirSync(join(top, dir), { recursive: true })
+				.map((name) => `${dir}/${slash(String(name))}`)
+				.filter(isTest)
+		: [];
+const fromRoot = (unit, path) => (unit.dir ? `${unit.dir}/${path}` : path);
 
-// Тесты рядом с кодом: в ближайшей папке вверх, где они есть, но не выше слайса (src/слой/слайс).
+// Node: в ближайшей папке вверх, где есть тесты, но не выше слайса (src/слой/слайс).
 // vitest related здесь не годится: одна сущность через общие импорты тянет треть набора. Дальние поломки ловит CI.
+function sliceTests(unit, path) {
+	for (let dir = dirname(path); dir.split('/').length >= 3; dir = dirname(dir)) {
+		const found = testsIn(fromRoot(unit, dir));
+		if (found.length) return found;
+	}
+	return [];
+}
+
+// mirror (Python): src/app/domain/breadth.py → tests/domain/test_breadth.py, иначе тесты ближайшей папки tests/domain… до tests.
+function mirrorTests(unit, path) {
+	const { sourceRoot = 'src', testRoot = 'tests' } = unit.tests ?? {};
+	if (!path.startsWith(`${sourceRoot}/`)) return [];
+	const sub = path.slice(sourceRoot.length + 1);
+	const exact = fromRoot(unit, `${testRoot}/${dirname(sub) === '.' ? '' : `${dirname(sub)}/`}test_${basename(sub)}`);
+	if (existsSync(join(top, exact))) return [exact];
+	for (let dir = dirname(sub); ; dir = dirname(dir)) {
+		const found = testsIn(fromRoot(unit, dir === '.' ? testRoot : `${testRoot}/${dir}`));
+		if (found.length || dir === '.') return found;
+	}
+}
+
+// Тесты рядом с кодом: правило — tests.near подпроекта (slice по умолчанию, mirror).
 export function nearTests(files) {
 	const tests = new Set();
 	const alone = [];
 	for (const file of files) {
-		let found = isTest(file) ? [file] : [];
-		for (let dir = dirname(file); !found.length && dir.split('/').length >= 3; dir = dirname(dir)) found = testsIn(dir);
+		const unit = unitOf(units, file);
+		const path = unit ? inUnit(unit, file) : file;
+		const found = isTest(file) ? [file] : !unit ? [] : unit.tests?.near === 'mirror' ? mirrorTests(unit, path) : sliceTests(unit, path);
 		if (!found.length) alone.push(file);
 		for (const test of found) tests.add(test);
 	}
@@ -128,7 +172,7 @@ export function disabledTests(files = changedFiles(top)) {
 		readFileSync(join(top, file), 'utf8').split('\n').forEach((text, index) => added.push({ file, line: index + 1, text }));
 	}
 	return added
-		.filter(({ text }) => /\b(it|test|describe)\.(skip|only|todo|fails)\b|\b(xit|xdescribe|fit|fdescribe)\(/.test(text))
+		.filter(({ text }) => /\b(it|test|describe)\.(skip|only|todo|fails)\b|\b(xit|xdescribe|fit|fdescribe)\(|@pytest\.mark\.(skip|skipif|xfail)\b|\bpytest\.skip\(/.test(text))
 		.map(({ file, line, text }) => `!  отключённый тест ${file}:${line} — ${text.trim().slice(0, 100)}`);
 }
 

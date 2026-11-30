@@ -1,7 +1,7 @@
 // Подбор записей знания под файл: проектные (harness/knowledge) и каталог шаблона. Только verified, _drafts — никогда.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { slash, tryGitClean } from '../githooks/lib.mjs';
+import { inUnit, readUnits, slash, tryGitClean, unitOf } from '../githooks/lib.mjs';
 
 function walk(dir) {
 	if (!existsSync(dir)) return [];
@@ -92,11 +92,15 @@ export function globToRegExp(glob) {
 // Чем больше в шаблоне обычных символов, тем точнее запись про этот файл.
 const weight = (glob) => glob.replace(/[*?{}]/g, '').length;
 
-export function loadRecords(top) {
-	const config = (key) => tryGitClean(top, ['config', '--get', key]);
-	const template = config('harness.template');
-	const stack = config('harness.stack');
-	const allowed = new Set(['core', `stack:${stack}`]);
+// Подпроекты для подбора: из harness/check.json; без него — один в корне со стеком из git config.
+export function knowledgeUnits(top) {
+	const units = readUnits(top);
+	return units.length ? units : [{ dir: '', stack: tryGitClean(top, ['config', '--get', 'harness.stack']) ?? '' }];
+}
+
+export function loadRecords(top, units = knowledgeUnits(top)) {
+	const template = tryGitClean(top, ['config', '--get', 'harness.template']);
+	const allowed = new Set(['core', ...units.map((unit) => `stack:${unit.stack}`)]);
 	const read = (dir, own) =>
 		walk(dir)
 			.map((file) => ({ id: `${own ? 'project' : 'catalog'}:${slash(file.slice(dir.length + 1))}`, name: basename(file), own, ...parseRecord(readFileSync(file, 'utf8')) }))
@@ -110,9 +114,18 @@ export function loadRecords(top) {
 	return [...project, ...catalog];
 }
 
-export function matchRecords(records, path) {
+// Проектная запись — пути от корня репо (frontend/src/**). Запись каталога — пути от папки подпроекта (src/**)
+// и только для подпроекта своего стека: запись стека Next не ляжет на файл Python-подпроекта.
+export function matchRecords(records, path, units = [{ dir: '', stack: null }]) {
+	const unit = unitOf(units, path);
+	const target = (record) => {
+		if (record.own) return path;
+		if (!unit) return null;
+		const fits = !unit.stack || record.scope.some((item) => item === 'core' || item === `stack:${unit.stack}`);
+		return fits ? inUnit(unit, path) : null;
+	};
 	return records
-		.map((record) => ({ record, hits: record.paths.filter((glob) => globToRegExp(glob).test(path)) }))
+		.map((record) => ({ record, hits: target(record) === null ? [] : record.paths.filter((glob) => globToRegExp(glob).test(target(record))) }))
 		.filter(({ hits }) => hits.length)
 		.sort((a, b) => Number(b.record.own) - Number(a.record.own) || Math.max(...b.hits.map(weight)) - Math.max(...a.hits.map(weight)))
 		.map(({ record }) => record);

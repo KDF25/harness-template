@@ -29,12 +29,49 @@ const LOCAL_ENV = [
 
 export const slash = (path) => path.replaceAll('\\', '/');
 
+// Подпроекты репо: harness/check.json — { "units": [{ name, dir, stack, …команды стека }] }.
+// Старый формат (команды без units) — один подпроект в корне, стек — git config harness.stack.
+// dir — папка от корня через «/», '' — корень. Пути внутри настроек подпроекта — от его папки.
+export function readUnits(top) {
+	const file = join(top, 'harness', 'check.json');
+	if (!existsSync(file)) return [];
+	const config = JSON.parse(readFileSync(file, 'utf8'));
+	if (!Array.isArray(config.units)) {
+		return [{ ...config, name: config.name ?? '', dir: '', stack: config.stack ?? tryGitClean(top, ['config', '--get', 'harness.stack']) ?? '' }];
+	}
+	return config.units.map((unit) => {
+		const dir = slash(unit.dir ?? '').replace(/^\.\/?|\/+$/g, '');
+		return { ...unit, dir, name: unit.name ?? dir };
+	});
+}
+
+// Подпроект файла (путь от корня): самая длинная подходящая папка, корневой — если других нет.
+export function unitOf(units, file) {
+	return (
+		units
+			.filter((unit) => !unit.dir || file === unit.dir || file.startsWith(`${unit.dir}/`))
+			.sort((a, b) => b.dir.length - a.dir.length)[0] ?? null
+	);
+}
+
+// Путь от папки подпроекта.
+export const inUnit = (unit, file) => (unit.dir ? file.slice(unit.dir.length + 1) : file);
+
+// Из папки подпроекта — к корню репо: '' для корня, '../' для frontend, '../../' для apps/web.
+export const upFrom = (unit) => (unit.dir ? `${unit.dir.split('/').map(() => '..').join('/')}/` : '');
+
+// Папка правил линтера подпроекта от корня: harness/lint или harness/lint/<dir>.
+export const lintDir = (unit) => (unit.dir ? `harness/lint/${unit.dir}` : 'harness/lint');
+
 // ESLint харнеса: конфиг и список старых нарушений. Починенное старое — не ошибка.
 // Списка нет — строже: ругаемся на всё (с флагом на отсутствующий файл ESLint падает).
-export function lintArgs(top) {
-	const list = 'harness/lint/suppressions.json';
-	const known = existsSync(join(top, list)) ? ['--suppressions-location', list, '--pass-on-unpruned-suppressions'] : [];
-	return ['-c', 'harness/lint/eslint.harness.js', ...known];
+// Пути — от папки подпроекта: ESLint запускается из неё.
+export function lintArgs(top, unit = { dir: '' }) {
+	const dir = lintDir(unit);
+	const up = upFrom(unit);
+	const list = `${dir}/suppressions.json`;
+	const known = existsSync(join(top, list)) ? ['--suppressions-location', `${up}${list}`, '--pass-on-unpruned-suppressions'] : [];
+	return ['-c', `${up}${dir}/eslint.harness.js`, ...known];
 }
 
 // Для чужого репо и запуска инструментов: git кладёт в окружение хука пути своего репо.

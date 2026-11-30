@@ -13,8 +13,11 @@ import {
 	cleanEnv,
 	findMarker,
 	git,
+	inUnit,
 	lintArgs,
+	lintDir,
 	readManifest,
+	readUnits,
 	refuse,
 	refuseAgentCommit,
 	role,
@@ -23,7 +26,8 @@ import {
 	toplevel,
 	tryGit,
 	tryGitClean,
-	underRoots
+	underRoots,
+	unitOf
 } from './lib.mjs';
 
 const ESLINT = join('node_modules', 'eslint', 'bin', 'eslint.js');
@@ -34,12 +38,13 @@ const staged = (filter = 'ACMR') =>
 		.split('\0')
 		.filter(Boolean);
 
-function eslint(files, config) {
-	if (!existsSync(join(top, ESLINT))) refuse('нет eslint в node_modules', 'поставь зависимости проекта');
+// cwd — папка подпроекта (от корня, '' — корень): ESLint, его конфиг и пути файлов — от неё.
+function eslint(files, config, cwd = '') {
+	if (!existsSync(join(top, cwd, ESLINT))) refuse(`нет eslint в ${cwd ? `${cwd}/` : ''}node_modules`, 'поставь зависимости проекта');
 	for (let i = 0; i < files.length; i += 100) {
 		try {
 			execFileSync(process.execPath, [ESLINT, ...config, '--no-warn-ignored', '--quiet', ...files.slice(i, i + 100)], {
-				cwd: top,
+				cwd: join(top, cwd),
 				env: cleanEnv(),
 				stdio: 'inherit'
 			});
@@ -95,10 +100,16 @@ function guardLeaks() {
 function commitProject() {
 	guardLeaks();
 
-	const config = join('harness', 'lint', 'eslint.harness.js');
+	// ESLint харнеса — по подпроектам Node: свой конфиг в harness/lint[/<папка>], запуск из папки подпроекта.
 	const code = staged().filter((file) => /\.(ts|tsx)$/.test(file));
-	if (code.length && existsSync(join(top, config))) eslint(code, lintArgs(top));
-	else if (code.length) console.error('harness: в этой папке нет обвязки — ESLint харнеса не запущен');
+	const units = readUnits(top);
+	if (code.length && !units.length) console.error('harness: в этой папке нет обвязки — ESLint харнеса не запущен');
+	for (const unit of units.filter((item) => (item.kind ?? 'node') === 'node')) {
+		const own = code.filter((file) => unitOf(units, file) === unit).map((file) => inUnit(unit, file));
+		if (!own.length) continue;
+		if (existsSync(join(top, lintDir(unit), 'eslint.harness.js'))) eslint(own, lintArgs(top, unit), unit.dir);
+		else console.error(`harness: нет ${lintDir(unit)}/eslint.harness.js — ESLint харнеса не запущен`);
+	}
 
 	// Полный набор — на пуше в main; коммиту хватает быстрой проверки.
 	if (tryGit(['symbolic-ref', '--short', '-q', 'HEAD']) === 'main') runCheck(top, { full: false });
@@ -171,7 +182,12 @@ async function commitHarness() {
 	const projectFiles = (tryGitClean(top, ['ls-files']) ?? '').split('\n').filter(Boolean);
 	checkRecords('harness/knowledge', { stacksDir: join(templateDir() ?? '', 'stacks'), projectFiles });
 	const code = staged().filter((file) => /^harness\/.*\.(mjs|js)$/.test(file) && existsSync(join(top, file)));
-	if (code.length) eslint(code, []);
+	// Код обвязки проходит lint проекта: его `eslint .` видит harness/. Подпроекты в папках корневой
+	// harness/ не линтят — и проверять его нечем: в корне нет ни eslint, ни конфига.
+	const units = readUnits(top);
+	const nested = units.length > 0 && units.every((unit) => unit.dir);
+	if (code.length && nested && !existsSync(join(top, ESLINT))) console.error('harness: подпроекты в папках — lint кода обвязки не нужен');
+	else if (code.length) eslint(code, []);
 }
 
 // Типы коммитов записаны дважды: в хуке (проверяет) и у субагента (объясняет).

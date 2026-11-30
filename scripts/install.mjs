@@ -5,6 +5,7 @@
 //   update  — общие файлы шаблона → уже прокинутый проект. Проектные файлы не трогает, только показывает отличия.
 //             --prune — удалить общие файлы, которых в шаблоне больше нет (только папки шаблона, см. PRUNABLE).
 // node install.mjs prepare|link|update --project <P> --harness <H> --stack <имя> [--dry-run] [--prune]
+//   один подпроект в корне — --stack <имя>; несколько в папках — --unit <папка>=<стек> на каждый (один агент, одна обвязка).
 import { execFileSync } from 'node:child_process';
 import {
 	appendFileSync,
@@ -60,7 +61,7 @@ const tryGit = (args, cwd) => {
 
 function parseArgs(argv) {
 	const [command, ...rest] = argv;
-	const options = { command, dryRun: false, prune: false };
+	const options = { command, dryRun: false, prune: false, unit: [] };
 	for (let i = 0; i < rest.length; i += 1) {
 		const name = rest[i];
 		if (name === '--dry-run') {
@@ -71,27 +72,58 @@ function parseArgs(argv) {
 			options.prune = true;
 			continue;
 		}
-		if (!['--project', '--harness', '--stack'].includes(name)) fail(`неизвестный параметр: ${name}`);
+		if (!['--project', '--harness', '--stack', '--unit'].includes(name)) fail(`неизвестный параметр: ${name}`);
 		i += 1;
 		if (!rest[i]) fail(`нет значения у ${name}`);
-		options[name.slice(2)] = rest[i];
+		if (name === '--unit') options.unit.push(rest[i]);
+		else options[name.slice(2)] = rest[i];
 	}
 	if (!['prepare', 'link', 'update'].includes(command)) fail('первая команда: prepare, link или update');
 	if (options.prune && command !== 'update') fail('--prune — только для update');
-	for (const key of ['project', 'harness', 'stack']) if (!options[key]) fail(`нужен --${key}`);
+	for (const key of ['project', 'harness']) if (!options[key]) fail(`нужен --${key}`);
+	if (Boolean(options.stack) === Boolean(options.unit.length)) fail('нужен либо --stack <стек> (подпроект в корне), либо --unit <папка>=<стек> на каждый подпроект');
+	options.units = options.stack ? [{ dir: '', stack: options.stack }] : options.unit.map(parseUnit);
+	const dirs = options.units.map((unit) => unit.dir);
+	if (new Set(dirs).size !== dirs.length) fail('две --unit с одной папкой');
 	options.project = resolve(options.project);
 	options.harness = resolve(options.harness);
 	return options;
 }
 
-function checkRepos({ project, harness, stack }) {
+// --unit frontend=frontend-next-fsd: папка от корня проекта (через «/», без ./) и стек.
+function parseUnit(value) {
+	const match = /^([^=]+)=([\w-]+)$/.exec(value);
+	if (!match) fail(`--unit ${value}: нужно <папка>=<стек>`);
+	const dir = slash(match[1]).replace(/^\.\/|\/+$/g, '');
+	if (!dir || dir === '.' || dir.split('/').includes('..') || dir.startsWith('harness')) fail(`--unit ${value}: папка подпроекта — внутри проекта, не корень и не harness`);
+	return { dir, stack: match[2] };
+}
+
+const nested = (units) => units.some((unit) => unit.dir);
+// Куда кладётся файл стека: у подпроекта в папке правила линтера — в harness/lint/<папка>; check.json собирается из всех.
+const stackTarget = (unit, to) => (!unit.dir ? to : to === 'harness/check.json' ? null : to.replace('harness/lint/', `harness/lint/${unit.dir}/`));
+// Конфиг ESLint обвязки импортирует конфиг проекта из корня; у подпроекта в папке — из его папки.
+function stackContent(unit, from, source) {
+	const text = readFileSync(source, 'utf8');
+	if (from !== 'eslint.rules.mjs' || !unit.dir) return text;
+	const up = '../'.repeat(2 + unit.dir.split('/').length);
+	return text.replace(/(["'])\.\.\/\.\.\/(eslint\.config\.[cm]?js)\1/, (all, quote, name) => `${quote}${up}${unit.dir}/${name}${quote}`);
+}
+// harness/check.json подпроектов: { units: [{ name, dir, stack, …check.json стека }] } — пути внутри — от папки подпроекта.
+function unitsCheck(units) {
+	const list = units.map(({ dir, stack }) => ({ name: dir, dir, stack, ...JSON.parse(readFileSync(join(TEMPLATE, 'stacks', stack, 'check.json'), 'utf8')) }));
+	return `${JSON.stringify({ units: list }, null, '\t')}\n`;
+}
+
+function checkRepos({ project, harness, units }) {
 	for (const [name, path] of [['проект', project], ['харнес', harness]]) {
 		if (!existsSync(join(path, '.git'))) fail(`${name}: ${path} — не корень git-репо`);
 	}
 	if (!lstatSync(join(project, '.git')).isDirectory()) fail('проект — linked worktree; ставить в основную папку');
 	if (realpathSync(project) === realpathSync(harness)) fail('проект и харнес — одна папка');
-	if (!existsSync(join(TEMPLATE, 'stacks', stack, 'AGENTS.stack.md'))) {
-		fail(`стек ${stack} не заполнен (нет AGENTS.stack.md)`);
+	for (const { dir, stack } of units) {
+		if (!existsSync(join(TEMPLATE, 'stacks', stack, 'AGENTS.stack.md'))) fail(`стек ${stack} не заполнен (нет AGENTS.stack.md)`);
+		if (dir && !existsSync(join(project, dir))) fail(`нет папки подпроекта ${dir} в ${slash(project)}`);
 	}
 }
 
@@ -113,7 +145,7 @@ async function refreshForbidden(path, dryRun) {
 }
 
 async function prepare(options) {
-	const { harness, stack, dryRun } = options;
+	const { harness, units, dryRun } = options;
 	if (tryGit(['config', '--get', 'core.worktree'], harness)) {
 		fail('харнес уже прокинут (core.worktree задан) — для правок шаблона есть update');
 	}
@@ -131,24 +163,36 @@ async function prepare(options) {
 		mkdirSync(dirname(target), { recursive: true });
 		copyFileSync(join(core, file), target);
 	}
-	for (const [from, to] of STACK_FILES) {
-		const source = join(TEMPLATE, 'stacks', stack, from);
+	const put = (to, text) => {
 		const target = join(harness, to);
-		if (!existsSync(source)) continue;
 		if (existsSync(target)) {
 			kept.push(to);
-			continue;
+			return;
 		}
 		created.push(to);
-		if (dryRun) continue;
+		if (dryRun) return;
 		mkdirSync(dirname(target), { recursive: true });
-		copyFileSync(source, target);
+		writeFileSync(target, text);
+	};
+	for (const unit of units) {
+		for (const [from, to] of STACK_FILES) {
+			const source = join(TEMPLATE, 'stacks', unit.stack, from);
+			const target = stackTarget(unit, to);
+			if (existsSync(source) && target) put(target, stackContent(unit, from, source));
+		}
 	}
+	if (nested(units)) put('harness/check.json', unitsCheck(units));
 	// Часть стека дописывается только в только что созданный файл: повторный запуск не задваивает её.
+	// Подпроекты в папках — разделом на каждый: «Подпроект `frontend/` — стек …», заголовки стека на уровень ниже.
 	for (const [from, to] of [['AGENTS.stack.md', 'AGENTS.md'], ['INVARIANTS.stack.md', 'harness/INVARIANTS.md']]) {
-		const source = join(TEMPLATE, 'stacks', stack, from);
-		if (!existsSync(source) || !created.map(slash).includes(to)) continue;
-		if (!dryRun) appendFileSync(join(harness, to), `\n${readFileSync(source, 'utf8')}`);
+		if (!created.map(slash).includes(to)) continue;
+		for (const { dir, stack } of units) {
+			const source = join(TEMPLATE, 'stacks', stack, from);
+			if (!existsSync(source)) continue;
+			const text = readFileSync(source, 'utf8');
+			const part = dir ? `## Подпроект \`${dir}/\` — стек ${stack}\n\n${text.replace(/^## /gm, '### ')}` : text;
+			if (!dryRun) appendFileSync(join(harness, to), `\n${part}`);
+		}
 	}
 	console.log(`создано: ${created.length}, оставлено как есть: ${kept.length}`);
 	for (const file of kept.filter((name) => !name.endsWith('.gitkeep'))) console.log(`  оставлен ${slash(file)}`);
@@ -220,7 +264,7 @@ function stageSandbox({ harness, dryRun }) {
 }
 
 function link(options) {
-	const { project, harness, stack, dryRun } = options;
+	const { project, harness, units, dryRun } = options;
 	stageSandbox(options);
 	checkLink(options);
 	const before = git(['status', '--porcelain'], project);
@@ -237,7 +281,8 @@ function link(options) {
 		[project, 'core.hooksPath', hooks],
 		[project, 'harness.dir', slash(harness)],
 		[project, 'harness.template', slash(TEMPLATE)],
-		[project, 'harness.stack', stack]
+		// Один подпроект в корне — harness.stack; в папках — harness.units (стеки и знание берутся из harness/check.json).
+		nested(units) ? [project, 'harness.units', units.map(({ dir, stack }) => `${dir}=${stack}`).join(',')] : [project, 'harness.stack', units[0].stack]
 	];
 	for (const [repo, key, value] of config) {
 		console.log(`${slash(repo)}: ${key} = ${value}`);
@@ -266,7 +311,7 @@ function link(options) {
 }
 
 async function update(options) {
-	const { project, harness, stack, dryRun, prune } = options;
+	const { project, harness, units, dryRun, prune } = options;
 	const worktree = tryGit(['config', '--get', 'core.worktree'], harness);
 	if (!worktree || resolve(worktree) !== project) fail('проект не прокинут — сначала link');
 	writeLists(options);
@@ -317,11 +362,16 @@ async function update(options) {
 		console.log('лишние общие файлы удаляет update --prune');
 	}
 
-	for (const [from, to] of STACK_FILES) {
-		const source = join(TEMPLATE, 'stacks', stack, from);
-		const target = join(project, to);
-		if (existsSync(source) && existsSync(target) && !same(source, target)) console.log(`проектный файл отличается от стека: ${to}`);
-		if (existsSync(source) && !existsSync(target)) console.log(`в стеке новый проектный файл: ${to}`);
+	const sameText = (text, path) => text.replaceAll('\r\n', '\n') === readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
+	for (const unit of units) {
+		for (const [from, to] of STACK_FILES) {
+			const source = join(TEMPLATE, 'stacks', unit.stack, from);
+			const place = stackTarget(unit, to);
+			if (!place || !existsSync(source)) continue;
+			const target = join(project, place);
+			if (existsSync(target) && !sameText(stackContent(unit, from, source), target)) console.log(`проектный файл отличается от стека: ${place}`);
+			if (!existsSync(target)) console.log(`в стеке новый проектный файл: ${place}`);
+		}
 	}
 	console.log(`общих файлов: ${shared.length}, к обновлению: ${stale.length}${dryRun ? ' (пробный запуск)' : ''}`);
 	if ((stale.length || pruned) && !dryRun) console.log(`прежние версии: ${slash(backup)}. Посмотри дифф, затем stage.mjs и коммит.`);

@@ -2,6 +2,8 @@
 // Это разбор строки: обход через скрипт возможен, задача — не дать нарушить правило случайно.
 const GIT = String.raw`\bgit(?:\.exe)?(?:\s+(?:-[cC]\s+\S+|--(?:git-dir|work-tree|namespace)(?:=|\s+)\S+|-\S+))*\s+`;
 const PM = String.raw`\b(?:npm|pnpm|yarn|bun)(?:\.cmd)?\s+`;
+// Зависимости Python: uv add/remove, pip install, poetry add. uv sync (из lock) — как npm ci, можно.
+const PY_DEPS = /\b(?:uv(?:\.exe)?\s+(?:add|remove|pip\s+(?:install|uninstall))|pip3?(?:\.exe)?\s+(?:install|uninstall)|python3?(?:\.exe)?\s+-m\s+pip\s+(?:install|uninstall)|poetry\s+(?:add|remove))(?![-\w])/;
 const git = (names) => new RegExp(`${GIT}(?:${names})(?![-\\w])`);
 
 // Тело heredoc, которое cat или tee пишет в файл, — текст, а не команды. Только с кавычками у метки (без подстановок) и без конвейера дальше.
@@ -15,9 +17,15 @@ const tail = (command, pattern) => {
 	return match ? /^[^|;&\n]*/.exec(command.slice(match.index + match[0].length))[0] : null;
 };
 
+// Слова-аргументы: без флагов, перенаправлений и пустых кавычек.
+const words = (args) => args.split(/\s+/).filter((word) => word && !word.startsWith('-') && !/^\d*>/.test(word) && word !== '""');
+
 function runsAllTests(command) {
 	const script = tail(command, new RegExp(`${PM}(?:run\\s+)?(?:test|t)(?![-:\\w])`));
 	if (script !== null && !/\s--\s+\S*[./\\]/.test(script)) return true;
+	// pytest без файлов (uv run pytest, python -m pytest) — весь набор.
+	const pytest = tail(command, /\bpytest(?:\.exe)?(?![-\w./\\])/);
+	if (pytest !== null && !/--(help|version)\b/.test(pytest) && !words(pytest).length) return true;
 	const args = tail(command, /\bvitest(?:\.mjs)?(?![-\w./\\])/);
 	if (args === null || /--(help|version)\b/.test(args)) return false;
 	const files = args
@@ -39,6 +47,18 @@ function writesOnlyOwn(command, isOwn) {
 			const files = words.slice(1).filter((word) => word && !word.startsWith('-') && !/^\d*>/.test(word) && !/prettier\.c?js$/.test(word));
 			return files.length > 0 && files.every((file) => !/[*?{}$`]/.test(file) && isOwn(file));
 		});
+}
+
+// ruff format пишет без --write: разрешено только поимённо и только в свои файлы; --check и --diff ничего не пишут.
+function ruffFormatsOther(command, isOwn) {
+	return [...command.matchAll(/\bruff(?:\.exe)?\s+format\b[^|;&\n]*/g)].some(([call]) => {
+		if (/\s--(check|diff)(?![-\w])/.test(call)) return false;
+		const files = (call.match(/"[^"]*"|'[^']*'|\S+/g) ?? [])
+			.slice(2)
+			.map((word) => word.replace(/^["']|["']$/g, ''))
+			.filter((word) => word && !word.startsWith('-') && !/^\d*>/.test(word));
+		return !files.length || !files.every((file) => /\.pyi?$/.test(file) && !/[*?{}$`]/.test(file) && isOwn(file));
+	});
 }
 
 // [условие(команда, команда без кавычек, флаг, свой файл), причина, что делать вместо]
@@ -71,13 +91,18 @@ const DENY = [
 		'ветки двигает владелец (rebase, cherry-pick, revert, pull, am)'
 	],
 	[
-		(c, plain) => new RegExp(`${PM}(?:install|i|add|uninstall|remove|rm|update|upgrade|link)(?![-\\w:])`).test(plain),
+		(c, plain) => new RegExp(`${PM}(?:install|i|add|uninstall|remove|rm|update|upgrade|link)(?![-\\w:])`).test(plain) || PY_DEPS.test(plain),
 		'зависимости не ставить — напиши владельцу в блокеры'
 	],
 	[
 		(c, plain) => new RegExp(`${PM}(?:run(?:-script)?\\s+)?(?:build(?::[\\w:-]+)?|format)(?![-\\w:])`).test(plain),
 		'скрипт меняет весь проект (build, format)',
 		'свои файлы форматируй поимённо: npx prettier --write <файлы>'
+	],
+	[
+		(c, plain, flag, isOwn) => ruffFormatsOther(c, isOwn),
+		'ruff format — только изменённые файлы задачи, поимённо (без папок и масок)',
+		'перечисли файлы из git status: uv run ruff format <файлы>'
 	],
 	[
 		(c, plain, flag, isOwn) => /(^|\s)--(fix|write)(?![-\w])/.test(plain) && (/(^|\s)--fix(?![-\w])/.test(plain) || !writesOnlyOwn(c, isOwn)),
