@@ -8,7 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { changedFiles, contentHash, diffHash, inUnit, lintArgs, lintDir, slash, tryGitClean, unitOf, upFrom } from '../githooks/lib.mjs';
+import { changedFiles, contentHash, diffHash, gitClean, inUnit, lintArgs, lintDir, slash, tryGitClean, unitOf, upFrom } from '../githooks/lib.mjs';
 import { bin, countUnstable, digest, disabledTests, forgetFull, kindOf, label, receiptLines, refuseFull, remember, repeated, saveLog, snapshot, state as dir, testState, toolEnv, top, unitCwd, units, writeReceipt } from './lib.mjs';
 
 const full = process.argv.includes('--full');
@@ -131,6 +131,14 @@ function nodeTests(unit) {
 	return { status: broken ? 1 : 0, stdout: broken || output, notes: countUnstable(unstable) };
 }
 
+// Есть ли в подпроекте файлы тестов (tests.testPattern от его папки): пустой набор — не ошибка
+// (pytest без тестов выходит с кодом 5), шаг пропускается.
+function hasTests(unit) {
+	const pattern = new RegExp(unit.tests.testPattern ?? '.');
+	const files = gitClean(top, ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', unit.dir || '.']).split('\0').filter(Boolean);
+	return files.some((file) => pattern.test(inUnit(unit, file)));
+}
+
 // Подпроект commands: весь набор тестов одной командой из tests.cmd; квитанция — по зелёному.
 function commandTests(unit) {
 	const { fresh, red, stale } = testState(ownFiles(unit, changed));
@@ -179,7 +187,7 @@ function commandSteps(unit, files) {
 	return [
 		...(unit.fast ?? []).map(step),
 		...(full ? (unit.full ?? []).map(step) : []),
-		...(full && unit.tests?.cmd ? [[label(unit, 'тесты'), () => (failed ? null : commandTests(unit))]] : [])
+		...(full && unit.tests?.cmd ? [[label(unit, 'тесты'), hasTests(unit) ? () => (failed ? null : commandTests(unit)) : null]] : [])
 	];
 }
 
