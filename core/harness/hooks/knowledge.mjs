@@ -36,8 +36,39 @@ export function parseRecord(text) {
 		status: unquote(head.status ?? ''),
 		scope: list(head.scope ?? ''),
 		paths: list(head.paths ?? ''),
-		body: match[2].trim()
+		body: match[2].trim(),
+		head
 	};
+}
+
+const FIELDS = ['type', 'title', 'scope', 'paths', 'enforcement', 'status', 'source'];
+const TYPES = ['Pattern', 'AntiPattern', 'Gotcha', 'Decision'];
+
+// Ошибки оформления записи: с ними запись молча не подставится. stacks — папки stacks/ шаблона,
+// projectFiles — файлы проекта: путь подтверждённой записи должен ловить хотя бы один.
+export function checkRecord(text, { stacks, projectFiles = null }) {
+	const record = parseRecord(text);
+	if (!record) return ['нет шапки --- … ---'];
+	const { head } = record;
+	const errors = FIELDS.filter((key) => !unquote(head[key] ?? '')).map((key) => `нет поля ${key}`);
+	const value = (key) => unquote(head[key] ?? '');
+	if (head.type && !TYPES.includes(value('type'))) errors.push(`type «${value('type')}» — только ${TYPES.join(', ')}`);
+	if (head.status && !['draft', 'verified'].includes(record.status)) errors.push(`status «${record.status}» — только draft или verified`);
+	for (const item of record.scope) {
+		const known = item === 'core' || item === 'project' || (item.startsWith('stack:') && stacks.includes(item.slice(6)));
+		if (!known) errors.push(`scope «${item}» — только core, project или stack:<${stacks.join('|')}>`);
+	}
+	if (head.enforcement && !/^(none|(eslint|aegis):\S+)$/.test(value('enforcement'))) {
+		errors.push(`enforcement «${value('enforcement')}» — none, eslint:<правило> или aegis:<правило>`);
+	}
+	if (head.paths && !record.paths.length) errors.push('paths пустой');
+	if (projectFiles && record.status === 'verified' && record.paths.length) {
+		const globs = record.paths.map(globToRegExp);
+		if (!projectFiles.some((file) => globs.some((glob) => glob.test(file)))) {
+			errors.push(`paths не ловят ни одного файла проекта: ${record.paths.join(', ')}`);
+		}
+	}
+	return errors;
 }
 
 export function globToRegExp(glob) {

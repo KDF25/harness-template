@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { checkRecord } from '../hooks/knowledge.mjs';
 import {
 	addedLines,
 	COMMIT_TYPES,
@@ -60,13 +61,16 @@ function gitleaks() {
 	}
 }
 
-function okf(path) {
-	try {
-		execFileSync('okf', ['validate', path, '--stale', '--strict'], { cwd: top, stdio: ['ignore', 'inherit', 'inherit'] });
-	} catch (error) {
-		if (error.code === 'ENOENT') console.error('harness: okf не установлен — база знаний не проверена');
-		else refuse('okf: ошибки в базе знаний', 'исправь записи выше');
-	}
+// Запись с ошибкой в шапке молча не подставится агенту — отказ сразу. Текст — из индекса, как уйдёт в коммит.
+function checkRecords(dir, { stacksDir, projectFiles = null }) {
+	const stacks = existsSync(stacksDir) ? readdirSync(stacksDir) : [];
+	const errors = git(['ls-files', '-z', '--', dir])
+		.split('\0')
+		.filter((file) => file.endsWith('.md'))
+		.flatMap((file) => checkRecord(stagedText(file) ?? '', { stacks, projectFiles }).map((error) => `${file}: ${error}`));
+	if (!errors.length) return;
+	for (const error of errors.slice(0, 20)) console.error(`  ${error}`);
+	refuse(`записи знания с ошибками: ${errors.length}`, 'исправь шапки записей выше');
 }
 
 function guardLeaks() {
@@ -164,7 +168,8 @@ async function commitHarness() {
 	await checkLists(manifest);
 	checkEnforcement();
 	gitleaks();
-	okf('harness/knowledge');
+	const projectFiles = (tryGitClean(top, ['ls-files']) ?? '').split('\n').filter(Boolean);
+	checkRecords('harness/knowledge', { stacksDir: join(templateDir() ?? '', 'stacks'), projectFiles });
 	const code = staged().filter((file) => /^harness\/.*\.(mjs|js)$/.test(file) && existsSync(join(top, file)));
 	if (code.length) eslint(code, []);
 }
@@ -194,7 +199,7 @@ async function checkDocs() {
 async function commitTemplate() {
 	checkCommitTypes();
 	gitleaks();
-	okf('catalog');
+	checkRecords('catalog', { stacksDir: join(top, 'stacks') });
 	await checkDocs();
 }
 

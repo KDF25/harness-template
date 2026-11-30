@@ -39,6 +39,20 @@ writeFileSync(join(dir, 'gotchas/d.md'), rec('draft', 'Не подтвержде
 const r2 = K.matchRecords(K.loadRecords(top), 'src/features/a/ui/b.tsx');
 ok('проектная запись заменяет каталожную', r2[0].title === 'Проектная версия' && r2.filter((r) => r.name === 'no-raw-button.md').length === 1);
 ok('_drafts и draft не подставляются', !r2.some((r) => ['Черновик', 'Не подтверждено'].includes(r.title)));
+// проверка шапки на коммите (вместо okf)
+const stacks = ['frontend-vite-fsd', 'frontend-next-fsd'];
+const projectFiles = ['src/features/a/ui/b.tsx', 'package.json'];
+const check = (text) => K.checkRecord(text, { stacks, projectFiles }).join('; ');
+ok('шапка: верная запись без ошибок', check(rec('verified', 'Верная')) === '', check(rec('verified', 'Верная')));
+ok('шапка: нет шапки', /нет шапки/.test(check('❌ а\n✅ б\n')));
+ok('шапка: нет поля paths', /нет поля paths/.test(check(rec('verified', 'Т').replace(/^paths:.*\n/m, ''))));
+ok('шапка: опечатка в status', /status «verifed»/.test(check(rec('verifed', 'Т'))));
+ok('шапка: неизвестный type', /type «Antipattern»/.test(check(rec('verified', 'Т').replace('AntiPattern', 'Antipattern'))));
+ok('шапка: несуществующий стек', /scope «stack:frontend-vite»/.test(check(rec('verified', 'Т').replace('scope: project', 'scope: [stack:frontend-vite]'))));
+ok('шапка: кривой enforcement', /enforcement «eslint»/.test(check(rec('verified', 'Т').replace('enforcement: none', 'enforcement: eslint'))));
+ok('шапка: paths мимо проекта', /не ловят/.test(check(rec('verified', 'Т').replace('src/**/ui/**', 'app/**/*.vue'))));
+ok('шапка: draft мимо проекта — не ошибка', check(rec('draft', 'Т').replace('src/**/ui/**', 'app/**/*.vue')) === '');
+ok('шапка: каталог без файлов проекта', K.checkRecord(rec('verified', 'Т').replace('src/**/ui/**', 'app/**'), { stacks }).length === 0);
 // MCP
 const c = spawn(process.execPath, ['harness/bin/mcp-knowledge.mjs'], { cwd: top, stdio: ['pipe', 'pipe', 'inherit'] });
 let buf = ''; c.stdout.on('data', (d) => { buf += d; });
