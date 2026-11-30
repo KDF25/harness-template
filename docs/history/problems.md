@@ -111,6 +111,7 @@
 | P-123 | 22.11 | Стек `backend-node` описан (слои, dependency-cruiser), а в `stacks/backend-node/` только `.gitkeep` | ревью субагентом 30.11 | **открыта**: в доке помечено «пустой» | 30-cleanup |
 | P-124 | 30.11 | Обвязка знает один проект в корне git: репо из подпроектов разных стеков (Next + Python) не ставится одной обвязкой | next-python-app: обвязка встала в `frontend/` | исправлена 30.11 (не проверено на Windows): `check.json` с `units`, `install.mjs --unit`, стек `backend-python` | 30-units |
 | P-125 | 30.11 | В `tests/shell-rules.test.mjs` пропущена запятая после `[null, 'git worktree add ../x']`: следующий элемент читается как индекс, один случай не проверяется | чтение файла 30.11 | **открыта**: не чинилось без владельца | 30-units |
+| P-126 | 30.11 | Windows App Control на машине владельца блокирует скомпилированные mypyc модули mypy (`librt`, `ast_serialize` с 1.19; сборка mypyc 1.18): mypy падает «DLL load failed» | установка next-python-app 30.11 | обойдено в проекте: `mypy>=1.18,<1.19` + `no-binary-package = ["mypy"]` (чистый Python); в стеке не закреплено | 30-units |
 
 ## Неверные диагнозы
 
