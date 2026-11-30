@@ -11,7 +11,7 @@
     "/harness/"
   ],
   "projectOnly": ["/.codegraph/", "/.zvec-grep/"],
-  "harnessExclude": ["/.claude/skills"],
+  "harnessExclude": ["/.claude/skills", "/harness/knowledge/.zvec-grep/"],
   "foreignRoots": [".codex/", ".cursor/", ".vscode/mcp.json"],
   "markers": [
     "INVARIANTS.md",

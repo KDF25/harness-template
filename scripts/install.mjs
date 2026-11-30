@@ -171,6 +171,14 @@ function managedBlock(path, lines, dryRun) {
 	writeFileSync(path, `${rest ? `${rest}\n` : ''}${block}\n`);
 }
 
+// Списки из манифеста: link пишет их при установке, update — после правки манифеста.
+function writeLists({ project, harness, dryRun }) {
+	const gitDir = (repo) => resolve(repo, git(['rev-parse', '--git-common-dir'], repo).trim());
+	managedBlock(join(gitDir(project), 'info', 'exclude'), projectExclude(MANIFEST), dryRun);
+	managedBlock(join(gitDir(harness), 'info', 'exclude'), harnessWhitelist(MANIFEST), dryRun);
+	managedBlock(join(gitDir(harness), 'info', 'attributes'), harnessAttributes(), dryRun);
+}
+
 function checkLink({ project, harness }) {
 	if (!git(['ls-files'], harness).trim()) fail('в харнесе нет файлов — сначала prepare');
 	const worktree = tryGit(['config', '--get', 'core.worktree'], harness);
@@ -216,12 +224,9 @@ function link(options) {
 	stageSandbox(options);
 	checkLink(options);
 	const before = git(['status', '--porcelain'], project);
-	const gitDir = (repo) => resolve(repo, git(['rev-parse', '--git-common-dir'], repo).trim());
 
 	// exclude — до появления файлов в проекте.
-	managedBlock(join(gitDir(project), 'info', 'exclude'), projectExclude(MANIFEST), dryRun);
-	managedBlock(join(gitDir(harness), 'info', 'exclude'), harnessWhitelist(MANIFEST), dryRun);
-	managedBlock(join(gitDir(harness), 'info', 'attributes'), harnessAttributes(), dryRun);
+	writeLists(options);
 
 	const hooks = slash(join(project, 'harness', 'githooks'));
 	const config = [
@@ -264,6 +269,7 @@ async function update(options) {
 	const { project, harness, stack, dryRun, prune } = options;
 	const worktree = tryGit(['config', '--get', 'core.worktree'], harness);
 	if (!worktree || resolve(worktree) !== project) fail('проект не прокинут — сначала link');
+	writeLists(options);
 	const same = (a, b) => readFileSync(a, 'utf8').replaceAll('\r\n', '\n') === readFileSync(b, 'utf8').replaceAll('\r\n', '\n');
 
 	const core = join(TEMPLATE, 'core');
