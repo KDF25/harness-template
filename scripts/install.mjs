@@ -3,7 +3,8 @@
 //   prepare — копирует core + стек в $H (существующие файлы не трогает) и стейджит их. Коммитит владелец.
 //   link    — exclude → белый список → конфиг git → файлы в $P (из индекса $H) → junction. Не коммитит и не удаляет.
 //   update  — общие файлы шаблона → уже прокинутый проект. Проектные файлы не трогает, только показывает отличия.
-// node install.mjs prepare|link|update --project <P> --harness <H> --stack <имя> [--dry-run]
+//             --prune — удалить общие файлы, которых в шаблоне больше нет (только папки шаблона, см. PRUNABLE).
+// node install.mjs prepare|link|update --project <P> --harness <H> --stack <имя> [--dry-run] [--prune]
 import { execFileSync } from 'node:child_process';
 import {
 	appendFileSync,
@@ -14,6 +15,7 @@ import {
 	readdirSync,
 	readFileSync,
 	realpathSync,
+	rmSync,
 	symlinkSync,
 	writeFileSync
 } from 'node:fs';
@@ -37,6 +39,8 @@ const STACK_FILES = [
 // Общие файлы: хозяин — шаблон, update их перезаписывает. Остальное — проектное.
 const SHARED = ['harness/githooks/', 'harness/hooks/', 'harness/bin/', '.agents/skills/', '.claude/agents/', '.claude/settings.json'];
 const isShared = (file) => SHARED.some((root) => (root.endsWith('/') ? file.startsWith(root) : file === root));
+// Папки целиком шаблона: лишнее в них удаляет update --prune. В скиллах и агентах бывают проектные — их только показываем.
+const PRUNABLE = ['harness/githooks/', 'harness/hooks/', 'harness/bin/'];
 
 class InstallError extends Error {}
 const fail = (message) => {
@@ -64,11 +68,15 @@ const tryGit = (args, cwd) => {
 
 function parseArgs(argv) {
 	const [command, ...rest] = argv;
-	const options = { command, dryRun: false };
+	const options = { command, dryRun: false, prune: false };
 	for (let i = 0; i < rest.length; i += 1) {
 		const name = rest[i];
 		if (name === '--dry-run') {
 			options.dryRun = true;
+			continue;
+		}
+		if (name === '--prune') {
+			options.prune = true;
 			continue;
 		}
 		if (!['--project', '--harness', '--stack'].includes(name)) fail(`неизвестный параметр: ${name}`);
@@ -77,6 +85,7 @@ function parseArgs(argv) {
 		options[name.slice(2)] = rest[i];
 	}
 	if (!['prepare', 'link', 'update'].includes(command)) fail('первая команда: prepare, link или update');
+	if (options.prune && command !== 'update') fail('--prune — только для update');
 	for (const key of ['project', 'harness', 'stack']) if (!options[key]) fail(`нужен --${key}`);
 	options.project = resolve(options.project);
 	options.harness = resolve(options.harness);
@@ -197,8 +206,22 @@ function checkLink({ project, harness }) {
 	if (changed.length) fail(`в проекте уже есть другие версии этих файлов:\n${changed.join('\n')}`);
 }
 
+// prepare стейджит файлы, а link выкладывает их из индекса: правки песочницы после prepare
+// иначе теряются (P-098). Пока харнес не привязан к проекту, его папка — сама песочница.
+function stageSandbox({ harness, dryRun }) {
+	if (tryGit(['config', '--get', 'core.worktree'], harness)) return;
+	const pending = git(['status', '--porcelain', '--untracked-files=all'], harness)
+		.split('\n')
+		.filter((line) => line && line[1] !== ' ');
+	if (!pending.length) return;
+	console.log(`правки песочницы вне индекса — подхватываю (${pending.length}):`);
+	for (const line of pending) console.log(`  ${line.slice(3)}`);
+	if (!dryRun) git(['add', '-A'], harness);
+}
+
 function link(options) {
 	const { project, harness, stack, dryRun } = options;
+	stageSandbox(options);
 	checkLink(options);
 	const before = git(['status', '--porcelain'], project);
 	const gitDir = (repo) => resolve(repo, git(['rev-parse', '--git-common-dir'], repo).trim());
@@ -246,7 +269,7 @@ function link(options) {
 }
 
 async function update(options) {
-	const { project, harness, stack, dryRun } = options;
+	const { project, harness, stack, dryRun, prune } = options;
 	const worktree = tryGit(['config', '--get', 'core.worktree'], harness);
 	if (!worktree || resolve(worktree) !== project) fail('проект не прокинут — сначала link');
 	const same = (a, b) => readFileSync(a, 'utf8').replaceAll('\r\n', '\n') === readFileSync(b, 'utf8').replaceAll('\r\n', '\n');
@@ -269,13 +292,32 @@ async function update(options) {
 
 	if (await refreshForbidden(join(project, 'harness/INVARIANTS.md'), dryRun)) console.log('обновлена таблица «Запрещено механически»');
 
-	// В проекте остались общие файлы, которых в шаблоне больше нет. Сам не удаляю.
+	// В проекте остались общие файлы, которых в шаблоне больше нет. Удаляю только с --prune и только в PRUNABLE.
 	const known = new Set(shared);
 	const extra = SHARED.flatMap((root) => {
 		const path = join(project, root);
 		return existsSync(path) && root.endsWith('/') ? walk(path).map((file) => root + slash(file)) : [];
 	}).filter((file) => !known.has(file) && !file.endsWith('.gitkeep'));
-	for (const file of extra) console.log(`нет в шаблоне: ${file}`);
+	let pruned = 0;
+	const harnessGit = (args) => git([`--git-dir=${join(harness, '.git')}`, ...args], project);
+	for (const file of extra) {
+		const prunable = PRUNABLE.some((root) => file.startsWith(root));
+		if (!prune || !prunable) {
+			console.log(`нет в шаблоне: ${file}${prune ? ' (проектный — не удаляю)' : ''}`);
+			continue;
+		}
+		console.log(`удалён   ${file}`);
+		pruned += 1;
+		if (dryRun) continue;
+		mkdirSync(dirname(join(backup, file)), { recursive: true });
+		copyFileSync(join(project, file), join(backup, file));
+		// Отслеживаемый — git rm -f (копия уже в бэкапе; удаление сразу в индексе харнеса), иначе просто файл
+		if (harnessGit(['ls-files', '--', file]).trim()) harnessGit(['rm', '-q', '-f', '--', file]);
+		else rmSync(join(project, file));
+	}
+	if (extra.some((file) => PRUNABLE.some((root) => file.startsWith(root))) && !prune) {
+		console.log('лишние общие файлы удаляет update --prune');
+	}
 
 	for (const [from, to] of STACK_FILES) {
 		const source = join(TEMPLATE, 'stacks', stack, from);
@@ -284,7 +326,7 @@ async function update(options) {
 		if (existsSync(source) && !existsSync(target)) console.log(`в стеке новый проектный файл: ${to}`);
 	}
 	console.log(`общих файлов: ${shared.length}, к обновлению: ${stale.length}${dryRun ? ' (пробный запуск)' : ''}`);
-	if (stale.length && !dryRun) console.log(`прежние версии: ${slash(backup)}. Посмотри дифф, затем stage.mjs и коммит.`);
+	if ((stale.length || pruned) && !dryRun) console.log(`прежние версии: ${slash(backup)}. Посмотри дифф, затем stage.mjs и коммит.`);
 }
 
 try {

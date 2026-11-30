@@ -383,7 +383,7 @@ node D:/projects/harness/template/scripts/orca-setup.mjs
 | новый клон проекта | 3.1, часть 3.3 для `$P` (`core.hooksPath`, `harness.dir`, `harness.template`, `harness.stack`), в `$H` — `core.worktree` и `core.hooksPath` на новый путь, 3.4 |
 | `git clean -fdx` удалил обвязку | `install.mjs link` с теми же параметрами (или `cd $P; h checkout -f HEAD -- .` + junction) |
 | обновил инструмент и что-то сломалось | откатить версию по таблице, прогнать чек-лист |
-| улучшил шаблон, нужно в установленный проект | **пока руками**: сравнить core шаблона с файлами проекта и перенести. `install.mjs --update` — позже (system.md → «Позже») |
+| улучшил шаблон, нужно в установленный проект | `node scripts/install.mjs update --project <P> --harness <H> --stack <стек> [--dry-run]`: общие файлы перезаписываются (прежние — в `~/.harness-state/backup`), проектные только сравниваются. Убрал файл из шаблона — `update --prune`: удаляет лишнее в `harness/bin`, `hooks`, `githooks`; лишнее в скиллах и агентах только называет. Затем `stage.mjs` и коммит харнеса |
 
 ---
 
