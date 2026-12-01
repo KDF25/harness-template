@@ -26,7 +26,8 @@ export const unitCwd = (unit) => join(top, unit.dir);
 export const bin = (unit, path) => join(top, unit.dir, 'node_modules', path);
 export const label = (unit, name) => (unit.name ? `${unit.name}: ${name}` : name);
 // TERM=dumb: rich (import-linter и др.) без прогресс-баров и жирного — в выводе только текст.
-export const toolEnv = { ...cleanEnv(), FORCE_COLOR: '0', NO_COLOR: '1', TERM: 'dumb' };
+// PYTHONUTF8=1: Python на Windows пишет в канал в cp1251 и падает на кириллице (имена тестов, сообщения).
+export const toolEnv = { ...cleanEnv(), FORCE_COLOR: '0', NO_COLOR: '1', TERM: 'dumb', PYTHONUTF8: '1' };
 
 const readJson = (name, empty) => {
 	try {

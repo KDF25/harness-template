@@ -4,13 +4,13 @@
 	"fast": [
 		{ "name": "ruff format", "cmd": ["uv", "run", "ruff", "format", "--check"], "files": true },
 		{ "name": "ruff", "cmd": ["uv", "run", "ruff", "check"], "files": true },
-		{ "name": "mypy", "cmd": ["uv", "run", "mypy", "src"] },
-		{ "name": "import-linter", "cmd": ["uv", "run", "lint-imports", "--no-logo", "{lint}/importlinter.ini"] }
+		{ "name": "mypy", "cmd": ["uv", "run", "python", "-m", "mypy", "src"] },
+		{ "name": "import-linter", "cmd": ["uv", "run", "python", "-c", "import sys; from importlinter.cli import lint_imports_command; sys.exit(lint_imports_command())", "--config", "{lint}/importlinter.ini"] }
 	],
 	"full": [],
 	"format": { "cmd": ["uv", "run", "ruff", "format"], "pattern": "^(src|tests)/.*\\.py$" },
 	"tests": {
-		"cmd": ["uv", "run", "pytest", "-q"],
+		"cmd": ["uv", "run", "python", "-m", "pytest", "-q"],
 		"near": "mirror",
 		"sourceRoot": "src/app",
 		"testRoot": "tests",
