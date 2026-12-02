@@ -10,7 +10,7 @@ Python, uv, чистая архитектура в классическом ви
 - `application/common/use_case.py` — базовый `UseCase[In, Out]`; общие порты (`UnitOfWork`), `errors.py`.
 - `application/<контекст>/<сценарий>/` (`constituents/load_constituents/`) — `use_case.py` (класс `<Сценарий>Interactor`, зависимости через конструктор, `__call__(<Сценарий>DtoInput) -> <Сценарий>DtoOutput`), `dto.py` (frozen dataclass; сущности domain наружу не отдаются), `interface.py` (`Protocol` — только методы, нужные этому сценарию; общего файла интерфейсов на весь проект нет).
 - `infrastructure/<технология>/` — `persistence/duckdb/<агрегат>_repository.py` (один репозиторий реализует протоколы многих сценариев; файл на агрегат), `sources/<источник>.py`.
-- `presentation/<канал>/<контекст>.py` (`cli/`, `http/`, `mcp/`) — разбор ввода → `DtoInput` → интерактор → вывод `DtoOutput`; импортирует только `use_case` и `dto` сценариев, не `domain` и не `infrastructure` (ruff TID251, `presentation/ruff.toml`).
+- `presentation/<канал>/<контекст>.py` (`cli/`, `http/`, `mcp/`) — разбор ввода → `DtoInput` → интерактор → вывод `DtoOutput`; импортирует только `use_case`, `dto` сценариев и ошибки `application`, не `domain` и не `infrastructure`; ошибки сценария — исключения, в ответ их переводит `presentation` (ruff TID251, `presentation/ruff.toml`).
 - `bootstrap/` — `container.py` (сборка) и точки входа.
 - Транзакции и соединения — порт `UnitOfWork` и область жизни в `bootstrap`/`presentation`; интерактор не закрывает соединения и не ловит ошибки драйвера.
 - Файл больше ~400 строк — сигнал делить (по агрегату, по сценарию), а не дописывать.
