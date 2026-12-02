@@ -4,12 +4,15 @@ Python, uv, чистая архитектура в классическом ви
 
 Внешняя библиотека (фреймворк, драйвер БД, polars, HTTP-клиент) — только в `infrastructure` и `presentation`; в `domain` и `application` — стандартная библиотека и свой код. Порт объявляется в `application`, реализация — в `infrastructure`, связывает их `bootstrap`.
 
-Раскладка — папка на роль, один модуль — одна ответственность (порты и DTO в одном файле — нарушение):
+Раскладка — срез на сценарий, один модуль — одна ответственность:
 
-- `domain/entities/` — сущности с идентичностью; `domain/value_objects/` — неизменяемые значения (`@dataclass(frozen=True)`); `domain/services/` — правила над несколькими сущностями; `domain/errors.py`.
-- `application/use_cases/` — один сценарий = один класс: порты через конструктор, `execute(<вход>) -> <выход>`; `application/dto/` — вход и выход сценариев (frozen dataclass, сущности domain наружу не отдаются, переводит сам сценарий); `application/ports/` — `Protocol` репозиториев и источников; `application/errors.py`.
-- `infrastructure/<технология>/` — адаптеры, реализующие порты: `persistence/duckdb_<что>.py`, `sources/<источник>.py`.
-- `presentation/<канал>/` (`cli/`, `http/`, `mcp/`) — разбор ввода → входной DTO → use case → вывод выходного DTO. Импортирует только `application.use_cases` и `application.dto` (ruff TID251, `presentation/ruff.toml`).
+- `domain/<агрегат>/` (`securities/`, `index_membership/`) — `entities.py`, `value_objects.py` (`@dataclass(frozen=True)`), `services.py` (правила над несколькими сущностями), `errors.py`; при росте файл становится папкой. Без деления на read/record.
+- `application/common/use_case.py` — базовый `UseCase[In, Out]`; общие порты (`UnitOfWork`), `errors.py`.
+- `application/<контекст>/<сценарий>/` (`constituents/load_constituents/`) — `use_case.py` (класс `<Сценарий>Interactor`, зависимости через конструктор, `__call__(<Сценарий>DtoInput) -> <Сценарий>DtoOutput`), `dto.py` (frozen dataclass; сущности domain наружу не отдаются), `interface.py` (`Protocol` — только методы, нужные этому сценарию; общего файла интерфейсов на весь проект нет).
+- `infrastructure/<технология>/` — `persistence/duckdb/<агрегат>_repository.py` (один репозиторий реализует протоколы многих сценариев; файл на агрегат), `sources/<источник>.py`.
+- `presentation/<канал>/<контекст>.py` (`cli/`, `http/`, `mcp/`) — разбор ввода → `DtoInput` → интерактор → вывод `DtoOutput`; импортирует только `use_case` и `dto` сценариев, не `domain` и не `infrastructure` (ruff TID251, `presentation/ruff.toml`).
 - `bootstrap/` — `container.py` (сборка) и точки входа.
+- Транзакции и соединения — порт `UnitOfWork` и область жизни в `bootstrap`/`presentation`; интерактор не закрывает соединения и не ловит ошибки драйвера.
+- Файл больше ~400 строк — сигнал делить (по агрегату, по сценарию), а не дописывать.
 
 Команды — из папки подпроекта: `uv run ruff check <файлы>`, `uv run ruff format <файлы>`, `uv run python -m mypy src`, `uv run python -m pytest <файлы>`. Инструменты Python — через `python -m`, не через `.exe` из `.venv/Scripts`: Windows App Control блокирует эти лаунчеры. Тесты — в `tests/` зеркалом `src/app`: `src/app/domain/x.py` → `tests/domain/test_x.py`. Зависимости ставит владелец.

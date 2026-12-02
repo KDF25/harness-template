@@ -5,6 +5,5 @@ extend = "../../../pyproject.toml"
 extend-select = ["TID251"]
 
 [lint.flake8-tidy-imports.banned-api]
-"app.domain".msg = "presentation works with use cases and DTOs, not domain"
-"app.application.ports".msg = "presentation works with use cases and DTOs, not ports"
+"app.domain".msg = "presentation works with use case DTOs, not domain"
 "app.infrastructure".msg = "presentation does not touch infrastructure"
