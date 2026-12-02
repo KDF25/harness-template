@@ -1,0 +1,10 @@
+# Copy to backend/src/app/presentation/ruff.toml: presentation sees only use cases and DTOs.
+extend = "../../../pyproject.toml"
+
+[lint]
+extend-select = ["TID251"]
+
+[lint.flake8-tidy-imports.banned-api]
+"app.domain".msg = "presentation works with use cases and DTOs, not domain"
+"app.application.ports".msg = "presentation works with use cases and DTOs, not ports"
+"app.infrastructure".msg = "presentation does not touch infrastructure"
