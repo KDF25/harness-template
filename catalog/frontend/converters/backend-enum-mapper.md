@@ -20,3 +20,11 @@ export const ENUM_TAG = { A: 1, B: 2 } as const; // коды переписан�
 export const ENUM_TAG_BACKEND = { A: GeneratedTag.Value1 } as const;
 export const tagMapper = createEnumMapper(MAP_TAG);
 ```
+
+❌ `ENUM_*_BACKEND` лежит в `*-backend.interface.ts`, а все фронтовые enum сущности — в одном общем `*.types.ts`
+
+✅ Один enum — один файл `types/<entity>-<name>.types.ts`: `ENUM_*` + `ENUM_*_BACKEND` и оба `*_TYPE`. В `*-backend.interface.ts` остаются только алиасы ответов
+
+❌ Рядом с `xMapper = createEnumMapper(MAP_X)` объявлена `mapXToBackend = (x) => MAP_X[x]`: два способа сделать один перевод
+
+✅ Если маппер есть, на бэкенд переводить через него: `xMapper.to(value)!`. Отдельная `mapXToBackend` нужна, только если маппера нет совсем (`from` не используется)
