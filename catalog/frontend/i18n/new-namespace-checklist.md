@@ -1,7 +1,7 @@
 ---
 type: Pattern
 title: "A new translation namespace"
-scope: [stack:frontend-vite-fsd, stack:frontend-next-fsd]
+scope: stack:frontend-vite-fsd
 paths: ["src/shared/config/i18n/**","public/locales/**"]
 enforcement: none
 status: verified

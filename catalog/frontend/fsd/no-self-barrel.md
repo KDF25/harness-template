@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Mocking a module in tests because of an import cycle"
+title: "A slice imports its own barrel, and tests mock the module to break the cycle"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/shared/**", "src/app/test/**"]
 enforcement: none
