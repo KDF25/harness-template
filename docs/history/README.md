@@ -3,13 +3,14 @@
 What was, what became, which problems and numbers. How the system is built **now**: [system.md](../system.md); here is how we got there and what is still unsolved.
 Read: this file → the latest iteration → [problems.md](problems.md). The rest by link.
 
-## Where we are now (2026-11-30)
+## Where we are now (2026-12-15)
 
 - The harness stands in three projects: on the `frontend-vite-fsd` stack `vite-admin` (harness `95cdc89`) and `vite-platform` (`afd4f18`), on `frontend-next-fsd` `next-app` (`5bc662b`). The shared stack knowledge is in the catalog, not in the projects' harnesses.
 - In next-app an old test is fixed (`811e15c`), the full suite is green; the flakiness of `catalog.test` and `cart.test` under load was fixed on 30.11 (P-104, project commit `6e9355b`).
 - On one task in the admin, done twice: code 67.9 → 21.3 min, weight 4.97 → 1.51 M, checks 32 → 11.5 min. One measurement, the second run had better conditions.
 - 30.11: the template docs are squeezed to a map, the mechanics live in a README next to the code, doc/code mismatches are caught by `check-docs.mjs` on a template commit; open questions are in problems.md (P-106…P-123). P-074, P-075, P-098, P-104, P-105 are fixed.
 - 30.11 (units): a repo of subprojects of different stacks gets one harness (`check.json` with `units`, `install.mjs --unit`), the `backend-python` stack (P-124). The first project is next-python-app (`frontend/` Next + `backend/` Python).
+- 15.12: an audit of the template; the text is translated to English, project names are replaced by neutral ones across the whole git history (template shas before 15.12 are gone), the README covers the frontend and FSD. Fixed: harness code is read-only for the agent, only `/commit` makes knowledge verified, a missing FSD import barrier is named by the fast check, project settings go to `settings.local.json` (P-078, P-127…P-131).
 - Next step: install into next-python-app, then the first task in vite-platform as a measurement.
 - Main open items (the full list is the status "open" in [problems.md](problems.md)): the cold test cache in a new project (P-022), implementation context up to 290 K (P-003), the admin's `setup.ts` (P-016), a flaky test (P-017), the author sets the commit flag for himself (P-037).
 
@@ -24,8 +25,9 @@ Read: this file → the latest iteration → [problems.md](problems.md). The res
 | 24.11 | [fast-finish](2026-11-24-fast-finish.md) | fast finish, `test.mjs`, `--force`; task repeat | code 21.3 min, 1.51 M | **accepted** |
 | 25.11 | [vite-platform-install](2026-11-25-vite-platform-install.md) | second project, shared stack knowledge in the catalog | install ~55 min, 5.0 M; `--full` 176 s | accepted |
 | 26.11 | [next-app-install](2026-11-26-next-app-install.md) | third project, the Next stack in the template | install ~54 min, 4.2 M; `--full` 390 s, red (old test) | accepted |
-| 30.11 | [system-cleanup](2026-11-30-system-cleanup.md) | docs: map, mechanics README, doc checks; okf removed; `.zvec-grep` of knowledge | system.md 521 → 241 lines, mismatches 17 → 0 | done, not committed |
-| 30.11 | [units](2026-11-30-units.md) | subprojects in one repo, the `backend-python` stack | template tests: 9 files, 0 mismatches | done, not committed |
+| 30.11 | [system-cleanup](2026-11-30-system-cleanup.md) | docs: map, mechanics README, doc checks; okf removed; `.zvec-grep` of knowledge | system.md 521 → 241 lines, mismatches 17 → 0 | done |
+| 30.11 | [units](2026-11-30-units.md) | subprojects in one repo, the `backend-python` stack | template tests: 9 files, 0 mismatches | done |
+| 15.12 | [audit-fixes](2026-12-15-audit-fixes.md) | audit fixes, English, neutral project names, frontend README | template tests: 11 files, 0 mismatches | done |
 
 ## What lies where
 
@@ -43,6 +45,8 @@ Read: this file → the latest iteration → [problems.md](problems.md). The res
 
 `node scripts/metrics.mjs docs/history/runs/<id>.json` from the template root; a repeat run updates the rows. The counting rules are in the script header (formula `v1`: a request by `message.id`, active time without waiting for the owner, checks as a union of intervals).
 The token weight is conditional: compare only among themselves. Phase boundaries are message times in the transcript (UTC).
+
+What the `metrics.csv` columns mean: a row is a run and a phase, not a session. `min_window`, `min_active`, `min_checks` are **minutes** (`min_checks` is the union of the intervals of tsc, eslint, vitest, prettier, `test.mjs`, `check.mjs`, not a number of checks). `weight_m` is the conditional weight of formula v1 in millions, not tokens and not the subscription limit. `harness_denials` counts tool errors whose text has the `harness:` prefix.
 
 ## Writing rules
 

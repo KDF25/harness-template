@@ -1,7 +1,7 @@
 # Problem register
 
 Statuses: **open**, **fixed**, **postponed** (decided to return), **rejected** (the owner dropped it), **not confirmed** (a wrong diagnosis: do not follow it again).
-A number is not reused. Evidence is a number, a file or a transcript; details are in the iteration file. Iterations: [22-audit](2026-11-22-audit.md), [23-foundation](2026-11-23-foundation.md), [23-knowledge](2026-11-23-knowledge-rules.md), [23-task](2026-11-23-openspec-first-task.md), [24-fast](2026-11-24-fast-finish.md), [25-vite-platform](2026-11-25-vite-platform-install.md), [30-cleanup](2026-11-30-system-cleanup.md), [30-units](2026-11-30-units.md).
+A number is not reused. Evidence is a number, a file or a transcript; details are in the iteration file. Iterations: [22-audit](2026-11-22-audit.md), [23-foundation](2026-11-23-foundation.md), [23-knowledge](2026-11-23-knowledge-rules.md), [23-task](2026-11-23-openspec-first-task.md), [24-fast](2026-11-24-fast-finish.md), [25-vite-platform](2026-11-25-vite-platform-install.md), [30-cleanup](2026-11-30-system-cleanup.md), [30-units](2026-11-30-units.md), [15-audit-fixes](2026-12-15-audit-fixes.md).
 
 ## Context and tokens
 
@@ -58,7 +58,7 @@ A number is not reused. Evidence is a number, a file or a transcript; details ar
 | P-054 | 24.11 | A description under the page title: the owner removed it in both sessions | 432030de, 7f42c94a | fixed: the page-description record | `ceb947e` |
 | P-055 | 24.11 | The agent picked the wrong place for a menu item, the plan asked, the owner answered "all A" | 7f42c94a, 05:49 | open: a one-off | none |
 | P-056 | 23.11 | A load error: a toast or `DataState`, where `ErrorState` is allowed | load-error-open | postponed by the owner; since 25.11 the decision is in the catalog, common to two projects | `4f4c8cb` |
-| P-057 | 23.11 | 8 disputed catalog records in `draft` | the catalog | postponed | none |
+| P-057 | 23.11 | Disputed catalog records stay in `draft` (8 on 23.11; 18 of 72 on 15.12, 54 verified) | the catalog | postponed | none |
 | P-058 | 23.11 | References taken from fresh code were rejected by the owner | 23-knowledge | fixed: only early history | `3c067a7` |
 | P-059 | 24.11 | `status.md` goes stale, it is printed at start | the session of 24.11 | open | none |
 | P-060 | 23.11 | The architecture reviewer referred to an empty knowledge folder | 23-knowledge | fixed | `3c067a7` |
@@ -79,7 +79,7 @@ A number is not reused. Evidence is a number, a file or a transcript; details ar
 | P-075 | 23.11 | `okf` is not installed: the knowledge base is not checked on commit | `pre-commit` output, again on 25.11 in three repos | fixed 30.11 by the owner's decision: okf is removed, record headers are checked by our own `checkRecord` (`knowledge.mjs`) in the `pre-commit` of the harness and the template; 123 records of three projects and the catalog pass; the test `tests/knowledge.test.mjs` | `core/harness/hooks/knowledge.mjs` |
 | P-076 | 24.11 | The context warning was not seen by eye in VS Code | none | **open**: not checked | none |
 | P-077 | 23.11 | `-c core.hooksPath=…` bypasses the git hooks, only PreToolUse holds | a probe | accepted | 23-foundation |
-| P-078 | 24.11 | No protection of `harness/bin` and `hooks` from the agent's edits | reviewers | open, the owner did not decide | none |
+| P-078 | 24.11 | No protection of `harness/bin` and `hooks` from the agent's edits | reviewers | fixed 15.12: `guard-edit` and the shell rules refuse writes to harness code, session start names files that differ from the harness commit | 15-audit-fixes |
 | P-079 | 24.11 | The knowledge test wrote and deleted files in the project folder | the run of 24.11, no traces | fixed: a temporary folder | `tests/` |
 | P-080 | 22.11 | No "with / without the harness" measurement | system.md "Effect evaluation" | rejected by the owner on 23.11; blind runs are possible later. **Correction 30.11:** **postponed**, not rejected ("there was no time for experiments"): the plan is in `docs/plans/effect-evaluation.md` | 30-cleanup |
 | P-081 | 25.11 | Claude Code asks to append `Co-Authored-By`, the harness hook rejects such a commit: the first attempt in three repos was wasted | 25.11 | open: do not write the line; not added to the law | 25-vite-platform |
@@ -110,8 +110,13 @@ A number is not reused. Evidence is a number, a file or a transcript; details ar
 | P-122 | 22.11 | A warm `eslint_d` on every edit (PostToolUse) is described in system.md and SETUP, while `settings.json` has no PostToolUse hook | a subagent review on 30.11, `settings.json` | **open**: marked in the docs as "planned, no hook" | 30-cleanup |
 | P-123 | 22.11 | The `backend-node` stack is described (layers, dependency-cruiser), while `stacks/backend-node/` holds only `.gitkeep` | a subagent review on 30.11 | **open**: marked in the docs as "empty" | 30-cleanup |
 | P-124 | 30.11 | The harness knows one project at the git root: a repo of subprojects of different stacks (Next + Python) cannot be installed with one harness | next-python-app: the harness landed in `frontend/` | fixed 30.11 (not checked on Windows): `check.json` with `units`, `install.mjs --unit`, the `backend-python` stack | 30-units |
-| P-125 | 30.11 | In `tests/shell-rules.test.mjs` a comma is missing after `[null, 'git worktree add ../x']`: the next element is read as an index, one case is not checked | reading the file 30.11 | **open**: not fixed without the owner | 30-units |
+| P-125 | 30.11 | In `tests/shell-rules.test.mjs` a comma is missing after `[null, 'git worktree add ../x']`: the next element is read as an index, one case is not checked | reading the file 30.11 | not confirmed 15.12: the element is the last in the array, no comma is missing | 15-audit-fixes |
 | P-126 | 30.11 | Windows App Control on the owner's machine blocks unsigned compiled modules and launchers: mypyc of mypy (`librt`, `ast_serialize`), Rust of grimp, `.exe` from `.venv/Scripts`: "DLL load failed" / "Failed to spawn" | the next-python-app install 30.11 | worked around in the project: mypy 1.18 from source, import-linter 1.10 + grimp 2.5 (no Rust), tools through `python -m` (the `.exe` launchers are blocked too); the stack's `importlinter.ini` is compatible with the old version | 30-units |
+| P-127 | 15.12 | The `draft → verified` gate rested on an agreement: the agent could write `status: verified` itself, and `get_rules` trusts the status | audit 15.12 | fixed 15.12: without the `commit` flag `guard-edit` and the shell rules refuse it; a git-level check adds nothing, because the agent commits only with that flag | 15-audit-fixes |
+| P-128 | 15.12 | The FSD import barrier is the project's ESLint `boundaries`: the template does not ship it, and a new project without it has no import check | audit 15.12 | fixed 15.12 as a warning: the fast check names a missing `eslint-plugin-boundaries`; the config stays the project's | 15-audit-fixes |
+| P-129 | 15.12 | `update` overwrites `.claude/settings.json`: project permissions are lost | audit 15.12 | fixed 15.12: project permissions and `env` go to `.claude/settings.local.json`, which `update` never touches | 15-audit-fixes |
+| P-130 | 15.12 | The upstream `openspec-*` skills point to `/opsx:*` commands that are not installed | audit 15.12 | fixed 15.12: a line in `AGENTS.md` says to name the skill; the upstream texts are not edited | 15-audit-fixes |
+| P-131 | 15.12 | The 8 harness ESLint rules are `warn`, while records say `enforcement: eslint:` | audit 15.12 | accepted 15.12, the owner's decision: `warn` on purpose for convenience; README and system.md say that `enforcement` means "a rule exists", not "blocks" | 15-audit-fixes |
 
 ## Wrong diagnoses
 
