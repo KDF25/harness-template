@@ -32,6 +32,10 @@ The harness is **private by design**. It lives in its own git repository, is lin
 
 ## How it works
 
+![Development without and with the harness, and what stays the developer's responsibility](docs/images/harness-with-without.svg)
+
+*Without a harness the rules live in prompts. With it, each problem has a mechanism, and the bottom block lists what stays the developer's job.*
+
 The agent may skip any skill or MCP call, so anything critical is a check or a hook, never a reminder in a prompt. Four layers, ordered by how far you can trust them:
 
 | Layer | Lives in | Guarantee |
@@ -55,6 +59,10 @@ flowchart LR
 ```
 
 Each refusal prints its reason and the next step: after a silent refusal an agent starts hunting for a bypass.
+
+![The six parts of the harness around the agent, and the two gates plus CI that every agent action passes](docs/images/harness-components.svg)
+
+*The six parts of the harness around the agent. Every agent action passes two local gates, and CI on GitHub is the last line.*
 
 ## Quick start
 
@@ -90,6 +98,10 @@ What differs in Next.js:
 - **`page`, not `pages`.** Next reserves `src/pages` for its router. Steiger knows only `pages`, so in the Next stack it does not check slices inside `src/page`, and its `typo-in-layer-name` rule is off.
 - **Routes are thin.** `src/app` holds the Next route files, and a route only returns a component of the page layer. The pass-through rule skips them.
 - **Server first.** Components are server components by default; `'use client'` sits only where state, effects or the browser are needed. Server code of an entity lives in `server.ts` with `import "server-only"` and never reaches a client component.
+
+![One CRUD feature across Clean Architecture on the backend and Feature-Sliced Design on the frontend](docs/images/fullstack-crud-flow.svg)
+
+*One CRUD feature from the database to the screen: Clean Architecture on the backend, Feature-Sliced Design on the frontend, joined by the API contract.*
 
 A stack contributes these files:
 
@@ -263,7 +275,7 @@ template/
 ├── catalog/    # cross-project knowledge records
 ├── scripts/    # install.mjs, check-docs.mjs, forbidden.mjs, lists.mjs, metrics.mjs
 ├── tests/      # test tables for hooks, install, knowledge and docs
-├── docs/       # system design, postponed plans, improvement history
+├── docs/       # system design, postponed plans, improvement history, README diagrams
 └── tools/      # steiger and its FSD plugin
 ```
 
