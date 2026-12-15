@@ -195,6 +195,19 @@ function commandSteps(unit, files) {
 const touched = units.filter((unit) => ownFiles(unit, changed).length);
 const checked = full || !touched.length ? units : touched;
 
+// The FSD import barrier lives in the project's ESLint config (boundaries); the harness does not ship it and never overrides
+// project rules. Without it nobody checks the direction of imports between layers: say so, do not fail.
+const BARRIER = ['eslint-plugin-boundaries', '@feature-sliced/eslint-config'];
+for (const unit of checked.filter((item) => kindOf(item) !== 'commands' && item.steiger)) {
+	try {
+		const pkg = JSON.parse(readFileSync(join(unitCwd(unit), 'package.json'), 'utf8'));
+		const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+		if (!BARRIER.some((name) => deps[name])) console.log(`!  ${label(unit, 'boundaries')}: no ${BARRIER.join(' or ')} in package.json, imports between FSD layers are not checked`);
+	} catch {
+		// No package.json: the typecheck step reports it.
+	}
+}
+
 let failed = 0;
 const steps = [
 	...checked.flatMap((unit) => {

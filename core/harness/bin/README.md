@@ -24,7 +24,7 @@ The old format is the commands of a single subproject at the root. A repo of sub
 
 One definition for the whole system. On success the script writes the hash of the current diff into the flag folder itself (the agent may not write there, the script may). Two modes:
 
-- **fast** (default: `/check`, the agent before "task done", `finish.mjs`, a commit to main): prettier → typecheck → ESLint on changed files → steiger → `aegis check` (if rules exist). For a `commands` subproject it is its `fast` list. Only subprojects with changes are checked (no changes: all of them). It does not run tests; it prints the `test.mjs` receipt.
+- **fast** (default: `/check`, the agent before "task done", `finish.mjs`, a commit to main): prettier → typecheck → ESLint on changed files → steiger → `aegis check` (if rules exist). For a `commands` subproject it is its `fast` list. Only subprojects with changes are checked (no changes: all of them). It does not run tests; it prints the `test.mjs` receipt. For an FSD subproject (with `steiger`) it also says when `package.json` has no `eslint-plugin-boundaries`: the import barrier between layers belongs to the project's ESLint config, and without it nobody checks it.
 - **full** (`--full`: the agent at the end of an S2–S3 plan, `/check full`, a push to main): ESLint on the whole project and all tests. Green on the same file contents is not repeated (the key is the contents, not the diff from HEAD). Open to the agent once every group in `tasks.md` except the last is closed; at most two runs per hour and never twice on the same code.
 
 Contents (commands come from `harness/check.json`, taken from the stack and refined at install):
