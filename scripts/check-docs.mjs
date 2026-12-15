@@ -90,7 +90,7 @@ function pathExists(source, stacks, path) {
 	// Файл стека: install кладёт stacks/<стек>/<источник> в это место.
 	if (STACK_FILES.some(([from, to]) => to === clean && stacks.some((stack) => source.exists(`stacks/${stack}/${from}`)))) return true;
 	// harness/<правило> — имя правила ESLint обвязки, не путь.
-	const rule = /^harness\/([a-z-]+)$/.exec(clean)?.[1];
+	const rule = /^harness\/([a-z0-9-]+)$/.exec(clean)?.[1];
 	if (!rule) return false;
 	return stacks.some((stack) =>
 		source
