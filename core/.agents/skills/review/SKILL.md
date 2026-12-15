@@ -1,13 +1,13 @@
 ---
 name: review
-description: Ревью текущих изменений двумя ревьюерами. Запускает только владелец.
+description: Review of the current changes by two reviewers. Run by the owner only.
 disable-model-invocation: true
-argument-hint: "[что именно смотреть]"
+argument-hint: "[what exactly to look at]"
 ---
 
-1. Изменения = `git diff $(git merge-base HEAD origin/main)` + новые файлы из `git status --short`.
-2. Запусти параллельно субагентов `reviewer-behavior` и `reviewer-architecture`. Каждому передай список изменённых файлов, базовый коммит, задачу (из `harness/status.md` или `openspec/changes/<ветка>/`) и аргументы владельца: $ARGUMENTS
-3. Находки ревьюеров проверь по коду. Не подтвердилась — отбрось и скажи об этом одной строкой.
-4. Ответ: таблица «серьёзность — файл:строка — проблема — эталон — как исправить». Ниже отдельно «Нет эталона» от ревьюера архитектуры: спроси владельца, какой файл считать образцом, и после ответа запиши `Pattern` в `_drafts`.
-5. Повторяемые находки (ошибка, которую агент сделает снова) запиши в `harness/knowledge/_drafts/<дата>-<кратко>.md`, `status: draft`, формат — как у записей знания (❌/✅).
-6. Код не исправляй, пока владелец не скажет какие пункты.
+1. Changes = `git diff $(git merge-base HEAD origin/main)` + new files from `git status --short`.
+2. Run the subagents `reviewer-behavior` and `reviewer-architecture` in parallel. Give each the list of changed files, the base commit, the task (from `harness/status.md` or `openspec/changes/<branch>/`) and the owner's arguments: $ARGUMENTS
+3. Verify the reviewers' findings against the code. If one does not hold up, drop it and say so in one line.
+4. Reply: a table "severity — file:line — problem — reference — how to fix". Below it, separately, "No reference" from the architecture reviewer: ask the owner which file counts as the model, and after the answer write a `Pattern` into `_drafts`.
+5. Write repeatable findings (a mistake the agent will make again) to `harness/knowledge/_drafts/<date>-<short>.md`, `status: draft`, in the format of the knowledge records (❌/✅).
+6. Do not fix code until the owner says which items.

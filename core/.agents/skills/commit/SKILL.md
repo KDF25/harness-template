@@ -1,28 +1,28 @@
 ---
 name: commit
-description: Разбор черновиков знаний и коммит проекта, харнеса и шаблона. Запускает только владелец.
+description: Review of knowledge drafts and a commit of the project, harness and template. Run by the owner only.
 disable-model-invocation: true
 model: sonnet
-argument-hint: "[--force] [о чём коммит]"
+argument-hint: "[--force] [what the commit is about]"
 ---
 
-Может идти несколько ответов. Вопросы — одной таблицей с вариантами А/Б. Пушить нельзя.
+May span several replies. Questions go in one table with options A/B. No pushing.
 
-**`--force` в $ARGUMENTS** — без вопросов: шаги 1 и 2 пропусти, 3 и 4 выполни, красное покажи одной строкой, сообщение — `commit-writer`, сразу коммит без ожидания «да», затем шаг 6. Отказ хука (следы обвязки, секреты, соавторство) `--force` не снимает.
+**`--force` in $ARGUMENTS**: no questions; skip steps 1 and 2, do 3 and 4, show red in one line, the message comes from `commit-writer`, commit at once without waiting for "yes", then step 6. `--force` does not lift a hook refusal (harness traces, secrets, co-authorship).
 
-1. **Черновики.** `harness/knowledge/_drafts/`: по каждому — заголовок, суть одной строкой, вопрос «подтвердить / поправить / удалить» и «только этот проект / общее для стека». Дождись ответа.
-   - Подтвердить: файл в `antipatterns|patterns|gotchas|decisions`, `status: verified`.
-   - Общее: в `<шаблон>/catalog/` (`git config harness.template`), пример **обезличен** — без имён, доменов и терминов заказчика; покажи его владельцу до записи.
-   - После разбора — `zg --index` (если установлен).
-2. **Состояние.** Обнови `harness/status.md`: задача, следующий шаг, блокеры. Не больше 20 строк.
-3. **Формат** — до проверки. Изменённые файлы проекта поимённо: `npx prettier --write <файлы>` (Node), `uv run ruff format <файлы>` (Python); в репо из подпроектов — из папки подпроекта.
-4. **Проверка.** `node harness/bin/check.mjs --status`. Не «зелёный» — запусти `node harness/bin/check.mjs`. Красный или тесты не прогнаны — предупреди и спроси, коммитить ли.
-5. **Коммит проекта.**
-   - Не связанные между собой изменения — предложи разбить на несколько коммитов.
-   - Сообщение пишет субагент `commit-writer`: передай ему список файлов и слова владельца ($ARGUMENTS). Сам не сочиняй.
-   - Покажи владельцу список файлов и сообщение, дождись «да».
-   - Добавляй файлы поимённо. Сообщение — во временный файл вне проекта, затем `git commit -F <файл>`.
-   - В main хук прогонит быструю проверку; полный набор — на пуше владельца (зелёный на том же коде не повторяется).
-6. **Коммит харнеса.** `node harness/bin/stage.mjs`, затем `git --git-dir="$(git config harness.dir)/.git" commit -m "<тип>: …"`. Нечего коммитить — всё равно скажи об этом.
-7. **Шаблон** — только если менялся `catalog/`: `git -C "$(git config harness.template)" add catalog` и коммит.
-8. Отказ хука не обходить: покажи владельцу причину.
+1. **Drafts.** `harness/knowledge/_drafts/`: for each one, the title, the gist in one line, the question "confirm / fix / delete" and "this project only / common to the stack". Wait for the answer.
+   - Confirm: the file goes to `antipatterns|patterns|gotchas|decisions`, `status: verified`.
+   - Common: to `<template>/catalog/` (`git config harness.template`), the example is **anonymized**: no names, domains or customer terms; show it to the owner before writing.
+   - After the review, `zg --index` (if installed).
+2. **State.** Update `harness/status.md`: task, next step, blockers. No more than 20 lines.
+3. **Format**, before the check. Changed project files by name: `npx prettier --write <files>` (Node), `uv run ruff format <files>` (Python); in a repo of subprojects, from the subproject folder.
+4. **Check.** `node harness/bin/check.mjs --status`. If not "green", run `node harness/bin/check.mjs`. If red or the tests did not run, warn and ask whether to commit.
+5. **Project commit.**
+   - Unrelated changes: propose splitting them into several commits.
+   - The message is written by the `commit-writer` subagent: give it the list of files and the owner's words ($ARGUMENTS). Do not compose it yourself.
+   - Show the owner the list of files and the message, wait for "yes".
+   - Add files by name. Write the message to a temporary file outside the project, then `git commit -F <file>`.
+   - On main the hook runs the fast check; the full suite runs on the owner's push (green on the same code is not repeated).
+6. **Harness commit.** `node harness/bin/stage.mjs`, then `git --git-dir="$(git config harness.dir)/.git" commit -m "<type>: …"`. If there is nothing to commit, say so anyway.
+7. **Template**, only if `catalog/` changed: `git -C "$(git config harness.template)" add catalog` and a commit.
+8. Do not bypass a hook refusal: show the owner the reason.

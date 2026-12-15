@@ -1,11 +1,11 @@
 ---
 name: check
-description: Быстрая проверка изменений; full — полный набор. Запускает только владелец.
+description: Fast check of changes; full runs the full suite. Run by the owner only.
 disable-model-invocation: true
 argument-hint: "[full]"
 ---
 
-1. Из корня проекта запусти `node harness/bin/check.mjs` (формат, типы, ESLint изменённых, steiger; тесты не гоняет). Аргумент `full` → `--full` (ESLint всего проекта и все тесты): больше 10 минут, запускай в фоне.
-2. Ничего не исправляй и не перезапускай.
-3. Ответ: таблица «шаг — итог — время» и отдельно строки про тесты: когда прогнаны и что с тех пор изменилось. Красный шаг — что упало и где, дословно из вывода. Нестабильные тесты перечисли отдельно.
-4. Красный — предложи план исправления и остановись. Зелёный — так и скажи.
+1. From the project root run `node harness/bin/check.mjs` (format, types, ESLint on changed files, steiger; it does not run tests). The argument `full` → `--full` (ESLint on the whole project and all tests): over 10 minutes, run it in the background.
+2. Fix nothing and do not rerun.
+3. Reply: a table "step — result — time" and separate lines about the tests: when they ran and what changed since. For a red step, what failed and where, verbatim from the output. List flaky tests separately.
+4. If red, propose a fix plan and stop. If green, say so.

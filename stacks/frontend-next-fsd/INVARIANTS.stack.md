@@ -1,6 +1,6 @@
-## Стек: Next + FSD
+## Stack: Next + FSD
 
-- Converters — приватные: импорт только из `api` той же entity.
-- Типы сгенерированного API — только в `entities/*/types`, наружу — фронтовые модели.
-- Сгенерированный API меняется только через `codegen`.
-- Серверный модуль (`server.ts`, `server-only`) не импортируется в клиентский компонент.
+- Converters are private: imported only from the `api` of the same entity.
+- Generated API types live only in `entities/*/types`; the outside gets frontend models.
+- The generated API changes only through `codegen`.
+- A server module (`server.ts`, `server-only`) is not imported into a client component.

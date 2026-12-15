@@ -1,5 +1,5 @@
-## Стек
+## Stack
 
-Vite, React, react-router, react-i18next, FSD: `app → pages → widgets → features → entities → shared`. Импорты между слоями проверяет ESLint (boundaries), структуру — steiger.
+Vite, React, react-router, react-i18next, FSD: `app → pages → widgets → features → entities → shared`. Imports between layers are checked by ESLint (boundaries), structure by steiger.
 
-Перед новой entity, таблицей, формой, диалогом — найти в проекте образец и повторить. Образца нет или нужно отступить — спросить владельца.
+Before a new entity, table, form or dialog, find a reference in the project and repeat it. If there is no reference or you must deviate, ask the owner.

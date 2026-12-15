@@ -1,36 +1,36 @@
-# Хуки Claude Code
+# Claude Code hooks
 
-Подключены в `.claude/settings.json` командами `"$CLAUDE_PROJECT_DIR"/harness/hooks/...`: агент мог сделать `cd`, и относительный путь не найдётся. Фильтр для команд — `Bash|PowerShell`: на Windows у Claude Code отдельный инструмент PowerShell, `Bash` его не ловит. Почему защита держится на git-хуках, а здесь только остаток — `docs/system.md` шаблона, «Защита: флаги и git-хуки».
+Wired in `.claude/settings.json` with commands `"$CLAUDE_PROJECT_DIR"/harness/hooks/...`: the agent may have run `cd`, and a relative path would not be found. The filter for commands is `Bash|PowerShell`: on Windows Claude Code has a separate PowerShell tool that `Bash` does not catch. Why protection rests on the git hooks and only the remainder is here: the template's `docs/system.md`, "Protection: flags and git hooks".
 
-| Файл | Событие | Что делает |
+| File | Event | What it does |
 |---|---|---|
-| `session-start.mjs` | SessionStart | подставляет `harness/status.md` (закон грузится через `@`, не дублировать), изменения OpenSpec с числом закрытых задач и командой продолжения, возраст индекса zvec-grep |
-| `set-flag.mjs` | UserPromptExpansion | владелец набрал команду → флаг с временем; `--force` у `task` и `commit` → флаг `force`. Имя команды сверяет сам хук; команда внутри обычного текста его не вызывает (проба). Запасной — `UserPromptSubmit` (получает `/check` как набрано) |
-| `guard-shell.mjs` | PreToolUse (Bash\|PowerShell) | правила `shell-rules.mjs` → отказ или вопрос владельцу (список ниже) |
-| `shell-rules.mjs` | — | разбор команды агента; причины отказов — источник таблицы «Запрещено механически» (`scripts/forbidden.mjs` шаблона) |
-| `guard-agent.mjs` | PreToolUse (Agent) | `reviewer-*` без флага `review`, `commit-writer` без флага `commit` → отказ |
-| `guard-skill.mjs` | PreToolUse (Skill) | `--force` без флага → отказ; на `openspec-apply-change` при контексте больше 150 тыс. — предупреждение |
-| `guard-edit.mjs` | PreToolUse (Edit\|Write\|NotebookEdit) | запись в `.harness-state` (подделка флагов) и в `suppressions.json` (старые нарушения пополняет владелец) → отказ |
-| `stop.mjs` | Stop | ничего не проверяет. Снимает флаги `check`, `e2e`, `review`, `force`, `merge` и счётчики повторов в конце ответа. Флаг `commit` — когда в этом ответе прошёл последний коммит `/commit` (коммит харнеса и нет незакоммиченного в `catalog/` шаблона); иначе он живёт 30 минут |
-| `plan.mjs` | — | состояние плана OpenSpec ветки: сколько закрыто, осталась ли последняя группа (для `session-start.mjs` и допуска к полному набору) |
-| `knowledge.mjs` | — | записи знания: подбор под файлы (`get_rules`), проверка шапок (`checkRecord`, вызывает pre-commit) |
-| `lib.mjs` | — | общее для хуков |
+| `session-start.mjs` | SessionStart | injects `harness/status.md` (the law is loaded through `@`, not duplicated), OpenSpec changes with the number of closed tasks and the continue command, the age of the zvec-grep index |
+| `set-flag.mjs` | UserPromptExpansion | the owner typed a command → a flag with a timestamp; `--force` on `task` and `commit` → the `force` flag. The hook checks the command name itself; a command inside ordinary text does not trigger it (tested). Fallback: `UserPromptSubmit` (receives `/check` as typed) |
+| `guard-shell.mjs` | PreToolUse (Bash\|PowerShell) | `shell-rules.mjs` rules → refuse or ask the owner (list below) |
+| `shell-rules.mjs` | — | parsing of the agent's command; the refusal reasons are the source of the "Mechanically forbidden" table (the template's `scripts/forbidden.mjs`) |
+| `guard-agent.mjs` | PreToolUse (Agent) | `reviewer-*` without the `review` flag, `commit-writer` without the `commit` flag → refuse |
+| `guard-skill.mjs` | PreToolUse (Skill) | `--force` without the flag → refuse; on `openspec-apply-change` with more than 150k context a warning |
+| `guard-edit.mjs` | PreToolUse (Edit\|Write\|NotebookEdit) | writing to `.harness-state` (forging flags) and to `suppressions.json` (the owner extends legacy violations) → refuse |
+| `stop.mjs` | Stop | checks nothing. Clears the `check`, `e2e`, `review`, `force`, `merge` flags and the retry counters at the end of a reply. The `commit` flag is cleared when the last `/commit` commit went through in this reply (a harness commit and nothing uncommitted in the template's `catalog/`); otherwise it lives 30 minutes |
+| `plan.mjs` | — | state of the branch's OpenSpec plan: how much is closed, whether the last group remains (for `session-start.mjs` and for admission to the full suite) |
+| `knowledge.mjs` | — | knowledge records: matching to files (`get_rules`), header checks (`checkRecord`, called by pre-commit) |
+| `lib.mjs` | — | shared by the hooks |
 
-## Что ловит `guard-shell.mjs`
+## What `guard-shell.mjs` catches
 
-Только то, что обходит git-хуки или флаги, и команды, которые портят проект:
+Only what bypasses the git hooks or the flags, and commands that damage the project:
 
-- обход: `--no-verify`, `-c core.hooksPath`/изменение `core.hooksPath`, `harness.*` в git config, снятие/подмена `CLAUDECODE` и `HARNESS_AGENT`, упоминание `.harness-state`;
-- ветки: `git rebase|cherry-pick|revert|pull|am` без флага `commit` — до запуска, потому что отказ git-хука рабочую папку не откатывает; `git merge` — вопрос владельцу (хук ставит флаг `merge` до конца ответа);
-- запись по всему проекту: скрипты `npm run build|format` (по именам из `package.json`, не по слову `build` — иначе попадёт `tsc --build`), `--fix`, `--write` — кроме `prettier --write` поимённо по изменённым файлам (без масок и папок);
-- прогоны: полный прогон тестов (`npm test`, `vitest run` без файлов) и `harness/bin/check.mjs --full` без флага `check` и до закрытия плана; `playwright test` без флага `e2e`.
+- bypass: `--no-verify`, `-c core.hooksPath` / changing `core.hooksPath`, `harness.*` in git config, unsetting or spoofing `CLAUDECODE` and `HARNESS_AGENT`, mentioning `.harness-state`;
+- branches: `git rebase|cherry-pick|revert|pull|am` without the `commit` flag, before launch, because a git hook refusal does not roll the working folder back; `git merge` is a question to the owner (the hook sets the `merge` flag until the end of the reply);
+- writes across the whole project: scripts `npm run build|format` (by the names in `package.json`, not by the word `build`, otherwise `tsc --build` would match), `--fix`, `--write`, except `prettier --write` by name on changed files (no globs or folders);
+- runs: a full test run (`npm test`, `vitest run` without files) and `harness/bin/check.mjs --full` without the `check` flag and before the plan is closed; `playwright test` without the `e2e` flag.
 
-Это разбор строки: обход через скрипт возможен, остаточный риск принят — задача не дать нарушить правило случайно.
+This is string parsing: a bypass through a script is possible, the residual risk is accepted, and the goal is to keep a rule from being broken by accident.
 
-## Флаги команд
+## Command flags
 
-Флаги — файлы вне проекта: `~/.harness-state/<ключ>/{check,e2e,review,commit,force,merge}`.
+Flags are files outside the project: `~/.harness-state/<key>/{check,e2e,review,commit,force,merge}`.
 
-- **Ключ** = хеш `git rev-parse --show-toplevel`, приведённого к одному виду: нижний регистр, прямые слеши, без слеша в конце. Один и тот же путь Git Bash, node и `CLAUDE_PROJECT_DIR` пишут по-разному (`D:/…`, `D:\…`, `d:\…`) — без нормализации хук Claude ставит флаг под одним ключом, а git-хук ищет под другим. `--show-toplevel`, а не `harness.dir`: флаг основной папки не должен разрешать коммит в worktree и наоборот.
-- Флаг `commit` ставится сразу под тремя ключами: текущая папка (основная или worktree), основная папка проекта (`core.worktree` репо харнеса) и шаблон (`harness.template`). Иначе `/commit` из worktree не сможет закоммитить харнес и шаблон: их хуки ищут флаг под ключом своей рабочей папки. Снимаются все три вместе.
-- Две сессии в одной папке видят один флаг — для одного разработчика допустимо.
+- **The key** is a hash of `git rev-parse --show-toplevel` normalized: lowercase, forward slashes, no trailing slash. Git Bash, node and `CLAUDE_PROJECT_DIR` write the same path differently (`D:/…`, `D:\…`, `d:\…`); without normalization the Claude hook would set the flag under one key and the git hook look under another. `--show-toplevel`, not `harness.dir`: the main folder's flag must not allow a commit in a worktree and vice versa.
+- The `commit` flag is set under three keys at once: the current folder (main or worktree), the project's main folder (`core.worktree` of the harness repo) and the template (`harness.template`). Otherwise `/commit` from a worktree could not commit the harness and the template: their hooks look for the flag under their own working folder's key. All three are cleared together.
+- Two sessions in one folder see one flag, which is acceptable for a single developer.

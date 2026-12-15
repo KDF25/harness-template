@@ -1,9 +1,9 @@
 # template
 
-Личный шаблон harness для AI-агентов. Отвечать по-русски, коротко.
+A personal harness template for AI agents. Keep answers short.
 
-- Устройство и почему так — @docs/system.md. Не пересматривать без причины; спорное и открытое — в docs/history/problems.md, отложенное — docs/plans/.
-- Порядок установки в проект — SETUP.md.
-- Коммиты только по команде владельца.
+- How it is built and why: @docs/system.md. Do not revisit without a reason; disputed and open points go to docs/history/problems.md, postponed ones to docs/plans/.
+- Install order for a project: SETUP.md.
+- Commits only on the owner's command.
 
-История улучшений, проблемы и метрики — docs/history/README.md: прочитать перед любой правкой обвязки, записать после.
+The improvement history, problems and metrics are in docs/history/README.md: read it before any harness edit, write to it after.

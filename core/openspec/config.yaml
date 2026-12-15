@@ -1,44 +1,44 @@
 schema: spec-driven
 
 context: |
-  Пиши по-русски, коротко. Заголовки и ключевые слова шаблонов (## ADDED Requirements, ### Requirement, #### Scenario, WHEN, THEN, SHALL) оставляй по-английски: их проверяет openspec validate.
-  Закон: AGENTS.md и harness/INVARIANTS.md. Правила и эталоны под файлы: MCP knowledge, get_rules. Записи Pattern называют файл-эталон: план опирается на них, а не на случайный соседний код.
-  Зависимости не ставим. Сгенерированный код руками не правим. e2e, ревью и коммит запускает владелец.
-  Обвязку (harness, openspec, правила) в коде, тестах и сообщениях коммитов проекта не упоминаем.
-  Неизвестное не придумываем: контракт API, тексты, права — в «Вопросы владельцу».
+  Write briefly. Keep the template headings and keywords (## ADDED Requirements, ### Requirement, #### Scenario, WHEN, THEN, SHALL) exactly as they are: openspec validate checks them.
+  The law: AGENTS.md and harness/INVARIANTS.md. Rules and reference files for files: MCP knowledge, get_rules. Pattern records name a reference file: the plan relies on them, not on a random neighboring file.
+  Do not install dependencies. Do not hand-edit generated code. The owner runs e2e, review and commit.
+  Do not mention the harness (harness, openspec, rules) in project code, tests and commit messages.
+  Do not invent unknowns: API contract, texts, permissions go into "Questions for the owner".
 
 rules:
   proposal:
-    - Первым блоком — вывод `node harness/bin/task-start.mjs` без изменений
-    - Размер S2 или S3 и почему
-    - Что не делаем — отдельным списком
-    - Раздел «Вопросы владельцу» таблицей с вариантами А/Б и рекомендацией; вопросов нет — так и напиши; ответы владельца вписать туда же
-    - До 60 строк
+    - The first block is the output of `node harness/bin/task-start.mjs`, unchanged
+    - Size S2 or S3 and why
+    - What we do not do, as a separate list
+    - A "Questions for the owner" section as a table with options A/B and a recommendation; if there are no questions say so; write the owner's answers into the same place
+    - Up to 60 lines
   specs:
-    - Требование описывает поведение для пользователя, а не файлы и компоненты
-    - Для каждого экрана — сценарии загрузки, ошибки, пустого списка и нехватки прав, если они возможны
+    - A requirement describes behavior for the user, not files and components
+    - For every screen, scenarios for loading, error, empty list and missing permissions, where they are possible
   design:
-    - Только если есть выбор между решениями, новый слайс, изменение контракта или размер S3
-    - Для каждого нового файла — слой, слайс и эталон (запись Pattern или «эталона нет» с вопросом владельцу)
-    - Что сломается — по CodeGraph, список вызывающих мест
+    - Only if there is a choice between solutions, a new slice, a contract change or size S3
+    - For every new file, the layer, slice and reference (a Pattern record, or "no reference" with a question to the owner)
+    - What will break, from CodeGraph: the list of calling places
   tasks:
-    - "5–7 групп, в группе до пяти задач; задача — один шаг: что сделать и файлы"
-    - "Под заголовком группы — эталон и правила для её файлов (get_rules, одной строкой каждое): после /clear другого источника нет"
-    - Порядок — типы и схема, конвертеры, сервис, моки, фича, виджет, страница и маршрут, переводы
-    - Нужен codegen — первая задача, один раз, с показом diff
-    - Тест пишется до кода в той же группе, но сразу не запускается; red-прогон — только для исправления бага
-    - "Последняя задача группы — node harness/bin/test.mjs"
-    - Нет задач «изучить», «отрефакторить заодно», «закоммитить»
-    - "Последняя группа — формат изменённых файлов, полный набор (node harness/bin/check.mjs --full), «задача выполнена»; других задач в ней нет: полный набор открывается, когда закрыты все группы до неё"
+    - "5–7 groups, up to five tasks per group; a task is one step: what to do and the files"
+    - "Under the group heading, the reference and rules for its files (get_rules, one line each): after /clear there is no other source"
+    - Order is types and schema, converters, service, mocks, feature, widget, page and route, translations
+    - If codegen is needed, it is the first task, once, with a diff shown
+    - The test is written before the code in the same group but not run right away; a red run is only for a bug fix
+    - "The last task of a group is node harness/bin/test.mjs"
+    - No tasks like "investigate", "refactor while here", "commit"
+    - "The last group is formatting the changed files, the full suite (node harness/bin/check.mjs --full), 'task complete'; no other tasks in it: the full suite opens when all earlier groups are closed"
 
 operations:
   apply:
     guidance:
-      - Правила и эталон группы — в tasks.md; get_rules — только для файла, которого в плане нет
-      - Группа целиком, затем её прогон тестов; отметки ставь по мере выполнения
-      - Тот же красный прогон без правок — один повтор; ошибка окружения или предел времени — остановись и сообщи владельцу
-      - План разошёлся с кодом — остановись и предложи правку артефактов, не меняй объём молча
-      - Слово «готово» не писать; в конце — формат, полный набор в фоне и «задача выполнена»
+      - The group's rules and reference are in tasks.md; get_rules only for a file that is not in the plan
+      - A whole group, then its test run; tick items as you go
+      - The same red run without edits gets one retry; on an environment error or a time limit stop and tell the owner
+      - If the plan diverges from the code, stop and propose an edit to the artifacts; do not change the scope silently
+      - Do not write the word "done"; at the end format, the full suite in the background and "task complete"
   archive:
     guidance:
-      - Только по команде владельца и после мержа ветки в main; архив не удалять
+      - Only on the owner's command and after the branch is merged into main; do not delete the archive

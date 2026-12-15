@@ -1,58 +1,58 @@
-> Перед любой задачей прочитай harness/INVARIANTS.md
+> Before any task, read harness/INVARIANTS.md
 
-# Как работать
+# How to work
 
-Отвечать по-русски, коротко. Неизвестное — спросить, не угадывать.
+Be brief. Unknown: ask, do not guess.
 
-**Приоритет источников:** машинные проверки → инварианты → знание (проект главнее стека) → код.
+**Source priority:** machine checks → invariants → knowledge (project outranks stack) → code.
 
-## Размер задачи
+## Task size
 
-Любая задача с изменением кода начинается со skill `task`: размер, контекст, план. S2–S3 — план в OpenSpec, код только после «делай» владельца.
+Any task that changes code starts with the `task` skill: size, context, plan. S2–S3: the plan goes into OpenSpec, code only after the owner says "go".
 
-| Размер | Пример | Процесс |
+| Size | Example | Process |
 |---|---|---|
-| S0 | текст, стиль | правка |
-| S1 | баг в модуле | причина → тест red → фикс green |
-| S2 | фича | OpenSpec → реализация по `tasks.md` |
-| S3 | оплата, логика прав, архитектура, миграции | полный OpenSpec + согласование владельца до кода → как S2 |
+| S0 | text, style | edit |
+| S1 | bug in a module | cause → test red → fix green |
+| S2 | feature | OpenSpec → implement by `tasks.md` |
+| S3 | payments, permission logic, architecture, migrations | full OpenSpec + owner approval before code → then as S2 |
 
-Слово «готово» не писать. Закончил — формат → проверка (S2–S3 — полная), затем «задача выполнена». Для S2–S3 «выполнена» = закрыты все пункты `tasks.md`.
+Do not write the word "done". When finished: format → check (S2–S3: full), then "task complete". For S2–S3 "complete" means every item of `tasks.md` is closed.
 
-После `/clear` продолжать по `tasks.md` активного изменения (его печатает старт сессии): ответы владельца и правила там, повторно не спрашивать.
+After `/clear`, continue from the `tasks.md` of the active change (session start prints it): the owner's answers and the rules are there, do not ask again.
 
-OpenSpec: имя изменения = имя ветки без префикса. В начале `proposal.md` — вывод `node harness/bin/task-start.mjs`. Архив — только владелец, после мержа в main.
+OpenSpec: change name = branch name without prefix. The output of `node harness/bin/task-start.mjs` goes at the top of `proposal.md`. Archive: owner only, after the merge into main.
 
-## Поиск
+## Search
 
-| Вопрос | Инструмент |
+| Question | Tool |
 |---|---|
-| правила для файлов, до правки (у S2–S3 они уже в `tasks.md`) | MCP `knowledge`: `get_rules` |
-| где по смыслу («есть ли грабли по X») | zvec-grep |
-| где символ, кто вызывает, что сломается | CodeGraph (`codegraph_explore`) |
-| точная строка не в символах (ключ i18n, класс, текст в конфиге) | Grep |
+| rules for files, before editing (for S2–S3 they are already in `tasks.md`) | MCP `knowledge`: `get_rules` |
+| where, by meaning ("are there pitfalls around X") | zvec-grep |
+| where a symbol is, who calls it, what will break | CodeGraph (`codegraph_explore`) |
+| an exact string that is not a symbol (i18n key, class, text in a config) | Grep |
 
-Перед изменением S1–S3 — посмотреть через CodeGraph, что сломается.
+Before an S1–S3 change, look at what will break through CodeGraph.
 
-## Проверки и тесты
+## Checks and tests
 
-- **Тесты** — `node harness/bin/test.mjs`: на группу задач и один раз в конце, не в два прогона сразу. Без аргументов — тесты рядом с изменённым без свежего прогона; с файлом — только он. Предел 3 мин. Таймаут команды — 10 минут, у проверки тоже.
-- **Формат** — изменённые файлы поимённо, до тестов: `npx prettier --write <файлы>` (Node), `uv run ruff format <файлы>` (Python). В репо из подпроектов команды подпроекта — из его папки (`harness/check.json` → `units`).
-- **Быстрая проверка** (S0, S1, `--force`) — `node harness/bin/check.mjs`, один раз перед «задача выполнена». Типы не запускать параллельно тестам.
-- **Полный набор** (S2–S3) — `node harness/bin/check.mjs --full` в фоне, один раз, когда в `tasks.md` осталась последняя группа. Красный — починить, упавшее прогнать отдельно, полный ещё один раз; снова красный — остановиться.
-- **Codegen** — один раз в начале задачи, diff показать владельцу.
-- Red-прогон — только для бага (S1). Иначе тест пишется до кода, но сразу не запускается.
-- e2e и ревью — только владелец. Не `build`, не `npm run format`, без `--fix`. Аудит ничего не исправляет.
-- **Не зацикливаться:** без правок в коде — один повтор; ошибка окружения или превышен предел времени — остановиться и сообщить владельцу.
+- **Tests:** `node harness/bin/test.mjs`, once per task group and once at the end, not two runs back to back. With no arguments: tests next to changed code that have no fresh run; with a file: only that one. Limit 3 min. A command timeout is 10 minutes, the same for a check.
+- **Format:** changed files by name, before the tests: `npx prettier --write <files>` (Node), `uv run ruff format <files>` (Python). In a repo of subprojects use the subproject's commands from its folder (`harness/check.json` → `units`).
+- **Fast check** (S0, S1, `--force`): `node harness/bin/check.mjs`, once before "task complete". Do not run types in parallel with tests.
+- **Full suite** (S2–S3): `node harness/bin/check.mjs --full` in the background, once, when only the last group is left in `tasks.md`. If red: fix, rerun the failed ones alone, then the full suite one more time; red again: stop.
+- **Codegen:** once at the start of a task, show the diff to the owner.
+- A red run is for a bug only (S1). Otherwise the test is written before the code but not run right away.
+- e2e and review: owner only. No `build`, no `npm run format`, no `--fix`. An audit fixes nothing.
+- **No loops:** with no code edits, one retry; on an environment error or a time limit stop and tell the owner.
 
-## Явные команды владельца
+## Owner's explicit commands
 
-`/check` (`/check full` — все тесты), `/e2e`, `/review`, `/commit`, флаг `--force`. Сам их не запускать; на слова «сделай ревью», «закоммить» — назвать команду. Отказ хука не обходить: сообщить владельцу.
+`/check` (`/check full`: all tests), `/e2e`, `/review`, `/commit`, the `--force` flag. Do not run them yourself; on the words "do a review" or "commit this" name the command. Do not bypass a hook refusal: tell the owner.
 
-## Знание
+## Knowledge
 
-Находки (ревью, правки владельца, грабли) — только в `harness/knowledge/_drafts/`, `status: draft`; покажи сразу одной строкой. Владелец ответил «да» — перенеси со `status: verified`; остальное — в `/commit`.
+Findings (review, owner's corrections, pitfalls) go only to `harness/knowledge/_drafts/` with `status: draft`; show it at once in one line. The owner answered "yes": move it with `status: verified`; the rest happens in `/commit`.
 
-## Команды проекта
+## Project commands
 
-<!-- harness-init: только команды, которые сам запустил и они отработали -->
+<!-- harness-init: only commands that you ran yourself and that worked -->

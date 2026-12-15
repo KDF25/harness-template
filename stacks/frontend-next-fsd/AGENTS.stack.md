@@ -1,7 +1,7 @@
-## Стек
+## Stack
 
-Next (App Router), React, next-intl, FSD: `app → page → widgets → features → entities → shared`. В `src/app` — файлы маршрутов Next и слой app: маршрут только отдаёт компонент слоя `page`. Импорты между слоями проверяет ESLint (boundaries), структуру — steiger.
+Next (App Router), React, next-intl, FSD: `app → page → widgets → features → entities → shared`. `src/app` holds the Next route files and the app layer: a route only returns a component of the `page` layer. Imports between layers are checked by ESLint (boundaries), structure by steiger.
 
-Компонент серверный по умолчанию; `'use client'` — только на границе, где нужны состояние, эффекты или браузер. Серверный код entity — в `server.ts` с `import "server-only"`. Тексты — в `messages/` (next-intl).
+A component is a server component by default; `'use client'` only at the boundary where state, effects or the browser are needed. An entity's server code lives in `server.ts` with `import "server-only"`. Texts live in `messages/` (next-intl).
 
-Перед новой entity, таблицей, формой, диалогом — найти в проекте образец и повторить. Образца нет или нужно отступить — спросить владельца.
+Before a new entity, table, form or dialog, find a reference in the project and repeat it. If there is no reference or you must deviate, ask the owner.

@@ -1,36 +1,36 @@
 ---
 name: task
-description: Вход в задачу — размер S0–S3, контекст, план. Использовать в начале любой задачи, где меняется код проекта.
-argument-hint: "[--force] <что сделать>"
+description: Task entry: size S0–S3, context, plan. Use at the start of any task that changes project code.
+argument-hint: "[--force] <what to do>"
 ---
 
-Задача: $ARGUMENTS
+Task: $ARGUMENTS
 
-**`--force` в задаче** (набирает только владелец): без OpenSpec, вопросов и остановок. План до 10 строк в чат → сразу код → формат → один прогон `node harness/bin/test.mjs` → `node harness/bin/check.mjs` → «задача выполнена». Красное после одного исправления — показать и остановиться. Остальные шаги пропусти, закон действует.
+**`--force` in a task** (typed only by the owner): no OpenSpec, no questions, no stops. A plan of up to 10 lines in chat → straight to code → format → one `node harness/bin/test.mjs` run → `node harness/bin/check.mjs` → "task complete". Red after one fix: show it and stop. Skip the other steps; the law still applies.
 
-**0. Контекст.** Сессия уже длинная (другая задача, большой разбор) — до плана попроси владельца `/clear`.
+**0. Context.** If the session is already long (another task, a big investigation), ask the owner to `/clear` before the plan.
 
-**1. Размер.** Сомневаешься между двумя — бери больший. Назови размер одной строкой с причиной.
+**1. Size.** If torn between two, take the larger. State the size in one line with the reason.
 
-| Размер | Признак | Процесс |
+| Size | Sign | Process |
 |---|---|---|
-| S0 | текст, стиль, без изменения логики | правка |
-| S1 | ошибка в одном модуле, поведение уже описано | причина → тест red → фикс green |
-| S2 | новое поведение, экран, действие, эндпоинт; несколько слайсов | OpenSpec |
-| S3 | оплата, логика прав, архитектура, общий код, миграции | OpenSpec + `design.md` + согласование до кода |
+| S0 | text, style, no logic change | edit |
+| S1 | bug in one module, behavior already described | cause → test red → fix green |
+| S2 | new behavior, screen, action, endpoint; several slices | OpenSpec |
+| S3 | payments, permission logic, architecture, shared code, migrations | OpenSpec + `design.md` + approval before code |
 
-Права: S3 — только когда меняется их логика. Новый экран по готовой схеме прав — S2.
+Permissions: S3 only when their logic changes. A new screen on an existing permission scheme is S2.
 
-**2. Контекст.** Правила под ожидаемые файлы — `get_rules`; эталон — запись `Pattern`; что сломается — CodeGraph. Читай только нужное. Похожая задача могла уже быть: `openspec list`, `openspec/changes/archive/`.
+**2. Context.** Rules for the expected files: `get_rules`; the reference: a `Pattern` record; what will break: CodeGraph. Read only what is needed. A similar task may already exist: `openspec list`, `openspec/changes/archive/`.
 
-**3. Непонятное — спросить сейчас.** Вопросы одной таблицей с вариантами А/Б и рекомендацией, не больше пяти. Не хватает контракта API, прав или текстов — не выдумывать.
+**3. Ask about anything unclear now.** Questions in one table with options A/B and a recommendation, at most five. If the API contract, permissions or texts are missing, do not invent them.
 
-**4. Дальше по размеру.**
-- **S0, S1:** план до пяти строк (файлы, эталон, чем проверишь) и сразу делай.
-- **S2, S3:** имя изменения = имя ветки без префикса (`feat/promo-codes` → `promo-codes`). Владелец на `main` — предложи имя ветки, создай после согласия. Запусти skill `openspec-propose`. Когда артефакты созданы — `openspec validate <имя> --strict`, исправь замечания и **остановись**: покажи владельцу объём, вопросы и список групп. Код не трогай.
-- Ответы владельца впиши в `proposal.md`, поправь `tasks.md`: после `/clear` другой памяти нет. Правила и эталоны из `get_rules` — в `tasks.md`, у группы.
-- Закончи фразой: «План записан. Дальше `/clear`, затем `/openspec-apply-change <имя>`». Владелец сказал «делай» без `/clear` — skill `openspec-apply-change`.
+**4. Then by size.**
+- **S0, S1:** a plan of up to five lines (files, reference, how you will verify) and start working at once.
+- **S2, S3:** change name = branch name without prefix (`feat/promo-codes` → `promo-codes`). If the owner is on `main`, propose a branch name and create it after agreement. Run the `openspec-propose` skill. When the artifacts exist, run `openspec validate <name> --strict`, fix the findings and **stop**: show the owner the scope, the questions and the list of groups. Do not touch code.
+- Write the owner's answers into `proposal.md` and adjust `tasks.md`: after `/clear` there is no other memory. The rules and references from `get_rules` go into `tasks.md`, under the group.
+- End with the phrase: "Plan recorded. Next `/clear`, then `/openspec-apply-change <name>`". If the owner said "go" without `/clear`, use the `openspec-apply-change` skill.
 
-**5. Конец.** S0, S1: формат изменённых файлов → `node harness/bin/test.mjs` → `node harness/bin/check.mjs`. S2, S3: формат → `node harness/bin/check.mjs --full` в фоне (все тесты внутри); красный — починить, упавшее через `test.mjs <файл>`, полный ещё один раз, снова красный — остановиться и показать. Затем «задача выполнена» и одна строка итогов. Дальше владелец: `/review` (по желанию) → `/commit` → мерж → `/openspec-archive-change`, `node harness/bin/reindex.mjs`.
+**5. Finish.** S0, S1: format changed files → `node harness/bin/test.mjs` → `node harness/bin/check.mjs`. S2, S3: format → `node harness/bin/check.mjs --full` in the background (all tests inside); if red, fix, run the failed ones through `test.mjs <file>`, the full suite once more, and if red again stop and show it. Then "task complete" and a one-line summary. After that the owner: `/review` (optional) → `/commit` → merge → `/openspec-archive-change`, `node harness/bin/reindex.mjs`.
 
-Задача выросла по ходу (S1 оказалась S2) — остановись и скажи.
+If the task grew along the way (an S1 turned out to be S2), stop and say so.

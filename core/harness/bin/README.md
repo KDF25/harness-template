@@ -1,53 +1,53 @@
-# Скрипты обвязки
+# Harness scripts
 
-Запуск — `node harness/bin/<файл>` из папки проекта. Почему так устроено — `docs/system.md` шаблона.
+Run with `node harness/bin/<file>` from the project folder. Why it is built this way: the template's `docs/system.md`.
 
-| Файл | Кто запускает | Что делает |
+| File | Who runs it | What it does |
 |---|---|---|
-| `check.mjs` | `/check`, агент в конце задачи, `finish.mjs`, git-хуки main | быстрый или полный (`--full`) набор проверок; ничего не меняет в проекте |
-| `test.mjs` | агент после группы задач, S1 | тесты задачи: изменённые и рядом с изменённым кодом; квитанция для `check.mjs` |
-| `finish.mjs` | владелец из своего терминала | формат, быстрая проверка, коммит его сообщением; агенту отказ |
-| `stage.mjs` | `/commit`, владелец | `git add` харнеса строго по путям манифеста |
-| `reindex.mjs` | после мержа | индекс zvec-grep с журналом; при работающем vite/vitest говорит, что закрыть |
-| `task-start.mjs` | агент при старте задачи S2–S3 | sha проекта, обвязки, шаблона для `proposal.md` |
-| `mcp-knowledge.mjs` | Claude Code через `.mcp.json` | MCP `knowledge`: `get_rules(files)` |
-| `lib.mjs` | — | общее для `check.mjs`, `test.mjs`, `finish.mjs`: подпроекты и настройки `harness/check.json` |
+| `check.mjs` | `/check`, the agent at the end of a task, `finish.mjs`, the main-branch git hooks | fast or full (`--full`) check suite; changes nothing in the project |
+| `test.mjs` | the agent after a task group, S1 | task tests: changed ones and those next to changed code; writes a receipt for `check.mjs` |
+| `finish.mjs` | the owner from their own terminal | format, fast check, commit with the owner's message; refuses the agent |
+| `stage.mjs` | `/commit`, the owner | `git add` for the harness strictly by manifest paths |
+| `reindex.mjs` | after a merge | zvec-grep index with a log; if vite/vitest is running, says what to close |
+| `task-start.mjs` | the agent at the start of an S2–S3 task | project, harness and template shas for `proposal.md` |
+| `mcp-knowledge.mjs` | Claude Code via `.mcp.json` | MCP `knowledge`: `get_rules(files)` |
+| `lib.mjs` | — | shared by `check.mjs`, `test.mjs`, `finish.mjs`: subprojects and `harness/check.json` settings |
 
-## Подпроекты — `harness/check.json`
+## Subprojects: `harness/check.json`
 
-Старый формат — команды одного подпроекта в корне. Репо из подпроектов — `{ "units": [{ "name", "dir", "stack", …команды стека }] }`, пути и шаблоны внутри — от папки подпроекта (`dir`). Скрипты делят изменённые файлы по папкам и запускают инструменты из папки подпроекта.
+The old format is the commands of a single subproject at the root. A repo of subprojects is `{ "units": [{ "name", "dir", "stack", …stack commands }] }`; paths and patterns inside are relative to the subproject folder (`dir`). The scripts split changed files by folder and run the tools from the subproject folder.
 
-- **Node** (по умолчанию) — `typecheck`, `formatPattern`, `steiger`, `tests` (vitest): бинарники из `<dir>/node_modules`, ESLint — `-c` на `harness/lint/<dir>/eslint.harness.js`.
-- **`kind: "commands"`** (Python) — `codePattern` (код под тестами), `fast` и `full` — списки `{ name, cmd, files }` (`cmd` — исполняемый файл и аргументы, `{lint}` — папка правил подпроекта от его папки; `files: true` — команде отдаются изменённые файлы подпроекта, в полном наборе — вся папка), `format` (`cmd` + `pattern`) для `finish.mjs`, `tests` (`cmd`, `near: "mirror"`, `sourceRoot`, `testRoot`, `testPattern`, `limitSeconds`).
+- **Node** (default): `typecheck`, `formatPattern`, `steiger`, `tests` (vitest). Binaries come from `<dir>/node_modules`; ESLint gets `-c` pointing to `harness/lint/<dir>/eslint.harness.js`.
+- **`kind: "commands"`** (Python): `codePattern` (code under tests); `fast` and `full` are lists of `{ name, cmd, files }` (`cmd` is an executable and arguments, `{lint}` is the subproject's rules folder relative to its folder; `files: true` passes the subproject's changed files to the command, in the full suite the whole folder); `format` (`cmd` + `pattern`) for `finish.mjs`; `tests` (`cmd`, `near: "mirror"`, `sourceRoot`, `testRoot`, `testPattern`, `limitSeconds`).
 
-## Проверки — `check.mjs`
+## Checks: `check.mjs`
 
-Одно определение на всю систему. При успехе скрипт сам пишет хеш текущего диффа в папку флагов (агенту туда писать запрещено, скрипту — можно). Два режима:
+One definition for the whole system. On success the script writes the hash of the current diff into the flag folder itself (the agent may not write there, the script may). Two modes:
 
-- **быстрый** (по умолчанию: `/check`, агент перед «задача выполнена», `finish.mjs`, коммит в main) — prettier → typecheck → ESLint изменённых → steiger → `aegis check` (если есть правила); у подпроекта `commands` — его `fast`; только подпроекты с изменениями (нет изменений — все); тесты не гоняет, печатает квитанцию `test.mjs`;
-- **полный** (`--full`: агент в конце плана S2–S3, `/check full`, пуш в main) — ESLint всего проекта и все тесты; на том же содержимом файлов зелёный не повторяется (ключ — содержимое, не дифф от HEAD). Агенту открыт, когда в `tasks.md` закрыты все группы, кроме последней; не больше двух прогонов за час и не дважды на одном коде.
+- **fast** (default: `/check`, the agent before "task done", `finish.mjs`, a commit to main): prettier → typecheck → ESLint on changed files → steiger → `aegis check` (if rules exist). For a `commands` subproject it is its `fast` list. Only subprojects with changes are checked (no changes: all of them). It does not run tests; it prints the `test.mjs` receipt.
+- **full** (`--full`: the agent at the end of an S2–S3 plan, `/check full`, a push to main): ESLint on the whole project and all tests. Green on the same file contents is not repeated (the key is the contents, not the diff from HEAD). Open to the agent once every group in `tasks.md` except the last is closed; at most two runs per hour and never twice on the same code.
 
-Состав (команды — `harness/check.json`, из стека, уточняется при установке):
+Contents (commands come from `harness/check.json`, taken from the stack and refined at install):
 
-1. typecheck — команда **проекта**, которая реально проверяет код (проверить на заведомой ошибке типов). Пример: при пустом корневом `tsconfig.json` с references — `tsc -b`; `tsc --noEmit` на корне ничего не проверит;
-2. `eslint -c harness/lint/eslint.harness.js` — конфиг харнеса импортирует конфиг проекта и добавляет **только правила своего встроенного плагина `harness/*`**, поэтому это проект + харнес одним прогоном, и правила проекта не меняются;
-3. `prettier --check` по изменённым файлам (CI проекта обычно тоже проверяет формат);
-4. `steiger src` (фронт) или dependency-cruiser (бэк);
-5. `aegis check` по изменённым файлам;
-6. unit-тесты — только с `--full`, все. Упавшие файлы (до 10) перезапускаются по одному с лимитом 15 с: прошёл — зелёный с пометкой «нестабильный (N-й раз)», упал — красный.
+1. typecheck: the **project's** command that really checks the code (verify it on a deliberate type error). Example: with an empty root `tsconfig.json` that only has references, use `tsc -b`; `tsc --noEmit` at the root checks nothing.
+2. `eslint -c harness/lint/eslint.harness.js`: the harness config imports the project config and adds **only the rules of its own built-in `harness/*` plugin**, so this is project + harness in one run, and the project's rules are unchanged.
+3. `prettier --check` on changed files (the project's CI usually checks format too).
+4. `steiger src` (frontend) or dependency-cruiser (backend).
+5. `aegis check` on changed files.
+6. unit tests: only with `--full`, all of them. Failed files (up to 10) are rerun one by one with a 15 s limit: passed means green with a "flaky (Nth time)" note, failed means red.
 
-**Не входит:** e2e (Playwright — медленно, нужен сервер на фиксированном порту; отдельная команда `/e2e`), `build`, `format`, `codegen` — они пишут файлы (`build` может запускать prettier `--write`, `codegen` ходит в сеть и пишет сгенерированный API). Проверки — только командами, которые ничего не меняют: без `--fix`, без `--write`. Форматирует агент поимённо свои файлы до тестов и `/commit` до проверки; `npm run format` по всему проекту запрещён. Codegen агент запускает сам один раз в начале задачи и показывает diff.
+**Not included:** e2e (Playwright is slow and needs a server on a fixed port; it has its own `/e2e` command), `build`, `format`, `codegen`. They write files (`build` may run prettier `--write`, `codegen` goes to the network and writes the generated API). Checks use only commands that change nothing: no `--fix`, no `--write`. The agent formats its own files by name before the tests, and `/commit` before the check; `npm run format` on the whole project is forbidden. The agent runs codegen once itself at the start of a task and shows the diff.
 
-## Тесты задачи — `test.mjs`
+## Task tests: `test.mjs`
 
-- Без аргументов — изменённые файлы без свежего прогона; с файлом — только он. Гоняет изменённые тесты и тесты рядом с изменённым кодом, в его слайсе; у подпроекта `commands` с `near: "mirror"` — зеркалом: для `src/app/domain/x.py` — `test_x.py` в папке `domain` под `testRoot`, иначе тесты ближайшей папки выше, до `testRoot`. Подпроекты — по очереди, предел общий. Не `vitest related`: одна сущность тянет 56 файлов и 129 с, а тесты её слайса — 44 с (замер 2026-11-24). Дальние поломки — полный набор в конце плана и CI.
-- Общие файлы (`sharedPattern` в `check.json`: моки, маршруты, переводы) не гоняет — CI.
-- Предел `limitSeconds` (3 мин) на прогон, снимает всё дерево процессов. Процессов — по числу файлов: каждый заново грузит setup (~43 с).
-- Квитанция в папке флагов: время, прошло и упало, хеш каждого файла. Защищает от случайности, не от подделки.
-- Защита от цикла (только агент): тот же набор на том же коде — зелёный не повторяется, красный повторяется один раз, предел времени и ошибка окружения (ни один тест не собран) — без повтора. Счётчик снимает Stop.
-- Отключённые тесты (`.skip`, `.only`, `.todo`) среди добавленных строк печатает всегда.
-- Путь ставит сам: из Git Bash `/d/…` буква диска маленькая и vitest не стартует. Прямой `vitest` не заблокирован.
+- With no arguments: changed files without a fresh run; with a file: only that one. Runs the changed tests and the tests next to changed code, within its slice. For a `commands` subproject with `near: "mirror"` it mirrors: for `src/app/domain/x.py` it takes `test_x.py` in the `domain` folder under `testRoot`, otherwise the tests of the nearest folder above, up to `testRoot`. Subprojects run in turn under a shared limit. Not `vitest related`: one entity pulls in 56 files and 129 s, while the tests of its slice take 44 s (measured 2026-11-24). Distant breakage is caught by the full suite at the end of the plan and by CI.
+- Shared files (`sharedPattern` in `check.json`: mocks, routes, translations) are not run: CI covers them.
+- A `limitSeconds` limit (3 min) per run; the whole process tree is killed. One process per file: each loads setup again (~43 s).
+- The receipt lives in the flag folder: time, passed and failed counts, a hash of every file. It protects against accidents, not forgery.
+- Loop protection (agent only): the same set on the same code: green is not repeated, red is repeated once; a time limit hit or an environment error (no test collected) is not repeated. Stop clears the counter.
+- Disabled tests (`.skip`, `.only`, `.todo`) among added lines are always printed.
+- The script sets the path itself: from Git Bash `/d/…` has a lowercase drive letter and vitest does not start. Calling `vitest` directly is not blocked.
 
-## Финиш без нейронки — `finish.mjs`
+## Finish without the model: `finish.mjs`
 
-`node harness/bin/finish.mjs "<сообщение>" <файлы> | --yes` — из терминала владельца: формат, быстрая проверка, коммит только этих файлов (`--yes` — всё изменённое). Агенту отказ. `--force` — коммит и при красной проверке. Git-хуки (следы обвязки, секреты, соавторство) работают как обычно.
+`node harness/bin/finish.mjs "<message>" <files> | --yes` from the owner's terminal: format, fast check, a commit of only those files (`--yes` is everything changed). Refuses the agent. `--force` commits even with a red check. Git hooks (harness traces, secrets, co-authorship) work as usual.
