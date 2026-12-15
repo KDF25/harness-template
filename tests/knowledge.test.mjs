@@ -1,4 +1,4 @@
-// Записи знания и MCP get_rules: в своей временной папке, проект не трогает. node tests/knowledge.test.mjs
+// Knowledge records and the get_rules MCP: in its own temporary folder, does not touch the project. node tests/knowledge.test.mjs
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,45 +22,45 @@ const G = [
 ];
 for (const [g, p, w] of G) ok(`glob ${g} ~ ${p}`, K.globToRegExp(g).test(p) === w);
 const recs = K.loadRecords(top);
-ok('все verified и с путями', recs.length > 0, `записей ${recs.length}`);
-ok('нет записей только для Next и backend', !recs.some((r) => /route-helpers|query-schema|ports-boundary|form-keys|auth-readiness/.test(r.id)));
-ok('нет draft', !recs.some((r) => r.status !== 'verified'));
+ok('all verified and with paths', recs.length > 0, `records ${recs.length}`);
+ok('no records only for Next and backend', !recs.some((r) => /route-helpers|query-schema|ports-boundary|form-keys|auth-readiness/.test(r.id)));
+ok('no drafts', !recs.some((r) => r.status !== 'verified'));
 for (const p of ['src/entities/user/api/user.service.ts', 'src/entities/user/index.ts', 'src/features/order/publish-order/ui/publish-order.tsx', 'src/widgets/channels/channels/ui/channels.tsx', 'src/shared/lib/x.ts', 'package.json']) {
   const m = K.matchRecords(recs, p); const c = K.pick(m, 3, 4000);
-  console.log(`   ${p}: подходит ${m.length}, подставится ${c.length}, символов ${c.map(K.render).join('\n\n').length} → ${c.map((r) => r.name.replace('.md', '')).join(', ')}`);
+  console.log(`   ${p}: matches ${m.length}, injected ${c.length}, characters ${c.map(K.render).join('\n\n').length} → ${c.map((r) => r.name.replace('.md', '')).join(', ')}`);
 }
-// проект главнее каталога, _drafts не берётся
+// project outranks catalog, _drafts is not taken
 const dir = join(top, 'harness/knowledge');
-const rec = (status, title) => `---\ntype: AntiPattern\ntitle: "${title}"\nscope: project\npaths: ["src/**/ui/**"]\nenforcement: none\nstatus: ${status}\nsource: x\n---\n\n❌ а\n\n✅ б\n`;
+const rec = (status, title) => `---\ntype: AntiPattern\ntitle: "${title}"\nscope: project\npaths: ["src/**/ui/**"]\nenforcement: none\nstatus: ${status}\nsource: x\n---\n\n❌ a\n\n✅ b\n`;
 mkdirSync(join(dir, '_drafts'), { recursive: true });
-writeFileSync(join(dir, 'antipatterns/no-raw-button.md'), rec('verified', 'Проектная версия'));
-writeFileSync(join(dir, '_drafts/z.md'), rec('verified', 'Черновик'));
-writeFileSync(join(dir, 'gotchas/d.md'), rec('draft', 'Не подтверждено'));
+writeFileSync(join(dir, 'antipatterns/no-raw-button.md'), rec('verified', 'Project version'));
+writeFileSync(join(dir, '_drafts/z.md'), rec('verified', 'Draft'));
+writeFileSync(join(dir, 'gotchas/d.md'), rec('draft', 'Not confirmed'));
 const r2 = K.matchRecords(K.loadRecords(top), 'src/features/a/ui/b.tsx');
-ok('проектная запись заменяет каталожную', r2[0].title === 'Проектная версия' && r2.filter((r) => r.name === 'no-raw-button.md').length === 1);
-ok('_drafts и draft не подставляются', !r2.some((r) => ['Черновик', 'Не подтверждено'].includes(r.title)));
-// проверка шапки на коммите (вместо okf)
+ok('a project record replaces a catalog one', r2[0].title === 'Project version' && r2.filter((r) => r.name === 'no-raw-button.md').length === 1);
+ok('_drafts and draft are not injected', !r2.some((r) => ['Draft', 'Not confirmed'].includes(r.title)));
+// header check at commit (instead of okf)
 const stacks = ['frontend-vite-fsd', 'frontend-next-fsd'];
 const projectFiles = ['src/features/a/ui/b.tsx', 'package.json'];
 const check = (text) => K.checkRecord(text, { stacks, projectFiles }).join('; ');
-ok('шапка: верная запись без ошибок', check(rec('verified', 'Верная')) === '', check(rec('verified', 'Верная')));
-ok('шапка: нет шапки', /нет шапки/.test(check('❌ а\n✅ б\n')));
-ok('шапка: нет поля paths', /нет поля paths/.test(check(rec('verified', 'Т').replace(/^paths:.*\n/m, ''))));
-ok('шапка: опечатка в status', /status «verifed»/.test(check(rec('verifed', 'Т'))));
-ok('шапка: неизвестный type', /type «Antipattern»/.test(check(rec('verified', 'Т').replace('AntiPattern', 'Antipattern'))));
-ok('шапка: несуществующий стек', /scope «stack:frontend-vite»/.test(check(rec('verified', 'Т').replace('scope: project', 'scope: [stack:frontend-vite]'))));
-ok('шапка: кривой enforcement', /enforcement «eslint»/.test(check(rec('verified', 'Т').replace('enforcement: none', 'enforcement: eslint'))));
-ok('шапка: paths мимо проекта', /не ловят/.test(check(rec('verified', 'Т').replace('src/**/ui/**', 'app/**/*.vue'))));
-ok('шапка: draft мимо проекта — не ошибка', check(rec('draft', 'Т').replace('src/**/ui/**', 'app/**/*.vue')) === '');
-ok('шапка: каталог без файлов проекта', K.checkRecord(rec('verified', 'Т').replace('src/**/ui/**', 'app/**'), { stacks }).length === 0);
+ok('header: a correct record has no errors', check(rec('verified', 'Correct')) === '', check(rec('verified', 'Correct')));
+ok('header: no header', /no --- … --- header/.test(check('❌ a\n✅ b\n')));
+ok('header: no paths field', /missing field paths/.test(check(rec('verified', 'T').replace(/^paths:.*\n/m, ''))));
+ok('header: typo in status', /status "verifed"/.test(check(rec('verifed', 'T'))));
+ok('header: unknown type', /type "Antipattern"/.test(check(rec('verified', 'T').replace('AntiPattern', 'Antipattern'))));
+ok('header: nonexistent stack', /scope "stack:frontend-vite"/.test(check(rec('verified', 'T').replace('scope: project', 'scope: [stack:frontend-vite]'))));
+ok('header: malformed enforcement', /enforcement "eslint"/.test(check(rec('verified', 'T').replace('enforcement: none', 'enforcement: eslint'))));
+ok('header: paths miss the project', /match no project file/.test(check(rec('verified', 'T').replace('src/**/ui/**', 'app/**/*.vue'))));
+ok('header: a draft missing the project is not an error', check(rec('draft', 'T').replace('src/**/ui/**', 'app/**/*.vue')) === '');
+ok('header: catalog without project files', K.checkRecord(rec('verified', 'T').replace('src/**/ui/**', 'app/**'), { stacks }).length === 0);
 // MCP
 const c = spawn(process.execPath, ['harness/bin/mcp-knowledge.mjs'], { cwd: top, stdio: ['pipe', 'pipe', 'inherit'] });
 let buf = ''; c.stdout.on('data', (d) => { buf += d; });
 for (const m of [{ id: 1, method: 'initialize', params: {} }, { method: 'notifications/initialized' }, { id: 2, method: 'tools/list' }, { id: 3, method: 'tools/call', params: { name: 'get_rules', arguments: { files: ['src/entities/new/api/new.service.ts'] } } }, { id: 4, method: 'tools/call', params: { name: 'get_rules', arguments: { files: 'x' } } }, { id: 5, method: 'nope' }]) c.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n');
-c.stdin.write('мусор\n');
+c.stdin.write('garbage\n');
 await new Promise((r) => setTimeout(r, 2500)); c.stdin.end();
 const L = buf.trim().split('\n').map((l) => JSON.parse(l));
-ok('MCP: 5 ответов', L.length === 5); ok('MCP: get_rules отдаёт записи', L[2].result.content[0].text.startsWith('### '), L[2].result.content[0].text.length + ' символов'); ok('MCP: ошибка ввода', L[3].result.isError === true); ok('MCP: неизвестный метод', L[4].error.code === -32601);
+ok('MCP: 5 replies', L.length === 5); ok('MCP: get_rules returns records', L[2].result.content[0].text.startsWith('### '), L[2].result.content[0].text.length + ' characters'); ok('MCP: input error', L[3].result.isError === true); ok('MCP: unknown method', L[4].error.code === -32601);
 await new Promise((done) => setTimeout(done, 500));
 rmSync(top, { recursive: true, force: true, maxRetries: 5 });
-console.log('расхождений:', bad);
+console.log('mismatches:', bad);

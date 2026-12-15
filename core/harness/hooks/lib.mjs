@@ -1,18 +1,18 @@
-// Общее для хуков Claude Code.
+// Shared by the Claude Code hooks.
 import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hasFlag, stateDir, tryGitClean } from '../githooks/lib.mjs';
 
 export const input = () => JSON.parse(readFileSync(0, 'utf8'));
 export const projectDir = () => process.env.CLAUDE_PROJECT_DIR || process.cwd();
-// Флаги привязаны к корню сессии, а не к текущей папке агента: он мог сделать cd.
+// Flags are tied to the session root, not the agent's current folder: it may have run cd.
 export const root = () => tryGitClean(projectDir(), ['rev-parse', '--show-toplevel']);
 
 const config = (dir, key) => tryGitClean(dir, ['config', '--get', key]);
 export const harnessDir = (top) => config(top, 'harness.dir');
 export const templatePath = (top) => config(top, 'harness.template');
 
-// /commit коммитит три репо, и хук каждого ищет флаг под ключом своей папки.
+// /commit commits three repos, and each repo's hook looks for the flag under its own folder key.
 export function flagKeys(name, top) {
 	if (name !== 'commit') return [top];
 	const harness = harnessDir(top);
@@ -49,7 +49,7 @@ export function decide(permissionDecision, reason) {
 const CONTEXT_LIMIT = 150_000;
 const TAIL = 512 * 1024;
 
-// Сколько контекста ушло в последний запрос: по хвосту транскрипта. Формат не документирован — не прочитали, молчим.
+// How much context went into the last request: from the transcript tail. The format is undocumented: if unreadable, stay silent.
 function contextSize(transcript) {
 	try {
 		const file = openSync(transcript, 'r');
@@ -64,22 +64,22 @@ function contextSize(transcript) {
 					const usage = !isSidechain && message?.usage;
 					if (usage) return (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
 				} catch {
-					// Первая строка хвоста обрезана.
+					// The first line of the tail is truncated.
 				}
 			}
 		} finally {
 			closeSync(file);
 		}
 	} catch {
-		// Нет транскрипта.
+		// No transcript.
 	}
 	return 0;
 }
 
-// Только предупреждение: решает владелец.
+// Warning only: the owner decides.
 export function warnContext(transcript) {
 	const size = contextSize(transcript);
 	if (size <= CONTEXT_LIMIT) return;
-	const text = `контекст ${Math.round(size / 1000)} тыс., реализация с ним дорогая: лучше /clear и «продолжай» — план лежит в openspec/changes`;
+	const text = `context ${Math.round(size / 1000)}k tokens, implementation with it is expensive: better /clear and "continue", the plan is in openspec/changes`;
 	console.log(JSON.stringify({ systemMessage: `harness: ${text}` }));
 }

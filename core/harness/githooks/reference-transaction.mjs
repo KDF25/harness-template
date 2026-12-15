@@ -1,8 +1,8 @@
-// Агент без флага commit не двигает и не удаляет существующие ветки. Мерж — после «да» владельца: флаг ставит guard-shell.
+// The agent without the commit flag does not move or delete existing branches. A merge comes after the owner's "yes": guard-shell sets the flag.
 import { readFileSync } from 'node:fs';
 import { hasFlag, isAgent, refuse, tryGit } from './lib.mjs';
 
-// Имя операции git кладёт сам: чужая команда с флагом merge ветку не сдвинет.
+// git supplies the operation name itself: a foreign command with a merge flag will not move a branch.
 const merging = () => /^merge\b/.test(process.env.GIT_REFLOG_ACTION ?? '') && hasFlag('merge');
 
 if (isAgent() && !hasFlag('commit') && !merging()) {
@@ -11,10 +11,10 @@ if (isAgent() && !hasFlag('commit') && !merging()) {
 		.map((line) => line.split(' '))
 		.filter(([, , ref]) => ref?.startsWith('refs/heads/'))
 		.filter(([, next, ref]) => {
-			// Старое значение из stdin не годится: при -f, -D и update-ref git передаёт нули.
+			// The old value from stdin is unusable: with -f, -D and update-ref git passes zeros.
 			const current = tryGit(['rev-parse', '-q', '--verify', ref]);
 			return current && current !== next;
 		})
 		.map(([, , ref]) => ref.slice('refs/heads/'.length));
-	if (moved.length) refuse(`агент двигает ветку вне /commit: ${moved.join(', ')}`, 'ветки двигает владелец');
+	if (moved.length) refuse(`the agent moves a branch outside /commit: ${moved.join(', ')}`, 'the owner moves branches');
 }

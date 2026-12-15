@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Установка обвязки в проект. SETUP шаги 2–3.
-//   prepare — копирует core + стек в $H (существующие файлы не трогает) и стейджит их. Коммитит владелец.
-//   link    — exclude → белый список → конфиг git → файлы в $P (из индекса $H) → junction. Не коммитит и не удаляет.
-//   update  — общие файлы шаблона → уже прокинутый проект. Проектные файлы не трогает, только показывает отличия.
-//             --prune — удалить общие файлы, которых в шаблоне больше нет (только папки шаблона, см. PRUNABLE).
-// node install.mjs prepare|link|update --project <P> --harness <H> --stack <имя> [--dry-run] [--prune]
-//   один подпроект в корне — --stack <имя>; несколько в папках — --unit <папка>=<стек> на каждый (один агент, одна обвязка).
+// Installing the harness into a project. SETUP steps 2–3.
+//   prepare: copies core + stack into $H (does not touch existing files) and stages them. The owner commits.
+//   link: exclude → whitelist → git config → files into $P (from the $H index) → junction. Does not commit and does not delete.
+//   update: the template's shared files → an already linked project. Does not touch project files, only shows differences.
+//             --prune: delete shared files that no longer exist in the template (only the template's folders, see PRUNABLE).
+// node install.mjs prepare|link|update --project <P> --harness <H> --stack <name> [--dry-run] [--prune]
+//   one subproject at the root: --stack <name>; several in folders: --unit <folder>=<stack> for each (one agent, one harness).
 import { execFileSync } from 'node:child_process';
 import {
 	appendFileSync,
@@ -29,10 +29,10 @@ import { BEGIN, END, harnessAttributes, harnessWhitelist, projectExclude, STACK_
 const TEMPLATE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = JSON.parse(readFileSync(join(TEMPLATE, 'scripts/manifest.json'), 'utf8'));
 
-// Общие файлы: хозяин — шаблон, update их перезаписывает. Остальное — проектное.
+// Shared files: the template owns them, update overwrites them. Everything else is the project's.
 const SHARED = ['harness/githooks/', 'harness/hooks/', 'harness/bin/', '.agents/skills/', '.claude/agents/', '.claude/settings.json'];
 const isShared = (file) => SHARED.some((root) => (root.endsWith('/') ? file.startsWith(root) : file === root));
-// Папки целиком шаблона: лишнее в них удаляет update --prune. В скиллах и агентах бывают проектные — их только показываем.
+// Whole template folders: update --prune deletes extras in them. Skills and agents may include project ones: those are only shown.
 const PRUNABLE = ['harness/githooks/', 'harness/hooks/', 'harness/bin/'];
 
 class InstallError extends Error {}
@@ -41,7 +41,7 @@ const fail = (message) => {
 };
 const slash = (path) => path.replaceAll('\\', '/');
 
-// Переменные git из окружения хука или чужого вызова увели бы команду в другой репо.
+// Git variables from a hook environment or a foreign call would send the command to another repo.
 const cleanEnv = () => {
 	const env = { ...process.env };
 	for (const key of Object.keys(env)) {
@@ -72,58 +72,58 @@ function parseArgs(argv) {
 			options.prune = true;
 			continue;
 		}
-		if (!['--project', '--harness', '--stack', '--unit'].includes(name)) fail(`неизвестный параметр: ${name}`);
+		if (!['--project', '--harness', '--stack', '--unit'].includes(name)) fail(`unknown parameter: ${name}`);
 		i += 1;
-		if (!rest[i]) fail(`нет значения у ${name}`);
+		if (!rest[i]) fail(`${name} has no value`);
 		if (name === '--unit') options.unit.push(rest[i]);
 		else options[name.slice(2)] = rest[i];
 	}
-	if (!['prepare', 'link', 'update'].includes(command)) fail('первая команда: prepare, link или update');
-	if (options.prune && command !== 'update') fail('--prune — только для update');
-	for (const key of ['project', 'harness']) if (!options[key]) fail(`нужен --${key}`);
-	if (Boolean(options.stack) === Boolean(options.unit.length)) fail('нужен либо --stack <стек> (подпроект в корне), либо --unit <папка>=<стек> на каждый подпроект');
+	if (!['prepare', 'link', 'update'].includes(command)) fail('the first command: prepare, link or update');
+	if (options.prune && command !== 'update') fail('--prune is only for update');
+	for (const key of ['project', 'harness']) if (!options[key]) fail(`--${key} is required`);
+	if (Boolean(options.stack) === Boolean(options.unit.length)) fail('either --stack <stack> (subproject at the root) or --unit <folder>=<stack> for each subproject is required');
 	options.units = options.stack ? [{ dir: '', stack: options.stack }] : options.unit.map(parseUnit);
 	const dirs = options.units.map((unit) => unit.dir);
-	if (new Set(dirs).size !== dirs.length) fail('две --unit с одной папкой');
+	if (new Set(dirs).size !== dirs.length) fail('two --unit with the same folder');
 	options.project = resolve(options.project);
 	options.harness = resolve(options.harness);
 	return options;
 }
 
-// --unit frontend=frontend-next-fsd: папка от корня проекта (через «/», без ./) и стек.
+// --unit frontend=frontend-next-fsd: a folder from the project root (with "/", no ./) and a stack.
 function parseUnit(value) {
 	const match = /^([^=]+)=([\w-]+)$/.exec(value);
-	if (!match) fail(`--unit ${value}: нужно <папка>=<стек>`);
+	if (!match) fail(`--unit ${value}: needs <folder>=<stack>`);
 	const dir = slash(match[1]).replace(/^\.\/|\/+$/g, '');
-	if (!dir || dir === '.' || dir.split('/').includes('..') || dir.startsWith('harness')) fail(`--unit ${value}: папка подпроекта — внутри проекта, не корень и не harness`);
+	if (!dir || dir === '.' || dir.split('/').includes('..') || dir.startsWith('harness')) fail(`--unit ${value}: the subproject folder must be inside the project, not the root and not harness`);
 	return { dir, stack: match[2] };
 }
 
 const nested = (units) => units.some((unit) => unit.dir);
-// Куда кладётся файл стека: у подпроекта в папке правила линтера — в harness/lint/<папка>; check.json собирается из всех.
+// Where a stack file goes: for a subproject in a folder, linter rules go to harness/lint/<folder>; check.json is assembled from all of them.
 const stackTarget = (unit, to) => (!unit.dir ? to : to === 'harness/check.json' ? null : to.replace('harness/lint/', `harness/lint/${unit.dir}/`));
-// Конфиг ESLint обвязки импортирует конфиг проекта из корня; у подпроекта в папке — из его папки.
+// The harness ESLint config imports the project config from the root; for a subproject in a folder, from its folder.
 function stackContent(unit, from, source) {
 	const text = readFileSync(source, 'utf8');
 	if (from !== 'eslint.rules.mjs' || !unit.dir) return text;
 	const up = '../'.repeat(2 + unit.dir.split('/').length);
 	return text.replace(/(["'])\.\.\/\.\.\/(eslint\.config\.[cm]?js)\1/, (all, quote, name) => `${quote}${up}${unit.dir}/${name}${quote}`);
 }
-// harness/check.json подпроектов: { units: [{ name, dir, stack, …check.json стека }] } — пути внутри — от папки подпроекта.
+// harness/check.json of subprojects: { units: [{ name, dir, stack, …the stack's check.json }] }, paths inside are relative to the subproject folder.
 function unitsCheck(units) {
 	const list = units.map(({ dir, stack }) => ({ name: dir, dir, stack, ...JSON.parse(readFileSync(join(TEMPLATE, 'stacks', stack, 'check.json'), 'utf8')) }));
 	return `${JSON.stringify({ units: list }, null, '\t')}\n`;
 }
 
 function checkRepos({ project, harness, units }) {
-	for (const [name, path] of [['проект', project], ['харнес', harness]]) {
-		if (!existsSync(join(path, '.git'))) fail(`${name}: ${path} — не корень git-репо`);
+	for (const [name, path] of [['project', project], ['harness', harness]]) {
+		if (!existsSync(join(path, '.git'))) fail(`${name}: ${path} is not a git repo root`);
 	}
-	if (!lstatSync(join(project, '.git')).isDirectory()) fail('проект — linked worktree; ставить в основную папку');
-	if (realpathSync(project) === realpathSync(harness)) fail('проект и харнес — одна папка');
+	if (!lstatSync(join(project, '.git')).isDirectory()) fail('the project is a linked worktree; install into the main folder');
+	if (realpathSync(project) === realpathSync(harness)) fail('project and harness are the same folder');
 	for (const { dir, stack } of units) {
-		if (!existsSync(join(TEMPLATE, 'stacks', stack, 'AGENTS.stack.md'))) fail(`стек ${stack} не заполнен (нет AGENTS.stack.md)`);
-		if (dir && !existsSync(join(project, dir))) fail(`нет папки подпроекта ${dir} в ${slash(project)}`);
+		if (!existsSync(join(TEMPLATE, 'stacks', stack, 'AGENTS.stack.md'))) fail(`stack ${stack} is not filled in (no AGENTS.stack.md)`);
+		if (dir && !existsSync(join(project, dir))) fail(`no subproject folder ${dir} in ${slash(project)}`);
 	}
 }
 
@@ -134,7 +134,7 @@ function walk(dir, base = dir) {
 	});
 }
 
-// Таблица «Запрещено механически» — единственное, что update меняет в проектном файле.
+// The "Mechanically forbidden" table is the only thing update changes in a project file.
 async function refreshForbidden(path, dryRun) {
 	if (!existsSync(path)) return false;
 	const text = readFileSync(path, 'utf8');
@@ -147,7 +147,7 @@ async function refreshForbidden(path, dryRun) {
 async function prepare(options) {
 	const { harness, units, dryRun } = options;
 	if (tryGit(['config', '--get', 'core.worktree'], harness)) {
-		fail('харнес уже прокинут (core.worktree задан) — для правок шаблона есть update');
+		fail('the harness is already linked (core.worktree is set): use update for template edits');
 	}
 	const core = join(TEMPLATE, 'core');
 	const created = [];
@@ -182,31 +182,31 @@ async function prepare(options) {
 		}
 	}
 	if (nested(units)) put('harness/check.json', unitsCheck(units));
-	// Часть стека дописывается только в только что созданный файл: повторный запуск не задваивает её.
-	// Подпроекты в папках — разделом на каждый: «Подпроект `frontend/` — стек …», заголовки стека на уровень ниже.
+	// Part of the stack is appended only to a freshly created file: a rerun does not double it.
+	// Subprojects in folders get one section each: "Subproject `frontend/`, stack …", the stack's headings one level lower.
 	for (const [from, to] of [['AGENTS.stack.md', 'AGENTS.md'], ['INVARIANTS.stack.md', 'harness/INVARIANTS.md']]) {
 		if (!created.map(slash).includes(to)) continue;
 		for (const { dir, stack } of units) {
 			const source = join(TEMPLATE, 'stacks', stack, from);
 			if (!existsSync(source)) continue;
 			const text = readFileSync(source, 'utf8');
-			const part = dir ? `## Подпроект \`${dir}/\` — стек ${stack}\n\n${text.replace(/^## /gm, '### ')}` : text;
+			const part = dir ? `## Subproject \`${dir}/\`, stack ${stack}\n\n${text.replace(/^## /gm, '### ')}` : text;
 			if (!dryRun) appendFileSync(join(harness, to), `\n${part}`);
 		}
 	}
-	console.log(`создано: ${created.length}, оставлено как есть: ${kept.length}`);
-	for (const file of kept.filter((name) => !name.endsWith('.gitkeep'))) console.log(`  оставлен ${slash(file)}`);
+	console.log(`created: ${created.length}, kept as is: ${kept.length}`);
+	for (const file of kept.filter((name) => !name.endsWith('.gitkeep'))) console.log(`  kept ${slash(file)}`);
 	if (dryRun) return;
 	await refreshForbidden(join(harness, 'harness/INVARIANTS.md'), dryRun);
 	git(['add', '-A'], harness);
-	console.log(`Файлы застейджены в ${slash(harness)}. Дальше link; коммит («feat: harness init») — за владельцем.`);
+	console.log(`Files are staged in ${slash(harness)}. Next: link; the commit ("feat: harness init") is up to the owner.`);
 }
 
 function managedBlock(path, lines, dryRun) {
 	const current = existsSync(path) ? readFileSync(path, 'utf8').replaceAll('\r\n', '\n') : '';
 	const start = current.indexOf(BEGIN);
 	const end = current.indexOf(END);
-	if ((start === -1) !== (end === -1) || end < start) fail(`${path}: повреждён блок ${BEGIN}`);
+	if ((start === -1) !== (end === -1) || end < start) fail(`${path}: block ${BEGIN} is damaged`);
 	const block = [BEGIN, ...lines, END].join('\n');
 	const rest =
 		start === -1 ? current.trimEnd() : (current.slice(0, start) + current.slice(end + END.length)).trimEnd();
@@ -215,7 +215,7 @@ function managedBlock(path, lines, dryRun) {
 	writeFileSync(path, `${rest ? `${rest}\n` : ''}${block}\n`);
 }
 
-// Списки из манифеста: link пишет их при установке, update — после правки манифеста.
+// Lists from the manifest: link writes them at install, update after the manifest is edited.
 function writeLists({ project, harness, dryRun }) {
 	const gitDir = (repo) => resolve(repo, git(['rev-parse', '--git-common-dir'], repo).trim());
 	managedBlock(join(gitDir(project), 'info', 'exclude'), projectExclude(MANIFEST), dryRun);
@@ -224,41 +224,41 @@ function writeLists({ project, harness, dryRun }) {
 }
 
 function checkLink({ project, harness }) {
-	if (!git(['ls-files'], harness).trim()) fail('в харнесе нет файлов — сначала prepare');
+	if (!git(['ls-files'], harness).trim()) fail('the harness has no files: run prepare first');
 	const worktree = tryGit(['config', '--get', 'core.worktree'], harness);
-	if (worktree && resolve(worktree) !== project) fail(`харнес привязан к другой папке: ${worktree}`);
+	if (worktree && resolve(worktree) !== project) fail(`the harness is linked to another folder: ${worktree}`);
 	const hooksPath = tryGit(['config', '--get', 'core.hooksPath'], project);
 	if (hooksPath && resolve(project, hooksPath) !== join(project, 'harness', 'githooks')) {
-		fail(`у проекта свой core.hooksPath: ${hooksPath}`);
+		fail(`the project has its own core.hooksPath: ${hooksPath}`);
 	}
 	const tracked = tryGit(['ls-files', '--', ...MANIFEST.roots.map((root) => root.replace(/^\//, ''))], project);
-	if (tracked) fail(`проект отслеживает файлы обвязки, спрятать нельзя:\n${tracked}`);
+	if (tracked) fail(`the project tracks harness files, they cannot be hidden:\n${tracked}`);
 
 	const files = git(['ls-files', '-z'], harness).split('\0').filter(Boolean);
 	const roots = MANIFEST.roots.map((root) => root.slice(1));
 	const outside = files.filter((file) => !roots.some((root) => (root.endsWith('/') ? file.startsWith(root) : file === root)));
-	if (outside.length) fail(`в индексе харнеса файлы вне манифеста:\n${outside.join('\n')}`);
+	if (outside.length) fail(`harness index has files outside the manifest:\n${outside.join('\n')}`);
 
-	// checkout -f перезапишет файлы: правки, которых нет в индексе, не терять.
-	// --no-filters нельзя: переводы строк приводит git, поэтому сверяется хеш с фильтрами.
+	// checkout -f overwrites files: do not lose edits that are not in the index.
+	// --no-filters is not allowed: git normalizes line endings, so the hash is compared with filters.
 	const changed = files.filter((file) => {
 		const path = join(project, file);
 		if (!existsSync(path)) return false;
 		const actual = tryGit(['hash-object', `--path=${file}`, '--', path], harness);
 		return actual !== tryGit(['rev-parse', `:${file}`], harness);
 	});
-	if (changed.length) fail(`в проекте уже есть другие версии этих файлов:\n${changed.join('\n')}`);
+	if (changed.length) fail(`the project already has different versions of these files:\n${changed.join('\n')}`);
 }
 
-// prepare стейджит файлы, а link выкладывает их из индекса: правки песочницы после prepare
-// иначе теряются (P-098). Пока харнес не привязан к проекту, его папка — сама песочница.
+// prepare stages files and link lays them out from the index: sandbox edits after prepare
+// would otherwise be lost (P-098). While the harness is not linked to a project, its folder is the sandbox itself.
 function stageSandbox({ harness, dryRun }) {
 	if (tryGit(['config', '--get', 'core.worktree'], harness)) return;
 	const pending = git(['status', '--porcelain', '--untracked-files=all'], harness)
 		.split('\n')
 		.filter((line) => line && line[1] !== ' ');
 	if (!pending.length) return;
-	console.log(`правки песочницы вне индекса — подхватываю (${pending.length}):`);
+	console.log(`sandbox edits outside the index, picking them up (${pending.length}):`);
 	for (const line of pending) console.log(`  ${line.slice(3)}`);
 	if (!dryRun) git(['add', '-A'], harness);
 }
@@ -269,7 +269,7 @@ function link(options) {
 	checkLink(options);
 	const before = git(['status', '--porcelain'], project);
 
-	// exclude — до появления файлов в проекте.
+	// exclude, before the files appear in the project.
 	writeLists(options);
 
 	const hooks = slash(join(project, 'harness', 'githooks'));
@@ -281,7 +281,7 @@ function link(options) {
 		[project, 'core.hooksPath', hooks],
 		[project, 'harness.dir', slash(harness)],
 		[project, 'harness.template', slash(TEMPLATE)],
-		// Один подпроект в корне — harness.stack; в папках — harness.units (стеки и знание берутся из harness/check.json).
+		// One subproject at the root: harness.stack; in folders: harness.units (stacks and knowledge come from harness/check.json).
 		nested(units) ? [project, 'harness.units', units.map(({ dir, stack }) => `${dir}=${stack}`).join(',')] : [project, 'harness.stack', units[0].stack]
 	];
 	for (const [repo, key, value] of config) {
@@ -297,23 +297,23 @@ function link(options) {
 	mkdirSync(skills, { recursive: true });
 	mkdirSync(dirname(junction), { recursive: true });
 	if (!existsSync(junction)) symlinkSync(skills, junction, 'junction');
-	else if (realpathSync(junction) !== realpathSync(skills)) fail(`${junction} — не junction на .agents/skills`);
+	else if (realpathSync(junction) !== realpathSync(skills)) fail(`${junction} is not a junction to .agents/skills`);
 
 	const after = git(['status', '--porcelain'], project);
-	if (after !== before) fail(`git проекта видит изменения:\n${after}`);
-	// Вторая колонка — отличие рабочей папки от индекса; застейдженное до первого коммита — норма.
+	if (after !== before) fail(`the project git sees changes:\n${after}`);
+	// The second column is the difference of the working folder from the index; staged before the first commit is normal.
 	const own = git([`--git-dir=${join(harness, '.git')}`, 'status', '--porcelain'], project)
 		.split('\n')
 		.filter((line) => line && line[1] !== ' ');
-	if (own.length) fail(`git харнеса видит расхождения:\n${own.join('\n')}`);
-	console.log('готово: git проекта обвязку не видит, файлы харнеса на месте');
-	console.log(`Файлы песочницы в ${slash(harness)} (всё, кроме .git) можно удалить.`);
+	if (own.length) fail(`the harness git sees differences:\n${own.join('\n')}`);
+	console.log('done: the project git does not see the harness, the harness files are in place');
+	console.log(`The sandbox files in ${slash(harness)} (everything except .git) can be deleted.`);
 }
 
 async function update(options) {
 	const { project, harness, units, dryRun, prune } = options;
 	const worktree = tryGit(['config', '--get', 'core.worktree'], harness);
-	if (!worktree || resolve(worktree) !== project) fail('проект не прокинут — сначала link');
+	if (!worktree || resolve(worktree) !== project) fail('the project is not linked: run link first');
 	writeLists(options);
 	const same = (a, b) => readFileSync(a, 'utf8').replaceAll('\r\n', '\n') === readFileSync(b, 'utf8').replaceAll('\r\n', '\n');
 
@@ -323,7 +323,7 @@ async function update(options) {
 	const backup = join(homedir(), '.harness-state', 'backup', new Date().toISOString().replace(/[:.]/g, '-'));
 	for (const file of stale) {
 		const target = join(project, file);
-		console.log(`${existsSync(target) ? 'обновлён' : 'новый   '}  ${file}`);
+		console.log(`${existsSync(target) ? 'updated' : 'new    '}  ${file}`);
 		if (dryRun) continue;
 		if (existsSync(target)) {
 			mkdirSync(dirname(join(backup, file)), { recursive: true });
@@ -333,9 +333,9 @@ async function update(options) {
 		copyFileSync(join(core, file), target);
 	}
 
-	if (await refreshForbidden(join(project, 'harness/INVARIANTS.md'), dryRun)) console.log('обновлена таблица «Запрещено механически»');
+	if (await refreshForbidden(join(project, 'harness/INVARIANTS.md'), dryRun)) console.log('the "Mechanically forbidden" table was updated');
 
-	// В проекте остались общие файлы, которых в шаблоне больше нет. Удаляю только с --prune и только в PRUNABLE.
+	// Shared files remain in the project that no longer exist in the template. Delete only with --prune and only in PRUNABLE.
 	const known = new Set(shared);
 	const extra = SHARED.flatMap((root) => {
 		const path = join(project, root);
@@ -346,20 +346,20 @@ async function update(options) {
 	for (const file of extra) {
 		const prunable = PRUNABLE.some((root) => file.startsWith(root));
 		if (!prune || !prunable) {
-			console.log(`нет в шаблоне: ${file}${prune ? ' (проектный — не удаляю)' : ''}`);
+			console.log(`not in the template: ${file}${prune ? ' (project file, not deleting)' : ''}`);
 			continue;
 		}
-		console.log(`удалён   ${file}`);
+		console.log(`deleted  ${file}`);
 		pruned += 1;
 		if (dryRun) continue;
 		mkdirSync(dirname(join(backup, file)), { recursive: true });
 		copyFileSync(join(project, file), join(backup, file));
-		// Отслеживаемый — git rm -f (копия уже в бэкапе; удаление сразу в индексе харнеса), иначе просто файл
+		// A tracked one: git rm -f (a copy is already in the backup; the deletion goes straight into the harness index), otherwise just the file
 		if (harnessGit(['ls-files', '--', file]).trim()) harnessGit(['rm', '-q', '-f', '--', file]);
 		else rmSync(join(project, file));
 	}
 	if (extra.some((file) => PRUNABLE.some((root) => file.startsWith(root))) && !prune) {
-		console.log('лишние общие файлы удаляет update --prune');
+		console.log('extra shared files are deleted by update --prune');
 	}
 
 	const sameText = (text, path) => text.replaceAll('\r\n', '\n') === readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
@@ -369,12 +369,12 @@ async function update(options) {
 			const place = stackTarget(unit, to);
 			if (!place || !existsSync(source)) continue;
 			const target = join(project, place);
-			if (existsSync(target) && !sameText(stackContent(unit, from, source), target)) console.log(`проектный файл отличается от стека: ${place}`);
-			if (!existsSync(target)) console.log(`в стеке новый проектный файл: ${place}`);
+			if (existsSync(target) && !sameText(stackContent(unit, from, source), target)) console.log(`project file differs from the stack: ${place}`);
+			if (!existsSync(target)) console.log(`new project file in the stack: ${place}`);
 		}
 	}
-	console.log(`общих файлов: ${shared.length}, к обновлению: ${stale.length}${dryRun ? ' (пробный запуск)' : ''}`);
-	if ((stale.length || pruned) && !dryRun) console.log(`прежние версии: ${slash(backup)}. Посмотри дифф, затем stage.mjs и коммит.`);
+	console.log(`shared files: ${shared.length}, to update: ${stale.length}${dryRun ? ' (dry run)' : ''}`);
+	if ((stale.length || pruned) && !dryRun) console.log(`earlier versions: ${slash(backup)}. Look at the diff, then stage.mjs and commit.`);
 }
 
 try {

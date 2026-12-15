@@ -1,5 +1,5 @@
-// Установщик, подпроекты в папках (--unit): одна обвязка в корне, файлы стеков — по подпроектам.
-// node tests/install-units.test.mjs — на временных репо, свои проекты не трогает.
+// The installer, subprojects in folders (--unit): one harness at the root, stack files per subproject.
+// node tests/install-units.test.mjs on temporary repos, does not touch your own projects.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -38,35 +38,35 @@ try {
 	git(['-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', 'init'], project);
 
 	const both = install('prepare', '--stack', 'frontend-next-fsd', ...UNITS);
-	check('--stack вместе с --unit — отказ', both.status === 1 && both.stderr.includes('либо --stack'), both.stderr);
+	check('--stack together with --unit is refused', both.status === 1 && both.stderr.includes('either --stack'), both.stderr);
 	const escape = install('prepare', '--unit', '../x=backend-python');
-	check('папка подпроекта вне проекта — отказ', escape.status === 1, escape.stderr);
+	check('a subproject folder outside the project is refused', escape.status === 1, escape.stderr);
 	const missing = install('prepare', '--unit', 'mobile=frontend-next-fsd');
-	check('нет папки подпроекта — отказ', missing.status === 1 && missing.stderr.includes('нет папки подпроекта mobile'), missing.stderr);
+	check('no subproject folder is refused', missing.status === 1 && missing.stderr.includes('no subproject folder mobile'), missing.stderr);
 
 	const prepared = install('prepare', ...UNITS);
-	check('prepare с двумя подпроектами', prepared.status === 0, `${prepared.stdout}${prepared.stderr}`);
+	check('prepare with two subprojects', prepared.status === 0, `${prepared.stdout}${prepared.stderr}`);
 	const linked = install('link', ...UNITS);
-	check('link с двумя подпроектами', linked.status === 0 && linked.stdout.includes('git проекта обвязку не видит'), `${linked.stdout}${linked.stderr}`);
+	check('link with two subprojects', linked.status === 0 && linked.stdout.includes('the project git does not see the harness'), `${linked.stdout}${linked.stderr}`);
 
 	const config = JSON.parse(read('harness/check.json'));
-	check('check.json — подпроекты с папкой и стеком', config.units?.map((unit) => `${unit.dir}=${unit.stack}:${unit.kind ?? 'node'}`).join(',') === 'frontend=frontend-next-fsd:node,backend=backend-python:commands', JSON.stringify(config.units?.map((unit) => unit.dir)));
-	check('ESLint обвязки — в папке подпроекта', existsSync(join(project, 'harness/lint/frontend/eslint.harness.js')) && !existsSync(join(project, 'harness/lint/eslint.harness.js')));
-	check('ESLint обвязки импортирует конфиг из папки подпроекта', read('harness/lint/frontend/eslint.harness.js').includes('from "../../../frontend/eslint.config.mjs"'));
-	check('steiger и правила структуры — рядом', existsSync(join(project, 'harness/lint/frontend/steiger.config.mjs')) && existsSync(join(project, 'harness/lint/frontend/structure.rules.mjs')));
-	check('контракт import-linter — в папке бэкенда', existsSync(join(project, 'harness/lint/backend/importlinter.ini')));
+	check('check.json: subprojects with folder and stack', config.units?.map((unit) => `${unit.dir}=${unit.stack}:${unit.kind ?? 'node'}`).join(',') === 'frontend=frontend-next-fsd:node,backend=backend-python:commands', JSON.stringify(config.units?.map((unit) => unit.dir)));
+	check('the harness ESLint is in the subproject folder', existsSync(join(project, 'harness/lint/frontend/eslint.harness.js')) && !existsSync(join(project, 'harness/lint/eslint.harness.js')));
+	check('the harness ESLint imports the config from the subproject folder', read('harness/lint/frontend/eslint.harness.js').includes('from "../../../frontend/eslint.config.mjs"'));
+	check('steiger and structure rules are next to it', existsSync(join(project, 'harness/lint/frontend/steiger.config.mjs')) && existsSync(join(project, 'harness/lint/frontend/structure.rules.mjs')));
+	check('the import-linter contract is in the backend folder', existsSync(join(project, 'harness/lint/backend/importlinter.ini')));
 	const agents = read('AGENTS.md');
-	check('AGENTS.md — раздел на каждый подпроект', agents.includes('## Подпроект `frontend/` — стек frontend-next-fsd') && agents.includes('## Подпроект `backend/` — стек backend-python'));
-	check('INVARIANTS.md — раздел на каждый подпроект', read('harness/INVARIANTS.md').includes('## Подпроект `backend/` — стек backend-python'));
+	check('AGENTS.md: a section per subproject', agents.includes('## Subproject `frontend/`, stack frontend-next-fsd') && agents.includes('## Subproject `backend/`, stack backend-python'));
+	check('INVARIANTS.md: a section per subproject', read('harness/INVARIANTS.md').includes('## Subproject `backend/`, stack backend-python'));
 	check('git config harness.units', git(['config', '--get', 'harness.units'], project).trim() === 'frontend=frontend-next-fsd,backend=backend-python');
-	check('harness.stack не задан', spawnSync('git', ['config', '--get', 'harness.stack'], { cwd: project, env }).status === 1);
-	check('git проекта обвязку не видит', git(['status', '--porcelain'], project).trim() === '');
+	check('harness.stack is not set', spawnSync('git', ['config', '--get', 'harness.stack'], { cwd: project, env }).status === 1);
+	check('the project git does not see the harness', git(['status', '--porcelain'], project).trim() === '');
 
 	const updated = install('update', ...UNITS);
-	check('update не видит отличий от стеков', updated.status === 0 && !updated.stdout.includes('отличается'), `${updated.stdout}${updated.stderr}`);
+	check('update sees no differences from the stacks', updated.status === 0 && !updated.stdout.includes('differs'), `${updated.stdout}${updated.stderr}`);
 } finally {
 	rmSync(root, { recursive: true, force: true });
 }
 
-console.log(`расхождений ${bad}`);
+console.log(`mismatches ${bad}`);
 process.exitCode = bad ? 1 : 0;

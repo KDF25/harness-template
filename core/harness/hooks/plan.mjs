@@ -1,4 +1,4 @@
-// План OpenSpec текущей ветки: сколько закрыто и осталась ли только последняя группа (формат и проверки).
+// OpenSpec plan of the current branch: how much is done and whether only the last group (format and checks) remains.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tryGitClean } from '../githooks/lib.mjs';
@@ -15,12 +15,12 @@ function readChange(dir, name) {
 		name,
 		total: boxes.length,
 		done: boxes.filter(Boolean).length,
-		// Последняя группа — сама проверка: остальные должны быть закрыты.
+		// The last group is the check itself: the rest must be closed.
 		readyForCheck: groups.length > 1 && groups.slice(0, -1).flat().every(Boolean)
 	};
 }
 
-// Имя изменения = имя ветки без префикса; нет такого — единственное незакрытое.
+// Change name = branch name without prefix; if there is none, the only unclosed one.
 export function readPlan(top) {
 	const dir = join(top, 'openspec', 'changes');
 	if (!existsSync(dir)) return { all: [], current: null };

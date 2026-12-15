@@ -1,28 +1,29 @@
-// Таблица «Запрещено механически» для INVARIANTS.md: из правил хуков и settings.json, чтобы не расходилась с механизмом.
+// The "Mechanically forbidden" table for INVARIANTS.md: built from the hook rules and settings.json so it does not drift from the mechanism.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const BEGIN = '<!-- forbidden:begin — генерируется, руками не править -->';
+const BEGIN = '<!-- forbidden:begin — generated, do not edit by hand -->';
+const BEGIN_PATTERN = /<!-- forbidden:begin[^>]*-->/; // also matches the marker text of earlier versions
 const END = '<!-- forbidden:end -->';
 
 async function table(template) {
 	const rules = await import(pathToFileURL(join(template, 'core/harness/hooks/shell-rules.mjs')).href);
 	const settings = JSON.parse(readFileSync(join(template, 'core/.claude/settings.json'), 'utf8'));
 	const rows = [
-		...rules.denyReasons.map((reason) => [reason, 'отказ', 'harness/hooks/shell-rules.mjs']),
-		...rules.askReasons.map((reason) => [reason, 'вопрос владельцу', 'harness/hooks/shell-rules.mjs']),
-		['коммит вне /commit, сдвиг веток, пуш', 'отказ git-хука', 'harness/githooks/'],
-		['следы обвязки в коде и сообщениях, Co-Authored-By', 'отказ git-хука', 'harness/githooks/'],
-		['субагенты reviewer-* вне /review', 'отказ', 'harness/hooks/guard-agent.mjs'],
-		['--force, который владелец не набирал', 'отказ', 'harness/hooks/guard-skill.mjs']
+		...rules.denyReasons.map((reason) => [reason, 'refuse', 'harness/hooks/shell-rules.mjs']),
+		...rules.askReasons.map((reason) => [reason, 'ask the owner', 'harness/hooks/shell-rules.mjs']),
+		['a commit outside /commit, moving branches, push', 'git hook refuses', 'harness/githooks/'],
+		['harness traces in code and messages, Co-Authored-By', 'git hook refuses', 'harness/githooks/'],
+		['reviewer-* subagents outside /review', 'refuse', 'harness/hooks/guard-agent.mjs'],
+		['--force that the owner did not type', 'refuse', 'harness/hooks/guard-skill.mjs']
 	];
-	if (settings.autoMemoryEnabled === false) rows.push(['автопамять Claude Code', 'выключена', '.claude/settings.json']);
-	return ['| Действие | Что будет | Где |', '|---|---|---|', ...rows.map((row) => `| ${row.join(' | ')} |`)].join('\n');
+	if (settings.autoMemoryEnabled === false) rows.push(['Claude Code auto-memory', 'turned off', '.claude/settings.json']);
+	return ['| Action | Result | Where |', '|---|---|---|', ...rows.map((row) => `| ${row.join(' | ')} |`)].join('\n');
 }
 
 export async function withForbidden(text, template) {
-	const start = text.indexOf(BEGIN);
+	const start = text.search(BEGIN_PATTERN);
 	const end = text.indexOf(END);
 	if (start === -1 || end < start) return text;
 	const eol = text.includes('\r\n') ? '\r\n' : '\n';

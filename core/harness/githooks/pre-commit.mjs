@@ -1,7 +1,7 @@
-// git pre-commit, роль по git config harness.role. Везде: агент без флага commit → отказ.
-// Проект: охрана от утечек обвязки, ESLint харнеса, в main — быстрая проверка. Харнес: пути по манифесту,
-// пределы закона, списки exclude, enforcement, шапки записей знания, gitleaks, lint. Шаблон: типы коммитов,
-// gitleaks, записи catalog, доки (scripts/check-docs.mjs).
+// git pre-commit, role by git config harness.role. Everywhere: agent without the commit flag → refuse.
+// Project: harness leak guard, harness ESLint, fast check on main. Harness: manifest paths,
+// law limits, exclude lists, enforcement, knowledge record headers, gitleaks, lint. Template: commit types,
+// gitleaks, catalog records, docs (scripts/check-docs.mjs).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -38,9 +38,9 @@ const staged = (filter = 'ACMR') =>
 		.split('\0')
 		.filter(Boolean);
 
-// cwd — папка подпроекта (от корня, '' — корень): ESLint, его конфиг и пути файлов — от неё.
+// cwd is the subproject folder (from the root, '' is the root): ESLint, its config and file paths are relative to it.
 function eslint(files, config, cwd = '') {
-	if (!existsSync(join(top, cwd, ESLINT))) refuse(`нет eslint в ${cwd ? `${cwd}/` : ''}node_modules`, 'поставь зависимости проекта');
+	if (!existsSync(join(top, cwd, ESLINT))) refuse(`no eslint in ${cwd ? `${cwd}/` : ''}node_modules`, 'install the project dependencies');
 	for (let i = 0; i < files.length; i += 100) {
 		try {
 			execFileSync(process.execPath, [ESLINT, ...config, '--no-warn-ignored', '--quiet', ...files.slice(i, i + 100)], {
@@ -49,24 +49,24 @@ function eslint(files, config, cwd = '') {
 				stdio: 'inherit'
 			});
 		} catch {
-			refuse('ESLint нашёл ошибки в коммите', 'исправь ошибки выше');
+			refuse('ESLint found errors in the commit', 'fix the errors above');
 		}
 	}
 }
 
-// Утилита, без которой проверка секретов не состоится, — обязательна.
+// A utility without which the secret check cannot happen is mandatory.
 function gitleaks() {
 	try {
 		execFileSync('gitleaks', ['git', '--staged', '--pre-commit', '--no-banner', '--redact', '--log-level', 'error', top], {
 			stdio: ['ignore', 'inherit', 'inherit']
 		});
 	} catch (error) {
-		if (error.code === 'ENOENT') refuse('gitleaks не найден', 'поставь (SETUP шаг 0) или перезапусти терминал');
-		refuse('gitleaks нашёл секрет в коммите', 'убери секрет; токены — только через env');
+		if (error.code === 'ENOENT') refuse('gitleaks not found', 'install it (SETUP step 0) or restart the terminal');
+		refuse('gitleaks found a secret in the commit', 'remove the secret; tokens only through env');
 	}
 }
 
-// Запись с ошибкой в шапке молча не подставится агенту — отказ сразу. Текст — из индекса, как уйдёт в коммит.
+// A record with a header error is silently not injected for the agent: refuse right away. The text comes from the index, as it will go into the commit.
 function checkRecords(dir, { stacksDir, projectFiles = null }) {
 	const stacks = existsSync(stacksDir) ? readdirSync(stacksDir) : [];
 	const errors = git(['ls-files', '-z', '--', dir])
@@ -75,7 +75,7 @@ function checkRecords(dir, { stacksDir, projectFiles = null }) {
 		.flatMap((file) => checkRecord(stagedText(file) ?? '', { stacks, projectFiles }).map((error) => `${file}: ${error}`));
 	if (!errors.length) return;
 	for (const error of errors.slice(0, 20)) console.error(`  ${error}`);
-	refuse(`записи знания с ошибками: ${errors.length}`, 'исправь шапки записей выше');
+	refuse(`knowledge records with errors: ${errors.length}`, 'fix the record headers above');
 }
 
 function guardLeaks() {
@@ -83,10 +83,10 @@ function guardLeaks() {
 	const files = staged();
 	const own = [...manifest.roots, ...manifest.projectOnly, ...manifest.foreignRoots];
 	const leaked = files.filter((file) => underRoots(file, own));
-	if (leaked.length) refuse(`в коммит проекта попали файлы обвязки: ${leaked.join(', ')}`, 'git restore --staged <файл>');
+	if (leaked.length) refuse(`harness files got into the project commit: ${leaked.join(', ')}`, 'git restore --staged <file>');
 
 	const named = files.filter((file) => findMarker(file, manifest));
-	if (named.length) refuse(`след обвязки в имени файла: ${named.join(', ')}`, 'переименуй файл');
+	if (named.length) refuse(`harness trace in a file name: ${named.join(', ')}`, 'rename the file');
 
 	const diff = git(['diff', '--cached', '-U0', '--no-color', '--no-ext-diff', '--no-renames', '--text']);
 	const hits = addedLines(diff)
@@ -94,29 +94,29 @@ function guardLeaks() {
 		.filter((added) => added.marker);
 	if (!hits.length) return;
 	for (const hit of hits.slice(0, 10)) console.error(`  ${hit.file}:${hit.line} — «${hit.marker}»`);
-	refuse(`следы обвязки в добавленных строках: ${hits.length}`, 'убери их; законный код — поправь маркеры в манифесте');
+	refuse(`harness traces in added lines: ${hits.length}`, 'remove them; for legitimate code, fix the markers in the manifest');
 }
 
 function commitProject() {
 	guardLeaks();
 
-	// ESLint харнеса — по подпроектам Node: свой конфиг в harness/lint[/<папка>], запуск из папки подпроекта.
+	// The harness ESLint runs per Node subproject: its own config in harness/lint[/<folder>], started from the subproject folder.
 	const code = staged().filter((file) => /\.(ts|tsx)$/.test(file));
 	const units = readUnits(top);
-	if (code.length && !units.length) console.error('harness: в этой папке нет обвязки — ESLint харнеса не запущен');
+	if (code.length && !units.length) console.error('harness: no harness in this folder, the harness ESLint was not run');
 	for (const unit of units.filter((item) => (item.kind ?? 'node') === 'node')) {
 		const own = code.filter((file) => unitOf(units, file) === unit).map((file) => inUnit(unit, file));
 		if (!own.length) continue;
 		if (existsSync(join(top, lintDir(unit), 'eslint.harness.js'))) eslint(own, lintArgs(top, unit), unit.dir);
-		else console.error(`harness: нет ${lintDir(unit)}/eslint.harness.js — ESLint харнеса не запущен`);
+		else console.error(`harness: no ${lintDir(unit)}/eslint.harness.js, the harness ESLint was not run`);
 	}
 
-	// Полный набор — на пуше в main; коммиту хватает быстрой проверки.
+	// The full suite runs on a push to main; a commit gets the fast check.
 	if (tryGit(['symbolic-ref', '--short', '-q', 'HEAD']) === 'main') runCheck(top, { full: false });
 
 	const drafts = join(top, 'harness', 'knowledge', '_drafts');
 	const count = existsSync(drafts) ? readdirSync(drafts).filter((name) => name.endsWith('.md')).length : 0;
-	if (count) console.error(`harness: в _drafts ${count} черновиков`);
+	if (count) console.error(`harness: ${count} drafts in _drafts`);
 }
 
 const stagedText = (file) => tryGit(['show', `:${file}`]);
@@ -125,7 +125,7 @@ function checkLimits() {
 	for (const [file, limit] of [['AGENTS.md', 100], ['harness/INVARIANTS.md', 80]]) {
 		const text = stagedText(file);
 		const lines = text ? text.split('\n').length : 0;
-		if (lines > limit) refuse(`${file}: ${lines} строк, предел ${limit}`, 'сократи: закон короткий');
+		if (lines > limit) refuse(`${file}: ${lines} lines, limit ${limit}`, 'shorten it: the law is short');
 	}
 }
 
@@ -141,12 +141,12 @@ async function checkLists(manifest) {
 		const file = join(path, 'info', 'exclude');
 		const actual = existsSync(file) ? lists.readBlock(readFileSync(file, 'utf8')) : null;
 		if (!actual || actual.join('\n') !== expected.join('\n')) {
-			refuse(`${file} расходится с манифестом`, 'перезапусти install.mjs link');
+			refuse(`${file} differs from the manifest`, 'rerun install.mjs link');
 		}
 	}
 }
 
-// Правило, на которое ссылается подтверждённая запись, должно существовать.
+// A rule that a verified record refers to must exist.
 function checkEnforcement() {
 	const lint = git(['ls-files', '-z', '--', 'harness/lint'])
 		.split('\0')
@@ -164,7 +164,7 @@ function checkEnforcement() {
 			kind === 'eslint' ? lint.includes(`"${name.replace(/^harness\//, '')}"`) || lint.includes(`'${name.replace(/^harness\//, '')}'`) :
 			kind === 'aegis' ? Boolean(git(['ls-files', '--', `.aegis/rules/**/${name}.*`, `.aegis/rules/${name}.*`]).trim()) :
 			true;
-		if (!exists) refuse(`${file}: правила ${value} нет`, 'добавь правило или поставь enforcement: none');
+		if (!exists) refuse(`${file}: rule ${value} does not exist`, 'add the rule or set enforcement: none');
 	}
 }
 
@@ -174,7 +174,7 @@ async function commitHarness() {
 		(file) => !underRoots(file, manifest.roots) || manifest.harnessExclude.some((path) => `/${file}`.startsWith(path))
 	);
 	const added = outside.filter((file) => stagedText(file) !== null);
-	if (added.length) refuse(`в коммите харнеса чужие файлы: ${added.join(', ')}`, 'добавляй только через harness/bin/stage.mjs');
+	if (added.length) refuse(`foreign files in the harness commit: ${added.join(', ')}`, 'add only through harness/bin/stage.mjs');
 	checkLimits();
 	await checkLists(manifest);
 	checkEnforcement();
@@ -182,15 +182,15 @@ async function commitHarness() {
 	const projectFiles = (tryGitClean(top, ['ls-files']) ?? '').split('\n').filter(Boolean);
 	checkRecords('harness/knowledge', { stacksDir: join(templateDir() ?? '', 'stacks'), projectFiles });
 	const code = staged().filter((file) => /^harness\/.*\.(mjs|js)$/.test(file) && existsSync(join(top, file)));
-	// Код обвязки проходит lint проекта: его `eslint .` видит harness/. Подпроекты в папках корневой
-	// harness/ не линтят — и проверять его нечем: в корне нет ни eslint, ни конфига.
+	// The harness code goes through the project's lint: its `eslint .` sees harness/. Subprojects in folders under the root
+	// harness/ are not linted, and there is nothing to check it with: the root has neither eslint nor a config.
 	const units = readUnits(top);
 	const nested = units.length > 0 && units.every((unit) => unit.dir);
-	if (code.length && nested && !existsSync(join(top, ESLINT))) console.error('harness: подпроекты в папках — lint кода обвязки не нужен');
+	if (code.length && nested && !existsSync(join(top, ESLINT))) console.error('harness: subprojects in folders, lint of the harness code is not needed');
 	else if (code.length) eslint(code, []);
 }
 
-// Типы коммитов записаны дважды: в хуке (проверяет) и у субагента (объясняет).
+// Commit types are written twice: in the hook (checks) and at the subagent (explains).
 function checkCommitTypes() {
 	const file = 'core/.claude/agents/commit-writer.md';
 	const text = stagedText(file);
@@ -198,18 +198,18 @@ function checkCommitTypes() {
 	const rows = text.split('\n').filter((line) => /^\| `[a-z]+`/.test(line));
 	const documented = rows.flatMap((line) => [...line.split('|')[1].matchAll(/`([a-z]+)`/g)].map(([, type]) => type));
 	if ([...documented].sort().join() !== [...COMMIT_TYPES].sort().join()) {
-		refuse(`типы коммитов расходятся: ${file} — ${documented.join(', ')}; хук — ${COMMIT_TYPES.join(', ')}`, 'приведи таблицу и COMMIT_TYPES в lib.mjs к одному списку');
+		refuse(`commit types differ: ${file} — ${documented.join(', ')}; hook — ${COMMIT_TYPES.join(', ')}`, 'bring the table and COMMIT_TYPES in lib.mjs to one list');
 	}
 }
 
-// Доки шаблона против кода (пути, ссылки, README механики, предел system.md) — по индексу: что уходит в коммит.
-// Сам скрипт проверки грузится из рабочей папки.
+// Template docs against the code (paths, links, mechanics README, system.md limit) — by the index: what goes into the commit.
+// The checking script itself loads from the working folder.
 async function checkDocs() {
 	const docs = await import(pathToFileURL(join(top, 'scripts', 'check-docs.mjs')).href);
 	const errors = docs.checkDocs(top, { source: docs.indexSource(top) });
 	if (!errors.length) return;
 	for (const error of errors.slice(0, 20)) console.error(`  ${error}`);
-	refuse(`доки расходятся с кодом: ${errors.length}`, 'поправь доки или README механики; node scripts/check-docs.mjs');
+	refuse(`docs differ from the code: ${errors.length}`, 'fix the docs or the mechanics README; node scripts/check-docs.mjs');
 }
 
 async function commitTemplate() {
@@ -220,7 +220,7 @@ async function commitTemplate() {
 }
 
 refuseAgentCommit();
-if (!top) refuse('не определился корень репо');
+if (!top) refuse('could not determine the repo root');
 const kind = role();
 if (kind === 'harness') await commitHarness();
 else if (kind === 'template') await commitTemplate();

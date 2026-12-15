@@ -1,8 +1,8 @@
-// Разбор команд агента: node tests/shell-rules.test.mjs
+// Parsing of agent commands: node tests/shell-rules.test.mjs
 import { judge } from '../core/harness/hooks/shell-rules.mjs';
 const none = () => false;
 const only = (n) => (x) => x === n;
-// [ожидание, команда, флаг]
+// [expectation, command, flag]
 const T = [
   ['deny', 'git commit --no-verify -m x'], ['deny', 'git commit -nm x'], ['deny', 'git commit -n -m "a"'], [null, 'git commit -m "x -n y"'],
   ['deny', 'git -c core.hooksPath=/dev/null commit -m x'], ['deny', 'git config core.hookspath x'],
@@ -32,6 +32,6 @@ const T = [
 let bad = 0;
 for (const [want, cmd, flag] of T) {
   const got = judge(cmd, flag ?? none, (x) => ['src/a.ts', 'src/b c.tsx'].includes(x))?.decision ?? null;
-  if (got !== want) { bad += 1; console.log('BAD', JSON.stringify(cmd), 'ждали', want, 'получили', got, judge(cmd, flag ?? none)?.reason ?? ''); }
+  if (got !== want) { bad += 1; console.log('BAD', JSON.stringify(cmd), 'expected', want, 'got', got, judge(cmd, flag ?? none)?.reason ?? ''); }
 }
-console.log(`команд: ${T.length}, расхождений: ${bad}`);
+console.log(`commands: ${T.length}, mismatches: ${bad}`);

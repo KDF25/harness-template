@@ -1,4 +1,4 @@
-// Общее для git-хуков, check.mjs и хуков Claude Code.
+// Shared by the git hooks, check.mjs and the Claude Code hooks.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const FLAG_TTL_MS = 30 * 60 * 1000;
-// Типы коммитов проверяет commit-msg; таблица для субагента — commit-writer.md (совпадение сверяет коммит шаблона).
+// Commit types are checked by commit-msg; the subagent's table is commit-writer.md (the template commit verifies they match).
 export const COMMIT_TYPES = ['feat', 'fix', 'refactor', 'perf', 'style', 'test', 'docs', 'build', 'ci', 'chore', 'revert'];
 const LOCAL_ENV = [
 	'GIT_ALTERNATE_OBJECT_DIRECTORIES',
@@ -29,9 +29,9 @@ const LOCAL_ENV = [
 
 export const slash = (path) => path.replaceAll('\\', '/');
 
-// Подпроекты репо: harness/check.json — { "units": [{ name, dir, stack, …команды стека }] }.
-// Старый формат (команды без units) — один подпроект в корне, стек — git config harness.stack.
-// dir — папка от корня через «/», '' — корень. Пути внутри настроек подпроекта — от его папки.
+// Repo subprojects: harness/check.json — { "units": [{ name, dir, stack, …stack commands }] }.
+// The old format (commands without units) is a single subproject at the root, stack from git config harness.stack.
+// dir is the folder from the root via "/", '' is the root. Paths inside subproject settings are relative to its folder.
 export function readUnits(top) {
 	const file = join(top, 'harness', 'check.json');
 	if (!existsSync(file)) return [];
@@ -45,7 +45,7 @@ export function readUnits(top) {
 	});
 }
 
-// Подпроект файла (путь от корня): самая длинная подходящая папка, корневой — если других нет.
+// The subproject of a file (path from the root): the longest matching folder, the root one if there are no others.
 export function unitOf(units, file) {
 	return (
 		units
@@ -54,18 +54,18 @@ export function unitOf(units, file) {
 	);
 }
 
-// Путь от папки подпроекта.
+// Path relative to the subproject folder.
 export const inUnit = (unit, file) => (unit.dir ? file.slice(unit.dir.length + 1) : file);
 
-// Из папки подпроекта — к корню репо: '' для корня, '../' для frontend, '../../' для apps/web.
+// From the subproject folder to the repo root: '' for the root, '../' for frontend, '../../' for apps/web.
 export const upFrom = (unit) => (unit.dir ? `${unit.dir.split('/').map(() => '..').join('/')}/` : '');
 
-// Папка правил линтера подпроекта от корня: harness/lint или harness/lint/<dir>.
+// The subproject's linter rules folder from the root: harness/lint or harness/lint/<dir>.
 export const lintDir = (unit) => (unit.dir ? `harness/lint/${unit.dir}` : 'harness/lint');
 
-// ESLint харнеса: конфиг и список старых нарушений. Починенное старое — не ошибка.
-// Списка нет — строже: ругаемся на всё (с флагом на отсутствующий файл ESLint падает).
-// Пути — от папки подпроекта: ESLint запускается из неё.
+// The harness ESLint: config and the legacy-violations list. A fixed legacy violation is not an error.
+// Without the list it is stricter: complain about everything (ESLint crashes with the flag on a missing file).
+// Paths are relative to the subproject folder: ESLint runs from it.
 export function lintArgs(top, unit = { dir: '' }) {
 	const dir = lintDir(unit);
 	const up = upFrom(unit);
@@ -74,14 +74,14 @@ export function lintArgs(top, unit = { dir: '' }) {
 	return ['-c', `${up}${dir}/eslint.harness.js`, ...known];
 }
 
-// Для чужого репо и запуска инструментов: git кладёт в окружение хука пути своего репо.
+// For a foreign repo and running tools: git puts its own repo's paths into the hook environment.
 export function cleanEnv() {
 	const env = { ...process.env };
 	for (const key of LOCAL_ENV) delete env[key];
 	return env;
 }
 
-// Свой репо хука: окружение не чистить (GIT_INDEX_FILE у частичных коммитов указывает на временный индекс).
+// The hook's own repo: do not clean the environment (GIT_INDEX_FILE in partial commits points to a temporary index).
 export const git = (args, options = {}) =>
 	execFileSync('git', args, {
 		encoding: 'utf8',
@@ -107,7 +107,7 @@ export const normalize = (path) => slash(path).toLowerCase().replace(/\/+$/, '')
 export const stateDir = (path) =>
 	join(homedir(), '.harness-state', createHash('sha256').update(normalize(path)).digest('hex').slice(0, 16));
 
-// Корень не определился — флага нет: в сомнительном случае отказ.
+// The root was not determined, so there is no flag: in doubt, refuse.
 export function hasFlag(name, path = toplevel()) {
 	if (!path) return false;
 	const file = join(stateDir(path), name);
@@ -125,23 +125,23 @@ export function templateDir() {
 export function readManifest() {
 	const dir = templateDir();
 	const file = dir && join(dir, 'scripts', 'manifest.json');
-	if (!file || !existsSync(file)) refuse('не найден манифест шаблона', 'проверь git config harness.template');
+	if (!file || !existsSync(file)) refuse('template manifest not found', 'check git config harness.template');
 	return JSON.parse(readFileSync(file, 'utf8'));
 }
 
-// Причина и что делать — всегда: на молчаливый отказ агент ищет обход.
+// The reason and what to do are always given: on a silent refusal the agent looks for a bypass.
 export function refuse(reason, action) {
 	console.error(`harness: ${reason}`);
 	if (action) console.error(`  → ${action}`);
-	if (isAgent()) console.error('  → Не обходить. Сообщи владельцу и остановись.');
+	if (isAgent()) console.error('  → Do not bypass. Tell the owner and stop.');
 	process.exit(1);
 }
 
 export function refuseAgentCommit() {
-	if (isAgent() && !hasFlag('commit')) refuse('агент коммитит только через /commit', 'попроси владельца набрать /commit');
+	if (isAgent() && !hasFlag('commit')) refuse('the agent commits only through /commit', 'ask the owner to type /commit');
 }
 
-// Вывод git diff -U0: строки «+» считаются по заголовкам @@, иначе добавленная строка «++ x» похожа на заголовок файла.
+// Output of git diff -U0: "+" lines are counted by the @@ headers, otherwise an added line "++ x" looks like a file header.
 export function addedLines(diff) {
 	const result = [];
 	let file = null;
@@ -180,20 +180,20 @@ export function underRoots(file, roots) {
 		.some((root) => (root.endsWith('/') ? file.startsWith(root) : file === root));
 }
 
-// Коммит в main — быстрая проверка; пуш в main — полный набор (зелёный на том же коде не повторяется).
+// A commit to main gets the fast check; a push to main gets the full suite (green on the same code is not repeated).
 export function runCheck(cwd, { full = true } = {}) {
-	const what = full ? 'полный набор' : 'быстрая проверка';
+	const what = full ? 'full suite' : 'fast check';
 	const script = join(cwd, 'harness', 'bin', 'check.mjs');
-	if (!existsSync(script)) refuse(`нет harness/bin/check.mjs — ${what} не запустить`, 'прокинь обвязку (install.mjs link)');
+	if (!existsSync(script)) refuse(`no harness/bin/check.mjs, cannot run the ${what}`, 'link the harness (install.mjs link)');
 	try {
 		execFileSync(process.execPath, [script, ...(full ? ['--full'] : [])], { cwd, env: cleanEnv(), stdio: 'inherit' });
 	} catch {
-		refuse(full ? 'полный набор не прошёл' : 'быстрая проверка не прошла', 'исправь ошибки выше; в main попадает только проверенное');
+		refuse(full ? 'the full suite failed' : 'the fast check failed', 'fix the errors above; only checked code reaches main');
 	}
 }
 
-// Ключ полного набора — содержимое файлов проекта, а не дифф от HEAD: он одинаковый
-// до коммита и после, поэтому пуш после зелёного прогона его не повторяет.
+// The full suite's key is the content of project files, not the diff from HEAD: it is the same
+// before and after the commit, so a push after a green run does not repeat it.
 export function contentHash(top) {
 	const files = gitClean(top, ['ls-files', '--cached', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean);
 	const hash = createHash('sha256');
@@ -205,7 +205,7 @@ export function contentHash(top) {
 	return hash.digest('hex');
 }
 
-// Изменённое в рабочей папке и уже закоммиченное в ветке: при пуше рабочая папка чистая.
+// Changed in the working folder and already committed in the branch: at push time the working folder is clean.
 export function changedFiles(top) {
 	const lists = [
 		['diff', '--name-only', '-z', '--diff-filter=ACMR', 'HEAD'],
@@ -217,7 +217,7 @@ export function changedFiles(top) {
 	return [...new Set(files)].map(slash).filter((file) => existsSync(join(top, file)));
 }
 
-// Хеш текущих изменений: /commit сверяет его с последним зелёным /check.
+// Hash of the current changes: /commit compares it with the last green /check.
 export function diffHash(top) {
 	const hash = createHash('sha256').update(gitClean(top, ['diff', 'HEAD', '--binary', '--no-ext-diff', '--no-color']));
 	const untracked = gitClean(top, ['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean).sort();

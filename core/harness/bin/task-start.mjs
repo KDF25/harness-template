@@ -1,21 +1,21 @@
 #!/usr/bin/env node
-// Состояние на старте задачи: блок для proposal.md. Нужен, чтобы потом повторить задачу с той же обвязкой.
+// State at task start: a block for proposal.md. Needed to repeat the task later with the same harness.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tryGitClean } from '../githooks/lib.mjs';
 
 const top = tryGitClean(process.cwd(), ['rev-parse', '--show-toplevel']);
 if (!top) {
-	console.error('task-start: не git-репо');
+	console.error('task-start: not a git repo');
 	process.exit(1);
 }
 const config = (key) => tryGitClean(top, ['config', '--get', key]);
 const state = (dir) => {
-	if (!dir || !existsSync(join(dir, '.git'))) return 'нет';
-	const sha = tryGitClean(dir, ['rev-parse', 'HEAD']) ?? 'нет коммитов';
-	// У репо обвязки рабочая папка — сам проект: незакоммиченное там видно через его же индекс.
+	if (!dir || !existsSync(join(dir, '.git'))) return 'none';
+	const sha = tryGitClean(dir, ['rev-parse', 'HEAD']) ?? 'no commits';
+	// The harness repo's working folder is the project itself: uncommitted work there is visible through the same index.
 	const dirty = tryGitClean(dir, ['status', '--porcelain', '--untracked-files=no']);
-	return dirty ? `${sha} (есть незакоммиченное)` : sha;
+	return dirty ? `${sha} (uncommitted changes)` : sha;
 };
 
 console.log('```');

@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// Плагин живёт в tools шаблона: зависимости проекта не трогаем. Путь даёт check.mjs.
+// The plugin lives in the template's tools: the project's dependencies are not touched. check.mjs provides the path.
 const { default: fsd } = await import(pathToFileURL(join(process.env.HARNESS_TOOLS, 'steiger-plugin.mjs')).href);
 
-// Только структура FSD; импорты — у ESLint boundaries. Новые правила — warn, после чистки error.
+// Only the FSD structure; imports belong to ESLint boundaries. New rules are warn, error after the code is cleaned up.
 const RULES = {
 	'fsd/insignificant-slice': 'warn',
 	'fsd/excessive-slicing': 'warn',

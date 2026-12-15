@@ -1,4 +1,4 @@
-// Владелец набрал команду → флаг с временем. Агент эту команду набрать не может.
+// The owner typed a command → a flag with a timestamp. The agent cannot type this command.
 import { input, root, setFlag, warnContext } from './lib.mjs';
 
 const { command_name: name, command_args: args = '', transcript_path: transcript } = input();

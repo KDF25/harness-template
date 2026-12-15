@@ -1,9 +1,9 @@
-// Разбор команд агента, подпроекты Python: node tests/shell-rules-python.test.mjs
+// Parsing of agent commands, Python subprojects: node tests/shell-rules-python.test.mjs
 import { judge } from '../core/harness/hooks/shell-rules.mjs';
 const none = () => false;
 const only = (n) => (x) => x === n;
 const own = (x) => ['src/app/domain/a.py', 'tests/domain/test_a.py'].includes(x);
-// [ожидание, команда, флаг]
+// [expectation, command, flag]
 const T = [
   ['deny', 'uv add polars'], ['deny', 'uv remove polars'], ['deny', 'uv pip install ruff'], ['deny', 'pip install ruff'], ['deny', 'pip3 install -r requirements.txt'],
   ['deny', 'python -m pip install x'], ['deny', 'poetry add fastapi'], ['deny', 'cd backend && uv add duckdb'],
@@ -18,7 +18,7 @@ const T = [
 let bad = 0;
 for (const [want, cmd, flag] of T) {
   const got = judge(cmd, flag ?? none, own)?.decision ?? null;
-  if (got !== want) { bad += 1; console.log('BAD', JSON.stringify(cmd), 'ждали', want, 'получили', got, judge(cmd, flag ?? none, own)?.reason ?? ''); }
+  if (got !== want) { bad += 1; console.log('BAD', JSON.stringify(cmd), 'expected', want, 'got', got, judge(cmd, flag ?? none, own)?.reason ?? ''); }
 }
-console.log(`команд: ${T.length}, расхождений: ${bad}`);
+console.log(`commands: ${T.length}, mismatches: ${bad}`);
 process.exitCode = bad ? 1 : 0;

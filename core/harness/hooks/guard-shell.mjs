@@ -1,5 +1,5 @@
-// PreToolUse (Bash|PowerShell): правила shell-rules.mjs — то, что обходит git-хуки или флаги,
-// и команды, которые переписывают проект или гоняют всё подряд. Отказ или вопрос владельцу.
+// PreToolUse (Bash|PowerShell): shell-rules.mjs rules cover what bypasses git hooks or flags,
+// and commands that rewrite the project or run everything. Deny, or ask the owner.
 import { isAbsolute, relative } from 'node:path';
 import { changedFiles, readUnits, slash } from '../githooks/lib.mjs';
 import { decide, flagged, input, root, setFlag } from './lib.mjs';
@@ -8,16 +8,16 @@ import { judge } from './shell-rules.mjs';
 
 const top = root();
 let own = null;
-// Свои файлы считаем, только когда команда что-то пишет: git на каждую команду — лишняя задержка.
+// Own files are counted only when the command writes something: running git on every command is wasted latency.
 const isOwn = (file) => {
 	if (!top) return false;
 	own ??= new Set(changedFiles(top));
 	const path = slash(isAbsolute(file) ? relative(top, file) : file).replace(/^\.\//, '');
-	// Относительный путь из папки подпроекта (cd backend && uv run ruff format src/app/x.py) — от его папки.
+	// A relative path from the subproject folder (cd backend && uv run ruff format src/app/x.py) is resolved from that folder.
 	return own.has(path) || (!isAbsolute(file) && readUnits(top).some((unit) => unit.dir && own.has(`${unit.dir}/${path}`)));
 };
 
-// «plan» — не флаг владельца, а состояние: в плане ветки осталась только группа проверок.
+// "plan" is not an owner flag but a state: only the checks group is left in the branch plan.
 const allowed = (name) => (name === 'plan' ? Boolean(top) && Boolean(readPlan(top).current?.readyForCheck) : flagged(name));
 
 const verdict = judge(String(input().tool_input?.command ?? ''), allowed, isOwn);

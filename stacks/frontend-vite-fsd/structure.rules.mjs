@@ -1,15 +1,15 @@
-// Правила структуры: размер файла, перегруженный JSX, обёртки без смысла, void в пропсах.
-// Замечание на каждый шаг сверх порога: список старых нарушений (suppressions.json) считает замечания,
-// поэтому рост внутри уже плохого файла — новая ошибка.
+// Structure rules: file size, overloaded JSX, meaningless wrappers, void in props.
+// One remark per step beyond the threshold: the legacy-violations list (suppressions.json) counts remarks,
+// so growth inside an already bad file is a new error.
 const path = (context) => context.filename.replaceAll("\\", "/");
 const under = (context, pattern) => pattern.test(path(context));
 
 const TESTS = /\.(test|spec)\.tsx?$|\/src\/app\/test\//;
 const SHARED = /\/src\/shared\//;
 const NOT_YOURS =
-	"Старый код не переделывай: не твоя задача — скажи владельцу.";
+	"Do not rework old code: it is not your task, tell the owner.";
 const BY_MEANING =
-	"Дели по смыслу: свои данные или условия, повтор, именованный блок экрана. Обёртка ради строк запрещена.";
+	"Split by meaning: own data or conditions, repetition, a named screen block. A wrapper just to save lines is forbidden.";
 
 const isFunction = (node) =>
 	node?.type === "ArrowFunctionExpression" ||
@@ -24,7 +24,7 @@ const unwrap = (node) =>
 	node?.type === "TSAsExpression" || node?.type === "TSSatisfiesExpression"
 		? unwrap(node.expression)
 		: node;
-// Сколько шагов сверх порога: первый — сам факт, дальше каждые step.
+// How many steps beyond the threshold: the first is the fact itself, then every step.
 const steps = (value, limit, step) =>
 	value > limit ? 1 + Math.floor((value - limit - 1) / step) : 0;
 
@@ -34,7 +34,7 @@ const declarationOf = (statement) =>
 		? (statement.declaration ?? statement)
 		: statement;
 
-// Функции верхнего уровня: объявления, стрелки, а также memo(fn), forwardRef(fn) и подобные.
+// Top-level functions: declarations, arrows, and also memo(fn), forwardRef(fn) and the like.
 function topFunctions(program) {
 	const result = [];
 	for (const statement of program.body) {
@@ -75,7 +75,7 @@ function drawsJsx(context, node) {
 	return found;
 }
 
-// Объект или массив между узлом и компонентом — это данные для маппинга, а не отрисовка.
+// An object or array between a node and a component is mapping data, not rendering.
 const inConfig = (parents) =>
 	parents.some(
 		(node) =>
@@ -83,10 +83,10 @@ const inConfig = (parents) =>
 	);
 
 const SIGNS = [
-	["lines", 150, 50, "строк"],
-	["elements", 20, 10, "JSX-элементов"],
-	["conditions", 4, 2, "условий отрисовки"],
-	["depth", 7, 1, "уровней вложенности"],
+	["lines", 150, 50, "lines"],
+	["elements", 20, 10, "JSX elements"],
+	["conditions", 4, 2, "render conditions"],
+	["depth", 7, 1, "nesting levels"],
 	["state", 3, 1, "useState"]
 ];
 
@@ -108,7 +108,7 @@ function measure(context, node) {
 			result.depth = Math.max(result.depth, depth + 1);
 		}
 		if (config) return;
-		// Условие считаем, только если хотя бы одна ветка рисует JSX: значение пропса и вычисление — не отрисовка.
+		// A condition counts only if at least one branch renders JSX: a prop value and a computation are not rendering.
 		if (
 			child.type === "ConditionalExpression" &&
 			(drawsJsx(context, child.consequent) ||
@@ -152,7 +152,7 @@ function overloaded(context, program) {
 
 const describe = (over) =>
 	over
-		.map(({ label, value, limit }) => `${value} ${label} (порог ${limit})`)
+		.map(({ label, value, limit }) => `${value} ${label} (threshold ${limit})`)
 		.join(", ");
 
 const meta = (message) => ({
@@ -163,7 +163,7 @@ const meta = (message) => ({
 
 const jsxComplexity = {
 	meta: meta(
-		`{{name}} перегружен: {{signs}}. Шаг {{step}}: {{sign}}. ${BY_MEANING} ${NOT_YOURS}`
+		`{{name}} is overloaded: {{signs}}. Step {{step}}: {{sign}}. ${BY_MEANING} ${NOT_YOURS}`
 	),
 	create: (context) => ({
 		Program(program) {
@@ -190,7 +190,7 @@ const jsxComplexity = {
 
 const jsxComplexityHint = {
 	meta: meta(
-		`{{name}} близок к перегрузке: {{signs}}. Новое в него не складывай. ${NOT_YOURS}`
+		`{{name}} is close to overload: {{signs}}. Do not add anything new to it. ${NOT_YOURS}`
 	),
 	create: (context) => ({
 		Program(program) {
@@ -206,7 +206,7 @@ const jsxComplexityHint = {
 	})
 };
 
-// Виды файлов, где длина — норма: данные, сгенерированное, один контракт бэкенда на файл.
+// File kinds where length is normal: data, generated code, one backend contract per file.
 const ALWAYS_OK =
 	/-backend\.interface\.ts$|\.d\.ts$|\/index\.ts$|\/(api|mock|handlers|config|constants|schema)\//;
 
@@ -233,7 +233,7 @@ function sizeProblem(context, program) {
 		).length;
 		return lines > 100 && types > 10
 			? {
-					what: `${lines} строк и ${types} типов (порог 100 и 10)`,
+					what: `${lines} lines and ${types} types (threshold 100 and 10)`,
 					count: steps(lines, 100, 50)
 				}
 			: null;
@@ -241,7 +241,7 @@ function sizeProblem(context, program) {
 	if (/\/converters\//.test(file)) {
 		return lines > 200 && functions.length >= 10
 			? {
-					what: `${lines} строк и ${functions.length} функций (порог 200 и 9)`,
+					what: `${lines} lines and ${functions.length} functions (threshold 200 and 9)`,
 					count: steps(lines, 200, 50)
 				}
 			: null;
@@ -249,12 +249,12 @@ function sizeProblem(context, program) {
 	const longest = Math.max(0, ...functions.map(({ node }) => linesOf(node)));
 	if (longest > 150)
 		return {
-			what: `функция на ${longest} строк (порог 150)`,
+			what: `a function of ${longest} lines (threshold 150)`,
 			count: steps(longest, 150, 50)
 		};
 	return lines > 100 && functions.length >= 4
 		? {
-				what: `${lines} строк и ${functions.length} функций (порог 100 и 3)`,
+				what: `${lines} lines and ${functions.length} functions (threshold 100 and 3)`,
 				count: steps(lines, 100, 50)
 			}
 		: null;
@@ -262,7 +262,7 @@ function sizeProblem(context, program) {
 
 const fileSize = {
 	meta: meta(
-		`Файл разросся: {{what}}. Шаг {{step}}. Раздели по теме, а не поровну. ${NOT_YOURS}`
+		`The file has grown: {{what}}. Step {{step}}. Split by topic, not evenly. ${NOT_YOURS}`
 	),
 	create: (context) => ({
 		Program(program) {
@@ -278,7 +278,7 @@ const fileSize = {
 	})
 };
 
-// Только передаёт пропсы: своих значений, логики и условий нет.
+// Only passes props: no values, logic or conditions of its own.
 function passesThrough(node) {
 	const statements =
 		node.body.type === "BlockStatement" ? node.body.body : null;
@@ -315,11 +315,11 @@ function passesThrough(node) {
 
 const noPassThrough = {
 	meta: meta(
-		"{{name}} только передаёт пропсы в {{target}}: обёртка без смысла. Используй {{target}} напрямую."
+		"{{name}} only passes props to {{target}}: a meaningless wrapper. Use {{target}} directly."
 	),
 	create: (context) => ({
 		Program(program) {
-			// Страница — тонкая обёртка над виджетом: это эталон.
+			// A page is a thin wrapper over a widget: this is the reference.
 			if (under(context, /\/src\/pages?\//) || under(context, TESTS))
 				return;
 			for (const { name, node } of topFunctions(program)) {
@@ -341,7 +341,7 @@ const isVoid = (node) =>
 
 const noVoidInProps = {
 	meta: meta(
-		"void в пропсе не нужен: передай функцию (onClick={handle}) или вызови без void (onClick={() => remove(id)})."
+		"void in a prop is not needed: pass a function (onClick={handle}) or call without void (onClick={() => remove(id)})."
 	),
 	create: (context) => ({
 		JSXAttribute(node) {
@@ -365,7 +365,7 @@ export const structureRules = {
 	"no-void-in-props": noVoidInProps
 };
 
-// Ошибка + список старых нарушений (suppressions.json); подсказка — предупреждение.
+// An error + the legacy-violations list (suppressions.json); a hint is a warning.
 export const structureLevels = {
 	"harness/file-size": "error",
 	"harness/jsx-complexity": "error",

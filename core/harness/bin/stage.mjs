@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// git add харнеса строго по путям манифеста. Обычный `git add -A` здесь нельзя:
-// .gitignore проекта сильнее белого списка — `!.env.example` протащил бы чужой файл,
-// а игнор `.claude` молча потерял бы файлы харнеса.
+// git add for the harness strictly by manifest paths. A plain `git add -A` is not allowed here:
+// the project's .gitignore beats the whitelist, so `!.env.example` would drag in a foreign file,
+// and ignoring `.claude` would silently lose harness files.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,4 +22,4 @@ const roots = manifest.roots
 const excluded = manifest.harnessExclude.map((path) => `:(exclude)${path.replace(/^\//, '')}`);
 
 git([gitDir, 'add', '-A', '-f', '--', ...roots, ...excluded], project);
-console.log(git([gitDir, 'diff', '--cached', '--name-status'], project) || 'нет изменений');
+console.log(git([gitDir, 'diff', '--cached', '--name-status'], project) || 'no changes');

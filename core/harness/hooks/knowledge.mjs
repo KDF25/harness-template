@@ -1,4 +1,4 @@
-// Подбор записей знания под файл: проектные (harness/knowledge) и каталог шаблона. Только verified, _drafts — никогда.
+// Pick knowledge records for a file: project ones (harness/knowledge) and the template catalog. Only verified; _drafts never.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { inUnit, readUnits, slash, tryGitClean, unitOf } from '../githooks/lib.mjs';
@@ -13,7 +13,7 @@ function walk(dir) {
 }
 
 const unquote = (value) => value.trim().replace(/^(["'])(.*)\1$/, '$2').replaceAll('\\"', '"');
-// Список пишется в одну строку: [a, "b"]. Запятая внутри {a,b} — часть пути, поэтому делим вне кавычек и скобок.
+// The list is written on one line: [a, "b"]. A comma inside {a,b} is part of the path, so split outside quotes and braces.
 function list(value) {
 	const text = value.trim();
 	if (!text.startsWith('[')) return text ? [unquote(text)] : [];
@@ -44,28 +44,28 @@ export function parseRecord(text) {
 const FIELDS = ['type', 'title', 'scope', 'paths', 'enforcement', 'status', 'source'];
 const TYPES = ['Pattern', 'AntiPattern', 'Gotcha', 'Decision'];
 
-// Ошибки оформления записи: с ними запись молча не подставится. stacks — папки stacks/ шаблона,
-// projectFiles — файлы проекта: путь подтверждённой записи должен ловить хотя бы один.
+// Record formatting errors: with them the record is silently not injected. stacks are the template's stacks/ folders,
+// projectFiles are project files: the path of a verified record must match at least one.
 export function checkRecord(text, { stacks, projectFiles = null }) {
 	const record = parseRecord(text);
-	if (!record) return ['нет шапки --- … ---'];
+	if (!record) return ['no --- … --- header'];
 	const { head } = record;
-	const errors = FIELDS.filter((key) => !unquote(head[key] ?? '')).map((key) => `нет поля ${key}`);
+	const errors = FIELDS.filter((key) => !unquote(head[key] ?? '')).map((key) => `missing field ${key}`);
 	const value = (key) => unquote(head[key] ?? '');
-	if (head.type && !TYPES.includes(value('type'))) errors.push(`type «${value('type')}» — только ${TYPES.join(', ')}`);
-	if (head.status && !['draft', 'verified'].includes(record.status)) errors.push(`status «${record.status}» — только draft или verified`);
+	if (head.type && !TYPES.includes(value('type'))) errors.push(`type "${value('type')}": only ${TYPES.join(', ')}`);
+	if (head.status && !['draft', 'verified'].includes(record.status)) errors.push(`status "${record.status}": only draft or verified`);
 	for (const item of record.scope) {
 		const known = item === 'core' || item === 'project' || (item.startsWith('stack:') && stacks.includes(item.slice(6)));
-		if (!known) errors.push(`scope «${item}» — только core, project или stack:<${stacks.join('|')}>`);
+		if (!known) errors.push(`scope "${item}": only core, project or stack:<${stacks.join('|')}>`);
 	}
 	if (head.enforcement && !/^(none|(eslint|aegis):\S+)$/.test(value('enforcement'))) {
-		errors.push(`enforcement «${value('enforcement')}» — none, eslint:<правило> или aegis:<правило>`);
+		errors.push(`enforcement "${value('enforcement')}": none, eslint:<rule> or aegis:<rule>`);
 	}
-	if (head.paths && !record.paths.length) errors.push('paths пустой');
+	if (head.paths && !record.paths.length) errors.push('paths is empty');
 	if (projectFiles && record.status === 'verified' && record.paths.length) {
 		const globs = record.paths.map(globToRegExp);
 		if (!projectFiles.some((file) => globs.some((glob) => glob.test(file)))) {
-			errors.push(`paths не ловят ни одного файла проекта: ${record.paths.join(', ')}`);
+			errors.push(`paths match no project file: ${record.paths.join(', ')}`);
 		}
 	}
 	return errors;
@@ -89,10 +89,10 @@ export function globToRegExp(glob) {
 	return new RegExp(`^${source}$`);
 }
 
-// Чем больше в шаблоне обычных символов, тем точнее запись про этот файл.
+// The more literal characters in the pattern, the more precisely the record targets this file.
 const weight = (glob) => glob.replace(/[*?{}]/g, '').length;
 
-// Подпроекты для подбора: из harness/check.json; без него — один в корне со стеком из git config.
+// Subprojects for matching: from harness/check.json; without it, a single one at the root with the stack from git config.
 export function knowledgeUnits(top) {
 	const units = readUnits(top);
 	return units.length ? units : [{ dir: '', stack: tryGitClean(top, ['config', '--get', 'harness.stack']) ?? '' }];
@@ -107,15 +107,15 @@ export function loadRecords(top, units = knowledgeUnits(top)) {
 			.filter((record) => record.status === 'verified' && record.paths?.length);
 	const project = read(join(top, 'harness', 'knowledge'), true);
 	const names = new Set(project.map((record) => record.name));
-	// Проектная запись главнее записи стека: та же тема — то же имя файла.
+	// A project record outranks a stack record: same topic, same file name.
 	const catalog = template
 		? read(join(template, 'catalog'), false).filter((record) => record.scope.some((item) => allowed.has(item)) && !names.has(record.name))
 		: [];
 	return [...project, ...catalog];
 }
 
-// Проектная запись — пути от корня репо (frontend/src/**). Запись каталога — пути от папки подпроекта (src/**)
-// и только для подпроекта своего стека: запись стека Next не ляжет на файл Python-подпроекта.
+// A project record has paths from the repo root (frontend/src/**). A catalog record has paths from the subproject folder (src/**)
+// and only for a subproject of its own stack: a Next stack record does not land on a Python subproject file.
 export function matchRecords(records, path, units = [{ dir: '', stack: null }]) {
 	const unit = unitOf(units, path);
 	const target = (record) => {
@@ -133,7 +133,7 @@ export function matchRecords(records, path, units = [{ dir: '', stack: null }]) 
 
 export const render = (record) => `### ${record.title}\n${record.body}`;
 
-// Не больше limit записей и maxChars символов; слишком длинная не мешает следующей короткой.
+// At most limit records and maxChars characters; a record that is too long does not block the next short one.
 export function pick(records, limit, maxChars) {
 	const chosen = [];
 	let size = 0;

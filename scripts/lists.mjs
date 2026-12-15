@@ -1,8 +1,8 @@
-// Списки, которые генерируются из манифеста. Нужны install.mjs и pre-commit харнеса.
+// Lists generated from the manifest. Needed by install.mjs and the harness pre-commit.
 export const BEGIN = '# >>> private';
 export const END = '# <<< private';
 
-// Файлы стека, которые кладутся целиком: источник → место в харнесе.
+// Stack files that are placed whole: source → place in the harness.
 export const STACK_FILES = [
 	['eslint.rules.mjs', 'harness/lint/eslint.harness.js'],
 	['structure.rules.mjs', 'harness/lint/structure.rules.mjs'],
@@ -18,7 +18,7 @@ export const harnessWhitelist = (manifest) => [
 	...manifest.roots.map((root) => `!${root}`),
 	...manifest.harnessExclude
 ];
-// sh-хуки с CRLF не запускаются: переводы строк не зависят от core.autocrlf.
+// sh hooks with CRLF do not run: line endings do not depend on core.autocrlf.
 export const harnessAttributes = () => ['/harness/githooks/* text eol=lf'];
 
 export function readBlock(text) {

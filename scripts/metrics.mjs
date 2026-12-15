@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Метрики сессии Claude Code по описанию прогона: node scripts/metrics.mjs <run.json> [<run.json> …]
-// Описание — docs/history/runs/<id>.json, числа — docs/history/metrics.csv (строка = прогон + фаза, повтор обновляет).
-// Расшифровки ищутся в transcripts рядом с шаблоном, иначе в ~/.claude/projects. Ничего, кроме csv, не пишет.
+// Claude Code session metrics from a run description: node scripts/metrics.mjs <run.json> [<run.json> …]
+// The description is docs/history/runs/<id>.json, the numbers go to docs/history/metrics.csv (a row = run + phase, a repeat updates it).
+// Transcripts are looked up in transcripts next to the template, otherwise in ~/.claude/projects. Writes nothing except the csv.
 //
-// Формула v1. Вес = вход + чтение кеша×0,1 + запись кеша×2 + вывод×5; веса лимита подписки неизвестны, сравнивать только между собой.
-// Запрос = message.id (берётся последняя запись: потоковый ответ пишется несколько раз).
-// Активное время = окно минус ожидание владельца (от ответа без вызовов инструментов до следующего его сообщения).
-// Проверки = объединение интервалов: параллельные tsc и vitest не складываются; фоновый прогон длится до уведомления.
+// Formula v1. Weight = input + cache read×0.1 + cache write×2 + output×5; the subscription limit weights are unknown, compare only with each other.
+// A request = message.id (the last entry is taken: a streamed reply is written several times).
+// Active time = the window minus the owner's waiting (from a reply with no tool calls to their next message).
+// Checks = a union of intervals: parallel tsc and vitest do not add up; a background run lasts until its notification.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -18,7 +18,7 @@ const template = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CSV = join(template, 'docs', 'history', 'metrics.csv');
 const ROOTS = [join(template, '..', 'transcripts'), join(homedir(), '.claude', 'projects')];
 const CHECK = /vitest|\btest\.mjs|check\.mjs|\btsc\b|\beslint\b|prettier|npm (run )?test/;
-const CHECK_OUTPUT = /RUN\s+v|Tests\s+\d|тесты|typecheck|problems? \(|error TS|All matched files|find the runner|EXIT|статика/i;
+const CHECK_OUTPUT = /RUN\s+v|Tests\s+\d|tests:|tests \(|typecheck|problems? \(|error TS|All matched files|find the runner|EXIT|static checks/i;
 
 const readLines = (file) =>
 	readFileSync(file, 'utf8')
@@ -37,7 +37,7 @@ function findTranscript(id) {
 		const hit = readdirSync(root, { recursive: true }).find((name) => String(name).endsWith(`${id}.jsonl`) && !String(name).includes('subagents'));
 		if (hit) return join(root, String(hit));
 	}
-	throw new Error(`нет расшифровки ${id} в ${ROOTS.join(', ')}`);
+	throw new Error(`no transcript ${id} in ${ROOTS.join(', ')}`);
 }
 
 function loadSession(id) {
@@ -51,7 +51,7 @@ const at = (row) => Date.parse(row.timestamp);
 const content = (row) => (Array.isArray(row.message?.content) ? row.message.content : []);
 const textOf = (row) => (typeof row.message?.content === 'string' ? row.message.content : content(row).filter((part) => part.type === 'text').map((part) => part.text).join('\n'));
 const isNotice = (row) => /<task-notification>/.test(textOf(row));
-// Вывод команды и уведомление — тоже «user»; слова владельца — только текст без них.
+// A command's output and a notification are also "user": the owner's words are only text without them.
 const isOwner = (row) => row.type === 'user' && !row.isMeta && !row.isCompactSummary && !isNotice(row) && textOf(row).trim() !== '';
 
 function usageOf(rows) {
@@ -74,7 +74,7 @@ function union(intervals) {
 	return sum;
 }
 
-// Ожидание владельца по всей сессии: окно может начаться посреди паузы. Пауза после сжатия контекста — тоже ожидание.
+// The owner's waiting across the whole session: the window may start in the middle of a pause. A pause after context compaction is also waiting.
 function waits(rows) {
 	const found = [];
 	let answered = null;
@@ -187,11 +187,11 @@ for (const path of runs) {
 	const diff = run.diff ? diffOf(run.diff) : null;
 	for (const phase of run.phases) {
 		const result = measure(loadSession(phase.session), phase);
-		// Строки диффа относятся к реализации: у остальных фаз их нет.
+		// Diff lines belong to the implementation: other phases have none.
 		const withDiff = diff && phase.diff ? { ...diff, min_per_1000: Number(((result.min_active / diff.lines_added) * 1000).toFixed(1)), weight_per_1000: Number(((result.weight_m / diff.lines_added) * 1000).toFixed(2)) } : {};
 		const row = { run: run.id, phase: phase.name, date: phase.from.slice(0, 10), formula: FORMULA, ...result, ...withDiff };
 		saved.set(`${run.id},${phase.name}`, COLUMNS.map((column) => row[column] ?? '').join(','));
-		console.log(`${run.id} / ${phase.name}: активно ${result.min_active} мин из ${result.min_window}, вес ${result.weight_m}+${result.weight_sub_m} млн, запросов ${result.requests}, контекст ${result.ctx_start_k}→${result.ctx_max_k}k, проверки ${result.min_checks} мин, сообщений владельца ${result.owner_messages}`);
+		console.log(`${run.id} / ${phase.name}: active ${result.min_active} min of ${result.min_window}, weight ${result.weight_m}+${result.weight_sub_m} M, requests ${result.requests}, context ${result.ctx_start_k}→${result.ctx_max_k}k, checks ${result.min_checks} min, owner messages ${result.owner_messages}`);
 	}
 }
 writeFileSync(CSV, `${[COLUMNS.join(','), ...[...saved].sort(([a], [b]) => a.localeCompare(b)).map(([, line]) => line)].join('\n')}\n`);

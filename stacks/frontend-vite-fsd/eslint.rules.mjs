@@ -1,6 +1,6 @@
-// Конфиг проекта + свой плагин harness/*. Правила проекта не переопределять: во flat config
-// одноимённое правило целиком заменяет настройки проекта, и его запреты молча выключаются.
-// Новые правила — warn, после чистки кода — error.
+// The project config + its own harness/* plugin. Do not override project rules: in a flat config
+// a rule of the same name replaces the project's settings entirely, and its bans are silently turned off.
+// New rules are warn, error after the code is cleaned up.
 import project from "../../eslint.config.js";
 import { structureLevels, structureRules } from "./structure.rules.mjs";
 
@@ -18,7 +18,7 @@ const isLineBreakingCast = (node) =>
 
 const rules = {
 	"no-raw-button": rule(
-		"Сырой <button>: используй Button или LoaderButton из shared/ui.",
+		"Raw <button>: use Button or LoaderButton from shared/ui.",
 		(context) =>
 			inside(context, /\/src\/shared\/ui\//)
 				? {}
@@ -28,11 +28,11 @@ const rules = {
 					}
 	),
 	"no-inline-import-type": rule(
-		"Inline import() в типе: вынеси в import type.",
+		"Inline import() in a type: move it into an import type.",
 		(context) => ({ TSImportType: (node) => report(context, node) })
 	),
 	"no-double-cast": rule(
-		"as unknown as: исправь тип, а не подгоняй его.",
+		"as unknown as: fix the type, do not force it.",
 		(context) => ({
 			TSAsExpression: (node) => {
 				if (isLineBreakingCast(node)) report(context, node);
@@ -40,7 +40,7 @@ const rules = {
 		})
 	),
 	"no-converters-reexport": rule(
-		"Converters приватны: не реэкспортировать из index.ts entity.",
+		"Converters are private: do not re-export them from the entity's index.ts.",
 		(context) =>
 			inside(context, /\/src\/entities\/[^/]+\/index\.ts$/)
 				? {
@@ -52,7 +52,7 @@ const rules = {
 				: {}
 	),
 	"no-generated-enum-value": rule(
-		"Голое значение generated-enum (ValueN): используй ENUM_*_BACKEND из types entity.",
+		"Bare generated-enum value (ValueN): use ENUM_*_BACKEND from the entity's types.",
 		(context) =>
 			inside(
 				context,
@@ -65,7 +65,7 @@ const rules = {
 					}
 	),
 	"no-template-i18n-key": rule(
-		"Шаблонный ключ перевода: только полные ключи.",
+		"Template translation key: full keys only.",
 		(context) => ({
 			"CallExpression[callee.name=/^t([A-Z]\\w*)?$/] > TemplateLiteral.arguments:first-child":
 				(node) => {
@@ -74,7 +74,7 @@ const rules = {
 		})
 	),
 	"one-inject-endpoints-per-file": rule(
-		"Второй injectEndpoints в файле: один сервис — один файл.",
+		"A second injectEndpoints in a file: one service, one file.",
 		(context) => {
 			let seen = false;
 			return {
@@ -88,7 +88,7 @@ const rules = {
 		}
 	),
 	"no-match-media": rule(
-		"matchMedia: адаптив делай классами, без JS — useIsMobile.",
+		"matchMedia: do responsive layout with classes, no JS: useIsMobile.",
 		(context) =>
 			inside(context, /\/src\/(shared\/hooks|app\/test)\//)
 				? {}

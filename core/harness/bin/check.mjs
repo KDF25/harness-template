@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Набор проверок. Ничего не меняет в проекте.
-// По умолчанию — быстрый: формат, типы, ESLint изменённых, steiger; тесты по квитанции test.mjs, сами не гоняются.
-// --full (конец плана, пуш в main, /check full) — ESLint всего проекта и все тесты; зелёный на том же
-// содержимом файлов не повторяется. Коммит в main — быстрый набор.
-// Команды — harness/check.json, по подпроектам (из стеков, уточняет harness-init). Подпроект Node проверяется
-// своими tsc, ESLint, prettier, vitest; подпроект commands — своими командами. При успехе пишет хеш изменений.
+// The check suite. Changes nothing in the project.
+// Default is the fast one: format, types, ESLint on changed files, steiger; tests go by the test.mjs receipt and are not run here.
+// --full (end of plan, push to main, /check full) is ESLint on the whole project and all tests; green on the same
+// file contents is not repeated. A commit to main gets the fast suite.
+// Commands live in harness/check.json, per subproject (from the stacks, refined by harness-init). A Node subproject is checked by
+// its own tsc, ESLint, prettier, vitest; a commands subproject by its own commands. On success writes a hash of the changes.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -13,38 +13,38 @@ import { bin, countUnstable, digest, disabledTests, forgetFull, kindOf, label, r
 
 const full = process.argv.includes('--full');
 const current = diffHash(top);
-// Для /commit: менялся ли код после последнего зелёного прогона. Проверки не запускает.
+// For /commit: whether the code changed after the last green run. Runs no checks.
 if (process.argv.includes('--status')) {
 	const saved = join(dir, 'check.hash');
-	const status = !existsSync(saved) ? 'не запускался' : readFileSync(saved, 'utf8') === current ? 'зелёный' : 'изменения после зелёного прогона';
+	const status = !existsSync(saved) ? 'never ran' : readFileSync(saved, 'utf8') === current ? 'green' : 'changes after the green run';
 	console.log(status);
 	for (const line of receiptLines()) console.log(line);
 	process.exit(0);
 }
 
-// Агенту на одном состоянии кода: зелёный — один раз, красный — с одним повтором.
+// For the agent on a single code state: green runs once, red gets one retry.
 const before = full ? null : repeated('check', current);
 if (before?.result === 'green') {
-	console.log('набор уже зелёный на этом состоянии кода');
+	console.log('the suite is already green on this code state');
 	for (const line of receiptLines()) console.log(line);
 	process.exit(0);
 }
 if (before && before.runs >= 2) {
-	console.log(`Код не менялся, набор красный ${before.runs} раза подряд.\n→ Остановись и сообщи владельцу.`);
+	console.log(`Code unchanged, the suite has been red ${before.runs} times in a row.\n→ Stop and tell the owner.`);
 	process.exit(1);
 }
 
-// Полный набор на том же содержимом файлов уже зелёный — не повторяем (коммит, пуш, /check full).
+// The full suite is already green on the same file contents: no repeat (commit, push, /check full).
 const content = full ? contentHash(top) : null;
 const fullGreen = full && existsSync(join(dir, 'check.full')) && readFileSync(join(dir, 'check.full'), 'utf8') === content;
 if (fullGreen) {
-	console.log('полный набор уже зелёный на этом коде — повтор не нужен');
+	console.log('the full suite is already green on this code: no repeat needed');
 	process.exit(0);
 }
 
 const refused = full ? refuseFull(current) : null;
 if (refused) {
-	console.log(`${refused}.\n→ Остановись и сообщи владельцу, что красное. Дальше — /check full.`);
+	console.log(`${refused}.\n→ Stop and tell the owner what is red. Then /check full.`);
 	process.exit(1);
 }
 
@@ -54,7 +54,7 @@ const env = { ...toolEnv, HARNESS_TOOLS: tools };
 
 const spawnOptions = { env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 };
 const run = (unit, args, options = {}) => spawnSync(process.execPath, args, { cwd: unitCwd(unit), ...spawnOptions, ...options });
-// Команда подпроекта commands: исполняемый файл и аргументы, {lint} — папка его правил от папки подпроекта.
+// A commands subproject command: executable and arguments, {lint} is its rules folder relative to the subproject folder.
 const command = (unit, cmd, extra = []) => {
 	const args = cmd.slice(1).map((arg) => arg.replaceAll('{lint}', `${upFrom(unit)}${lintDir(unit)}`));
 	return spawnSync(cmd[0], [...args, ...extra], { cwd: unitCwd(unit), ...spawnOptions });
@@ -92,7 +92,7 @@ function vitest(unit, args, report) {
 
 const ownFiles = (unit, files) => files.filter((file) => unitOf(units, file) === unit);
 
-// Тесты идут пачками: меньше файлов делят один процесс и память. Упавшие файлы — ещё раз, по одному.
+// Tests run in batches: fewer files share one process and memory. Failed files run again, one by one.
 function nodeTests(unit) {
 	const { retryLimit, retryTimeout, batches } = unit.tests;
 	const report = join(dir, `vitest-${unit.dir.replaceAll('/', '-') || 'root'}.json`);
@@ -107,8 +107,8 @@ function nodeTests(unit) {
 		output += result.output;
 		passed += result.passed;
 		if (result.status === 0) continue;
-		// Ненулевой код без упавших файлов — сбой прогона или ошибка вне теста: перезапуск её скрыл бы.
-		if (!result.failedFiles.length) return { status: 1, stdout: `${output}\nFAIL пачка ${shard}: ошибка вне тестов` };
+		// A non-zero code with no failed files is a run failure or an error outside a test: a restart would hide it.
+		if (!result.failedFiles.length) return { status: 1, stdout: `${output}\nFAIL batch ${shard}: error outside the tests` };
 		for (const file of result.failedFiles) failed.add(file);
 	}
 	const green = () => writeReceipt(shas, { ok: true, passed, failed: 0 });
@@ -117,7 +117,7 @@ function nodeTests(unit) {
 		return { status: 0, stdout: output };
 	}
 	if (failed.size > retryLimit) {
-		return { status: 1, stdout: `${output}\nFAIL упало файлов: ${failed.size} — это не нестабильность, перезапуска нет` };
+		return { status: 1, stdout: `${output}\nFAIL files failed: ${failed.size}, this is not flakiness, no restart` };
 	}
 
 	const unstable = [];
@@ -131,15 +131,15 @@ function nodeTests(unit) {
 	return { status: broken ? 1 : 0, stdout: broken || output, notes: countUnstable(unstable) };
 }
 
-// Есть ли в подпроекте файлы тестов (tests.testPattern от его папки): пустой набор — не ошибка
-// (pytest без тестов выходит с кодом 5), шаг пропускается.
+// Whether the subproject has test files (tests.testPattern from its folder): an empty set is not an error
+// (pytest with no tests exits with code 5), the step is skipped.
 function hasTests(unit) {
 	const pattern = new RegExp(unit.tests.testPattern ?? '.');
 	const files = gitClean(top, ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', unit.dir || '.']).split('\0').filter(Boolean);
 	return files.some((file) => pattern.test(inUnit(unit, file)));
 }
 
-// Подпроект commands: весь набор тестов одной командой из tests.cmd; квитанция — по зелёному.
+// A commands subproject: the whole test suite in one command from tests.cmd; the receipt is written on green.
 function commandTests(unit) {
 	const { fresh, red, stale } = testState(ownFiles(unit, changed));
 	const shas = snapshot([...fresh, ...red, ...stale]);
@@ -161,23 +161,23 @@ function nodeSteps(unit, files) {
 		[label(unit, 'typecheck'), () => run(unit, [bin(unit, unit.typecheck[0]), ...unit.typecheck.slice(1)])],
 		[label(unit, 'eslint'), full ? () => eslint(['.']) : code.length ? () => chunked(code, eslint) : null],
 		[
-			// steiger ищет конфиг только в текущей папке, поэтому запускается из папки правил подпроекта.
+			// steiger looks for its config only in the current folder, so it runs from the subproject's rules folder.
 			label(unit, 'steiger'),
 			unit.steiger
 				? () => {
 						const cli = join(tools, 'node_modules', 'steiger', 'dist', 'cli.mjs');
-						if (!existsSync(cli)) return { status: 1, stdout: '', stderr: `нет ${cli}: npm ci в tools шаблона` };
+						if (!existsSync(cli)) return { status: 1, stdout: '', stderr: `${cli} missing: npm ci in the template tools` };
 						const rules = join(top, lintDir(unit));
 						return run(unit, [cli, relative(rules, join(unitCwd(unit), unit.steiger))], { cwd: rules });
 					}
 				: null
 		],
-		...(full ? [[label(unit, 'тесты'), () => (failed ? null : nodeTests(unit))]] : [])
+		...(full ? [[label(unit, 'tests'), () => (failed ? null : nodeTests(unit))]] : [])
 	];
 }
 
-// Подпроект commands: fast — всегда, full — только с --full. files: true — команда получает изменённые файлы
-// подпроекта по codePattern (в полном наборе — без файлов, на всю папку); нет таких файлов — шаг пропускается.
+// A commands subproject: fast always, full only with --full. files: true means the command gets the subproject's changed files
+// by codePattern (in the full suite no files, the whole folder); with no such files the step is skipped.
 function commandSteps(unit, files) {
 	const code = files.filter((file) => new RegExp(unit.codePattern ?? '.').test(file));
 	const step = ({ name, cmd, files: withFiles }) => [
@@ -187,11 +187,11 @@ function commandSteps(unit, files) {
 	return [
 		...(unit.fast ?? []).map(step),
 		...(full ? (unit.full ?? []).map(step) : []),
-		...(full && unit.tests?.cmd ? [[label(unit, 'тесты'), hasTests(unit) ? () => (failed ? null : commandTests(unit)) : null]] : [])
+		...(full && unit.tests?.cmd ? [[label(unit, 'tests'), hasTests(unit) ? () => (failed ? null : commandTests(unit)) : null]] : [])
 	];
 }
 
-// Быстрый набор — подпроекты с изменениями; без изменений и в полном — все (typecheck идёт всегда).
+// The fast suite covers subprojects with changes; with no changes, and in the full one, all of them (typecheck always runs).
 const touched = units.filter((unit) => ownFiles(unit, changed).length);
 const checked = full || !touched.length ? units : touched;
 
@@ -208,30 +208,30 @@ const steps = [
 			: null
 	]
 ];
-// Тесты — минуты: при красной статике их всё равно гонять заново. Поэтому тесты всех подпроектов — в конце.
-steps.sort(([a], [b]) => Number(a.endsWith('тесты')) - Number(b.endsWith('тесты')));
+// Tests take minutes: with red static checks they would be rerun anyway. So the tests of all subprojects go last.
+steps.sort(([a], [b]) => Number(a.endsWith('tests')) - Number(b.endsWith('tests')));
 
 for (const [name, start] of steps) {
 	if (!start) {
-		console.log(`–  ${name}: нечего проверять`);
+		console.log(`–  ${name}: nothing to check`);
 		continue;
 	}
 	const began = Date.now();
 	const result = start();
 	if (!result) {
-		console.log(`–  ${name}: не запускались, сначала исправь ошибки выше`);
+		console.log(`–  ${name}: not run, fix the errors above first`);
 		forgetFull(current);
 		continue;
 	}
 	const seconds = Math.round((Date.now() - began) / 1000);
 	const output = `${result.stdout ?? ''}${result.stderr ?? ''}${result.error ? `\n${result.error.message}` : ''}`.trim();
 	const summary = output.split('\n').filter((line) => /problems? \(|^Found \d+|^\s*Tests {2}\d|^=+ .*(passed|failed)/.test(line)).at(-1)?.trim() ?? '';
-	console.log(`${result.status === 0 ? 'ok' : 'ОШИБКА'}  ${name} (${seconds} с) ${summary}`);
+	console.log(`${result.status === 0 ? 'ok' : 'ERROR'}  ${name} (${seconds} s) ${summary}`);
 	for (const note of result.notes ?? []) console.log(note);
 	if (result.status !== 0) {
 		failed += 1;
 		console.log(digest(output));
-		console.log(`полный вывод: ${saveLog(`check-${failed}`, output)}`);
+		console.log(`full output: ${saveLog(`check-${failed}`, output)}`);
 	}
 }
 
@@ -240,9 +240,9 @@ if (!full) for (const line of receiptLines(changed)) console.log(line);
 
 if (!full) remember('check', current, failed ? 'red' : 'green');
 if (failed) {
-	console.log(`\nне прошло: ${failed}`);
+	console.log(`\nfailed: ${failed}`);
 	process.exit(1);
 }
 writeFileSync(join(dir, 'check.hash'), current);
 if (full) writeFileSync(join(dir, 'check.full'), content);
-console.log(full ? '\nполный набор зелёный' : '\nстатика зелёная; тесты — по строке выше');
+console.log(full ? '\nfull suite green' : '\nstatic checks green; tests: see the line above');

@@ -1,32 +1,32 @@
-// Общее для check.mjs, test.mjs, finish.mjs: подпроекты и их настройки, квитанция тестов, счётчик повторов.
+// Shared by check.mjs, test.mjs, finish.mjs: subprojects and their settings, the test receipt, the retry counter.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { addedLines, changedFiles, cleanEnv, gitClean, hasFlag, inUnit, isAgent, readUnits, slash, stateDir, tryGitClean, unitOf } from '../githooks/lib.mjs';
 
-// rev-parse даёт букву диска как на диске (D:), а не как в cwd Git Bash (d:): от неё зависит, запустится ли vitest.
+// rev-parse gives the drive letter as on disk (D:), not as in Git Bash cwd (d:): whether vitest starts depends on it.
 export const top = tryGitClean(process.cwd(), ['rev-parse', '--show-toplevel']);
 if (!top) {
-	console.error('не git-репо');
+	console.error('not a git repo');
 	process.exit(1);
 }
 
-// Подпроекты — harness/check.json (githooks/lib.mjs → readUnits). Старый формат — один подпроект в корне.
+// Subprojects are in harness/check.json (githooks/lib.mjs → readUnits). The old format is a single subproject at the root.
 export const units = readUnits(top);
 if (!units.length) {
-	console.error('нет harness/check.json — прокинь обвязку (install.mjs link)');
+	console.error('no harness/check.json: link the harness (install.mjs link)');
 	process.exit(1);
 }
 export const state = stateDir(top);
 mkdirSync(state, { recursive: true });
-// Подпроект Node (по умолчанию) — tsc, ESLint, prettier, vitest из его node_modules; commands — свои команды из check.json.
+// A Node subproject (default) uses tsc, ESLint, prettier, vitest from its node_modules; commands uses its own commands from check.json.
 export const kindOf = (unit) => unit.kind ?? 'node';
 export const unitCwd = (unit) => join(top, unit.dir);
 export const bin = (unit, path) => join(top, unit.dir, 'node_modules', path);
 export const label = (unit, name) => (unit.name ? `${unit.name}: ${name}` : name);
-// TERM=dumb: rich (import-linter и др.) без прогресс-баров и жирного — в выводе только текст.
-// PYTHONUTF8=1: Python на Windows пишет в канал в cp1251 и падает на кириллице (имена тестов, сообщения).
+// TERM=dumb: rich (import-linter etc.) without progress bars and bold, plain text only in the output.
+// PYTHONUTF8=1: Python on Windows writes to the pipe in cp1251 and crashes on non-ASCII text (test names, messages).
 export const toolEnv = { ...cleanEnv(), FORCE_COLOR: '0', NO_COLOR: '1', TERM: 'dumb', PYTHONUTF8: '1' };
 
 const readJson = (name, empty) => {
@@ -39,8 +39,8 @@ const readJson = (name, empty) => {
 const writeJson = (name, value) => writeFileSync(join(state, name), JSON.stringify(value, null, '\t'));
 const sha = (file) => createHash('sha256').update(readFileSync(join(top, file))).digest('hex');
 
-// Важное из длинного вывода: имена упавших тестов и ошибки, а не хвост с дампом DOM.
-// Строки «Error:» внутри логов приложения не берём: только с начала строки.
+// What matters from long output: names of failed tests and errors, not the tail with a DOM dump.
+// "Error:" lines inside application logs are skipped: only at the start of a line.
 const KEY_LINE = /^\s*(FAIL|×|✗|✖)\s|^(\w*Error): |\berror TS\d+|^\[warn\]|^\s+\d+:\d+\s+error\s/;
 export function digest(output) {
 	const lines = output.split('\n');
@@ -48,16 +48,16 @@ export function digest(output) {
 	return (key.length ? key : lines.slice(-40)).slice(0, 60).join('\n');
 }
 
-// Не в папке флагов: она закрыта для агента, а лог ему нужен.
+// Not in the flag folder: it is closed to the agent, and the agent needs the log.
 export function saveLog(name, output) {
 	const log = join(tmpdir(), `${basename(top)}-${name}.log`);
 	writeFileSync(log, output);
 	return slash(log);
 }
 
-// --- Тесты: что гонять и что уже прогнано
+// --- Tests: what to run and what has already run
 
-// Шаблоны путей — от папки подпроекта: codePattern (код под тестами), tests.sharedPattern, tests.testPattern.
+// Path patterns are relative to the subproject folder: codePattern (code under tests), tests.sharedPattern, tests.testPattern.
 const unitTest = (file, read) => {
 	const unit = unitOf(units, file);
 	return unit ? read(unit, inUnit(unit, file)) : false;
@@ -67,8 +67,8 @@ const isShared = (file) =>
 export const isCode = (file) =>
 	unitTest(file, (unit, path) => new RegExp(unit.codePattern ?? '^src/.*\\.(ts|tsx)$').test(path) && !path.endsWith('.d.ts'));
 
-// fresh — прогнан и не менялся, red — последний прогон красный, stale — менялся или не прогонялся,
-// shared — общее (моки, маршруты, переводы): касается почти всех тестов, проверяет CI.
+// fresh: ran and unchanged, red: last run red, stale: changed or never ran,
+// shared: common files (mocks, routes, translations): touch almost all tests, checked by CI.
 export function testState(files = changedFiles(top)) {
 	const receipt = readJson('tests.json', { files: {} });
 	const result = { receipt, fresh: [], red: [], stale: [], shared: [] };
@@ -83,7 +83,7 @@ export function testState(files = changedFiles(top)) {
 
 export const isTest = (file) =>
 	unitTest(file, (unit, path) => new RegExp(unit.tests?.testPattern ?? '\\.(test|spec)\\.tsx?$').test(path));
-// dir — от корня репо; найденные тесты — тоже от корня.
+// dir is from the repo root; found tests are from the root too.
 const testsIn = (dir) =>
 	existsSync(join(top, dir))
 		? readdirSync(join(top, dir), { recursive: true })
@@ -92,8 +92,8 @@ const testsIn = (dir) =>
 		: [];
 const fromRoot = (unit, path) => (unit.dir ? `${unit.dir}/${path}` : path);
 
-// Node: в ближайшей папке вверх, где есть тесты, но не выше слайса (src/слой/слайс).
-// vitest related здесь не годится: одна сущность через общие импорты тянет треть набора. Дальние поломки ловит CI.
+// Node: the nearest folder upward that has tests, but not above the slice (src/layer/slice).
+// vitest related does not fit here: one entity through shared imports pulls in a third of the suite. CI catches distant breakage.
 function sliceTests(unit, path) {
 	for (let dir = dirname(path); dir.split('/').length >= 3; dir = dirname(dir)) {
 		const found = testsIn(fromRoot(unit, dir));
@@ -102,7 +102,7 @@ function sliceTests(unit, path) {
 	return [];
 }
 
-// mirror (Python): src/app/domain/breadth.py → tests/domain/test_breadth.py, иначе тесты ближайшей папки tests/domain… до tests.
+// mirror (Python): src/app/domain/breadth.py → tests/domain/test_breadth.py, otherwise the tests of the nearest folder tests/domain… up to tests.
 function mirrorTests(unit, path) {
 	const { sourceRoot = 'src', testRoot = 'tests' } = unit.tests ?? {};
 	if (!path.startsWith(`${sourceRoot}/`)) return [];
@@ -115,7 +115,7 @@ function mirrorTests(unit, path) {
 	}
 }
 
-// Тесты рядом с кодом: правило — tests.near подпроекта (slice по умолчанию, mirror).
+// Tests next to the code: the rule is the subproject's tests.near (slice by default, mirror).
 export function nearTests(files) {
 	const tests = new Set();
 	const alone = [];
@@ -135,34 +135,34 @@ export function writeReceipt(shas, { ok, passed, failed, seconds }) {
 	const at = new Date().toISOString();
 	const { files } = readJson('tests.json', { files: {} });
 	for (const [file, value] of shas) files[file] = { at, sha: value, ok };
-	// Записи об удалённых файлах не нужны.
+	// Records of deleted files are not needed.
 	for (const file of Object.keys(files)) if (!existsSync(join(top, file))) delete files[file];
 	writeJson('tests.json', { at, ok, passed, failed, seconds, files });
 }
 
-const short = (files) => `${files.slice(0, 5).join(', ')}${files.length > 5 ? ` и ещё ${files.length - 5}` : ''}`;
+const short = (files) => `${files.slice(0, 5).join(', ')}${files.length > 5 ? ` and ${files.length - 5} more` : ''}`;
 const time = (iso) => new Date(iso).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 export function receiptLines(files = changedFiles(top)) {
 	const { receipt, fresh, red, stale, shared } = testState(files);
-	if (!fresh.length && !red.length && !stale.length && !shared.length) return ['–  тесты: кода в изменениях нет'];
-	const last = receipt.at ? `последний прогон ${time(receipt.at)}: прошло ${receipt.passed}, упало ${receipt.failed}` : 'не запускались';
-	const lines = [`${red.length ? 'ОШИБКА' : stale.length ? '!' : 'ok'}  тесты: ${last}`];
-	if (red.length) lines.push(`   красные: ${short(red)}`);
-	if (stale.length) lines.push(`   без прогона или изменились после него: ${short(stale)}`);
-	if (shared.length) lines.push(`   общие файлы, их проверит CI: ${short(shared)}`);
+	if (!fresh.length && !red.length && !stale.length && !shared.length) return ['–  tests: no code in the changes'];
+	const last = receipt.at ? `last run ${time(receipt.at)}: passed ${receipt.passed}, failed ${receipt.failed}` : 'never ran';
+	const lines = [`${red.length ? 'ERROR' : stale.length ? '!' : 'ok'}  tests: ${last}`];
+	if (red.length) lines.push(`   red: ${short(red)}`);
+	if (stale.length) lines.push(`   not run, or changed since the run: ${short(stale)}`);
+	if (shared.length) lines.push(`   shared files, CI will check them: ${short(shared)}`);
 	return lines;
 }
 
-// Сколько раз файл падал в общем прогоне и проходил отдельно: нестабильный тест всегда на виду.
+// How many times a file failed in a joint run and passed alone: a flaky test is always in view.
 export function countUnstable(files) {
 	const counts = readJson('unstable.json', {});
 	for (const file of files) counts[file] = (counts[file] ?? 0) + 1;
 	writeJson('unstable.json', counts);
-	return files.map((file) => `   нестабильный (${counts[file]}-й раз): ${file}`);
+	return files.map((file) => `   flaky (${counts[file]}th time): ${file}`);
 }
 
-// Отключённые тесты среди добавленных строк: тест, который не запускается, ничего не проверяет.
+// Disabled tests among the added lines: a test that does not run checks nothing.
 export function disabledTests(files = changedFiles(top)) {
 	const tests = files.filter(isTest);
 	if (!tests.length) return [];
@@ -174,30 +174,30 @@ export function disabledTests(files = changedFiles(top)) {
 	}
 	return added
 		.filter(({ text }) => /\b(it|test|describe)\.(skip|only|todo|fails)\b|\b(xit|xdescribe|fit|fdescribe)\(|@pytest\.mark\.(skip|skipif|xfail)\b|\bpytest\.skip\(/.test(text))
-		.map(({ file, line, text }) => `!  отключённый тест ${file}:${line} — ${text.trim().slice(0, 100)}`);
+		.map(({ file, line, text }) => `!  disabled test ${file}:${line} — ${text.trim().slice(0, 100)}`);
 }
 
-// --- Защита от цикла: только для агента. Счётчики снимает Stop — остановка и есть «сообщил владельцу».
+// --- Loop protection: for the agent only. Stop clears the counters: stopping is itself "reported to the owner".
 
-// null — можно запускать; иначе прежний итог и сколько раз он уже получен.
+// null: may run; otherwise the previous result and how many times it was already received.
 export function repeated(name, key) {
 	if (!isAgent() || hasFlag('check', top)) return null;
 	const saved = readJson('loop.json', {})[name];
 	return saved?.key === key ? saved : null;
 }
 
-// Полный набор агента — не больше двух за час: он идёт в фоне, и Stop между прогонами счётчик цикла снимает.
+// The agent's full suite: at most two per hour: it runs in the background, and Stop between runs clears the loop counter.
 const HOUR_MS = 60 * 60 * 1000;
 export function refuseFull(key) {
 	if (!isAgent() || hasFlag('check', top) || hasFlag('commit', top)) return null;
 	const runs = readJson('full.json', []).filter(({ at }) => Date.now() - Date.parse(at) < HOUR_MS);
-	if (runs.some((run) => run.key === key)) return 'на этом состоянии кода полный набор уже запускался';
-	if (runs.length >= 2) return 'полный набор уже запускался дважды за час';
+	if (runs.some((run) => run.key === key)) return 'the full suite already ran on this code state';
+	if (runs.length >= 2) return 'the full suite already ran twice in the past hour';
 	writeJson('full.json', [...runs, { key, at: new Date().toISOString() }]);
 	return null;
 }
 
-// Прогон до тестов не дошёл — он дешёвый, в лимит не считаем.
+// A run that did not reach the tests is cheap, not counted toward the limit.
 export function forgetFull(key) {
 	if (isAgent()) writeJson('full.json', readJson('full.json', []).filter((run) => run.key !== key));
 }

@@ -1,4 +1,4 @@
-// Разбор команд агента, дополнение: node tests/shell-rules2.test.mjs
+// Parsing of agent commands, supplement: node tests/shell-rules2.test.mjs
 import { judge } from '../core/harness/hooks/shell-rules.mjs';
 const T = [
   ['deny', 'npx eslint . --suppress-all'], ['deny', 'npx eslint src --suppress-rule harness/file-size'], ['deny', 'npx eslint . --prune-suppressions'],
@@ -8,4 +8,4 @@ const T = [
 ];
 let bad = 0;
 for (const [want, cmd] of T) { const got = judge(cmd, () => false)?.decision ?? null; if (got !== want) { bad += 1; console.log('BAD', cmd, want, got); } }
-console.log(`команд ${T.length}, расхождений ${bad}`);
+console.log(`commands ${T.length}, mismatches ${bad}`);
