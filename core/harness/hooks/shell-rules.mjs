@@ -61,6 +61,35 @@ function ruffFormatsOther(command, isOwn) {
 	});
 }
 
+// Harness code comes from the template and acts at once, without a commit: a write by the agent would change the rules it is checked by.
+// The same list is in lib.mjs (PROTECTED) for Edit and Write.
+const PROTECTED_PATH = /(^|[\s'"=:/\\])(harness[/\\](hooks|githooks|bin|lint)([/\\]|$)|\.claude[/\\](settings[\w.]*\.json|agents([/\\]|$)|skills([/\\]|$))|\.agents[/\\]skills([/\\]|$))/;
+const KNOWLEDGE_PATH = /(^|[\s'"=:/\\])harness[/\\]knowledge[/\\]/;
+// Commands that write their arguments; for a copy only the last argument (the destination) is written.
+const WRITERS = /^(tee|mv|rm|rmdir|ln|touch|truncate|chmod|install|Set-Content|Add-Content|Out-File|Move-Item|Remove-Item|New-Item|Rename-Item|del|move|sc|ac|ni|ri)$/i;
+const COPIERS = /^(cp|rsync|Copy-Item|copy|cpi)$/i;
+
+// What each simple command writes: redirect targets, the arguments of a writer, the destination of a copy, the file of sed -i / perl -i.
+function writeTargets(command) {
+	return command
+		.replace(/['"]/g, '')
+		.split(/\|\||&&|[|;&\n]/)
+		.flatMap((segment) => {
+			const targets = [...segment.matchAll(/\d*>>?\|?\s*([^\s>]+)/g)].map((match) => match[1]);
+			const parts = segment.trim().split(/\s+/).filter((word) => !/^\w+=/.test(word) || word.includes('/'));
+			const name = (parts[0] ?? '').replace(/^.*[/\\]/, '').replace(/\.exe$/i, '');
+			const args = parts.slice(1).filter((word) => !word.startsWith('-') && !/^\d*>/.test(word));
+			if (WRITERS.test(name)) targets.push(...args);
+			if (COPIERS.test(name) && args.length) targets.push(args.at(-1));
+			if (/^(sed|perl)$/.test(name) && parts.some((word) => /^-[a-zA-Z]*i/.test(word))) targets.push(...args);
+			return targets.map((target) => ({ target, segment }));
+		});
+}
+const writesProtected = (command) => writeTargets(command).some(({ target }) => PROTECTED_PATH.test(target));
+// Making knowledge verified is the owner's step: in /commit, where the commit flag is set.
+const writesVerified = (command) =>
+	writeTargets(command).some(({ target, segment }) => KNOWLEDGE_PATH.test(target) && /\bverified\b/.test(segment));
+
 // [condition(command, command without quotes, flag, own file), reason, what to do instead]
 const DENY = [
 	[(c) => /--no-verify(?![-\w])/.test(c), 'git hook bypass (--no-verify)'],
@@ -84,6 +113,16 @@ const DENY = [
 	[
 		(c) => /--(suppress-(all|rule)|prune-suppressions)(?![-\w])/.test(c) || /(>|\btee\b|\bsed\s+-i|\b(cp|mv|rm|Set-Content|Out-File|Add-Content|Copy-Item|Move-Item|Remove-Item)\b)[^|;&\n]*suppressions\.json/i.test(c),
 		'only the owner extends the legacy lint violations list'
+	],
+	[
+		(c) => writesProtected(c),
+		'harness code (hooks, scripts, lint, settings, agents, skills) comes from the template',
+		'tell the owner what to change: it goes into the template and install.mjs update'
+	],
+	[
+		(c, plain, flag) => writesVerified(c) && !flag('commit'),
+		'only the owner makes knowledge verified',
+		'keep status: draft; the owner confirms it in /commit'
 	],
 	[(c) => git('push').test(c), 'only the owner pushes'],
 	[

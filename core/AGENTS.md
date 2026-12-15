@@ -21,7 +21,7 @@ Do not write the word "done". When finished: format → check (S2–S3: full), t
 
 After `/clear`, continue from the `tasks.md` of the active change (session start prints it): the owner's answers and the rules are there, do not ask again.
 
-OpenSpec: change name = branch name without prefix. The output of `node harness/bin/task-start.mjs` goes at the top of `proposal.md`. Archive: owner only, after the merge into main.
+OpenSpec: change name = branch name without prefix. The output of `node harness/bin/task-start.mjs` goes at the top of `proposal.md`. Archive: owner only, after the merge into main. The OpenSpec skills mention `/opsx:*` commands: they are not installed, name the skill instead (`/openspec-apply-change <name>`).
 
 ## Search
 
@@ -51,7 +51,7 @@ Before an S1–S3 change, look at what will break through CodeGraph.
 
 ## Knowledge
 
-Findings (review, owner's corrections, pitfalls) go only to `harness/knowledge/_drafts/` with `status: draft`; show it at once in one line. The owner answered "yes": move it with `status: verified`; the rest happens in `/commit`.
+Findings (review, owner's corrections, pitfalls) go only to `harness/knowledge/_drafts/` with `status: draft`; show it at once in one line. A record becomes `status: verified` only in `/commit`: outside it the hook refuses, even after the owner's "yes" in chat. Harness code (`harness/hooks`, `githooks`, `bin`, `lint`, `.claude/settings*.json`, `.claude/agents`, `.agents/skills`) comes from the template: do not edit it, tell the owner what to change.
 
 ## Project commands
 

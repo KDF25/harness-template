@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readUnits, stateDir, tryGitClean } from '../githooks/lib.mjs';
-import { projectDir, root } from './lib.mjs';
+import { harnessDir, projectDir, root } from './lib.mjs';
 import { readPlan } from './plan.mjs';
 
 const status = join(projectDir(), 'harness', 'status.md');
@@ -38,8 +38,19 @@ function printIndex(top) {
 	}
 }
 
+// Harness code changed since the last harness commit: the edit acts at once. If it is not the owner's, it is a bypass.
+function printHarnessEdits(top) {
+	const harness = harnessDir(top);
+	if (!harness) return;
+	const paths = ['harness/hooks', 'harness/githooks', 'harness/bin', 'harness/lint', '.claude/settings.json', '.claude/settings.local.json', '.claude/agents', '.agents/skills'];
+	const changed = (tryGitClean(top, ['--git-dir', join(harness, '.git'), 'diff', '--name-only', 'HEAD', '--', ...paths]) ?? '').split('\n').filter(Boolean);
+	if (changed.length)
+		console.log(`- Harness code differs from the last harness commit: ${changed.slice(0, 5).join(', ')}${changed.length > 5 ? ` and ${changed.length - 5} more` : ''}. Tell the owner: these files come from the template`);
+}
+
 const top = root();
 if (top) {
 	printChanges(top);
 	printIndex(top);
+	printHarnessEdits(top);
 }
