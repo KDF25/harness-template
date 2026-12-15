@@ -267,6 +267,7 @@ pipx install aegis-guardrails==<version>   # not pinned yet: write it into versi
 - **Do not run `aegis init` blindly**: it writes its own block into AGENTS.md and CLAUDE.md. If you did, remove the blocks.
 - No `aegis_scan` and no personas.
 - Check: `aegis check <file>` fails on a file with a deliberate violation.
+- **Not active yet:** the template ships no `.aegis/` rules and no knowledge record has `enforcement: aegis:`. `check.mjs` starts `aegis check` only once `.aegis/rules/` holds rules; pin the version in `versions.json` with the first rule.
 
 **Git hooks** are `harness/githooks/` (connected in 3.3; the template's in step 0). What runs when and how it is built: `core/harness/githooks/README.md`. Your commits come from your own terminal: commands through `!` in Claude Code inherit the marker and will be rejected.
 
@@ -290,7 +291,8 @@ There is no injection hook any more (2026-11-24): the plan writes the rules into
   - `env`: `HARNESS_AGENT=1` (the backup marker; the main one is Claude Code's own `CLAUDECODE`);
   - `autoMemoryEnabled: false`;
   - `permissions.deny`: package install/add, `git push`, for Bash and PowerShell. **Check the PowerShell patterns first:** in a probe `PowerShell(git commit:*)` broke the command's start; if `deny`/`ask` behave the same, hand them to PreToolUse. **Do not put `git commit` in `ask`**: `ask` asks even when the hook says "allow"; commits are held by the git hooks;
-  - `permissions.ask`: `git reset --hard`, `git checkout -- <paths>`, `git restore`, `git clean`, `git stash drop/clear`, which protect your uncommitted edits;
+  - `permissions.ask`: `git reset --hard`, `git clean`, `git stash drop/clear`; `git checkout -- <paths>` and `git restore` are asked by the PreToolUse hook. Together they protect your uncommitted edits;
+  - project-specific permissions and `env` go to `.claude/settings.local.json`: `update` overwrites `.claude/settings.json` and never touches the local file. The agent may edit neither of them;
   - attribution off;
   - hooks are commands through `"$CLAUDE_PROJECT_DIR"/harness/hooks/...`, with the filter for `Bash|PowerShell` commands. The set: `core/harness/hooks/README.md`. The block on writing scripts goes by the names from `package.json` (`npm run build|format`), not by the word `build`; `prettier --write` only by name on changed files.
 - **Check first, before the rest** (the 2026-11-23 probe passed in `claude -p`, in an interactive terminal and over the extension protocol): whether `UserPromptExpansion` sets the flag with the filter by command name; whether the folder is trusted (otherwise the project's `env` does not apply); whether `CLAUDECODE` is empty in your terminals (`echo $env:CLAUDECODE`). If not, stop: all the commands and the commit protection rest on this.
@@ -343,7 +345,7 @@ Postponed: there is no script, see [docs/plans/orca.md](docs/plans/orca.md) (the
 | a new clone of the project | 3.1, part of 3.3 for `$P` (`core.hooksPath`, `harness.dir`, `harness.template`, `harness.stack` or `harness.units`), in `$H` `core.worktree` and `core.hooksPath` to the new path, 3.4 |
 | `git clean -fdx` removed the harness | `install.mjs link` with the same parameters (or `cd $P; h checkout -f HEAD -- .` + junction) |
 | updated a tool and something broke | roll the version back per the table, run the checklist |
-| improved the template, need it in an installed project | `node scripts/install.mjs update --project <P> --harness <H> --stack <stack> [--dry-run]`: shared files are overwritten (the old ones go to `~/.harness-state/backup`), project ones are only compared, the exclude lists are rewritten from the manifest. If you removed a file from the template, `update --prune` deletes the extras in `harness/bin`, `hooks`, `githooks`; extras in skills and agents it only names. Then `stage.mjs` and a harness commit |
+| improved the template, need it in an installed project | `node scripts/install.mjs update --project <P> --harness <H> --stack <stack> [--dry-run]`: shared files are overwritten, `.claude/settings.json` included (the old ones go to `~/.harness-state/backup`; keep project permissions in `.claude/settings.local.json`), project ones are only compared, the exclude lists are rewritten from the manifest. If you removed a file from the template, `update --prune` deletes the extras in `harness/bin`, `hooks`, `githooks`; extras in skills and agents it only names. Then `stage.mjs` and a harness commit |
 
 ---
 
