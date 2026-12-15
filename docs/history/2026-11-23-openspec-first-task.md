@@ -1,66 +1,66 @@
-# 2026-11-23 · OpenSpec и первая реальная задача (post-tracking)
+# 2026-11-23 · OpenSpec and the first real task (post-tracking)
 
 | | |
 |---|---|
-| Период | 23.11 17:26 – 19:44 МСК |
-| Версии | до: `3c067a7` / `6443135`; после: `eaf6969` / `88ec79c` (закоммичено 24.11 02:24); задача шла на незакоммиченном состоянии между ними |
-| Задача-замер | [post-tracking-1](runs/post-tracking-1.json): экран сроков отслеживания постов, S2, админка `df7c6eb` → `59a3a55` |
-| Статус | частично: OpenSpec остался, процесс переделан 24.11 |
-| Источники | `author/c6be2273` (14:26–16:44 UTC), **`vite-admin/432030de`** (задача), проба `probes/os1-p`; [журнал](sources/journal-2026-11.md): «OpenSpec и вход в задачу» |
+| Period | 23.11 17:26 – 19:44 MSK |
+| Versions | before: `3c067a7` / `6443135`; after: `eaf6969` / `88ec79c` (committed 24.11 02:24); the task ran on the uncommitted state between them |
+| Measured task | [post-tracking-1](runs/post-tracking-1.json): the post tracking terms screen, S2, admin `df7c6eb` → `59a3a55` |
+| Status | partial: OpenSpec stayed, the process was redone on 24.11 |
+| Sources | `author/c6be2273` (14:26–16:44 UTC), **`vite-admin/432030de`** (the task), probe `probes/os1-p`; the [journal](sources/journal-2026-11.md): "OpenSpec and the task entry" |
 
-## Было
+## Was
 
-Закон ссылался на OpenSpec, а он не стоял (P-061). Живой задачи на обвязке не было ни одной.
+The law referred to OpenSpec, and it was not installed (P-061). Not a single live task on the harness yet.
 
-## Решили
+## Decided
 
-- [автор] OpenSpec 1.16.1 (2.x моложе двух недель), свои правила в `config.yaml`, вход через skill `task` с размерами S0–S3.
-- [решение владельца] ревью пропустить, результат проверил сам (16:30 UTC).
+- [author] OpenSpec 1.16.1 (2.x is younger than two weeks), own rules in `config.yaml`, entry through the `task` skill with sizes S0–S3.
+- [owner's decision] skip the review, he checked the result himself (16:30 UTC).
 
-## Сделали
+## Done
 
-- Skill `task`, закреплённые `openspec-*`, `task-start.mjs`; проба на копии: план по фильтру промокодов, код не тронут.
-- zvec-grep: причина поломки — наблюдатель vite (P-070), индекс админки построен.
-- Задача: план 22 задачи, код, 1014 тестов; мерж через GitHub (PR #1).
+- The `task` skill, the pinned `openspec-*`, `task-start.mjs`; a probe on a copy: a plan for the promo code filter, code untouched.
+- zvec-grep: the cause of the breakage was the vite watcher (P-070), the admin index is built.
+- The task: a plan of 22 tasks, code, 1014 tests; merge through GitHub (PR #1).
 
-## Стало (замер задачи)
+## Became (task measurement)
 
-| Фаза | Активно | Вес, млн | Запросов | Контекст | Проверки |
+| Phase | Active | Weight, M | Requests | Context | Checks |
 |---|---|---|---|---|---|
-| разбор ТЗ | 5,1 мин (окно 41,7: вопросы бэкенду) | 0,66 | 15 | 47 → 173 | — |
-| план | 4,1 | 0,67 | 12 | 179 → 300 | — |
-| **код** («делай» → «задача выполнена») | **67,9** (окно 73,7) | **4,97** | 84 | 287 → 431 | **32,2** |
-| до коммита | 69,1 (окно 84,9) | 5,24 | 90 | 287 → 434 | 32,2 |
+| reading the spec | 5.1 min (window 41.7: questions to the backend) | 0.66 | 15 | 47 → 173 | none |
+| plan | 4.1 | 0.67 | 12 | 179 → 300 | none |
+| **code** ("go" → "task complete") | **67.9** (window 73.7) | **4.97** | 84 | 287 → 431 | **32.2** |
+| until the commit | 69.1 (window 84.9) | 5.24 | 90 | 287 → 434 | 32.2 |
 
-Дифф: 72 файла, +2000 (код 878, тесты 599, переводы 209, моки 193, codegen 121). На 1000 строк: 34 мин, 2,48 млн.
+Diff: 72 files, +2000 (code 878, tests 599, translations 209, mocks 193, codegen 121). Per 1000 lines: 34 min, 2.48 M.
 
-**Расхождения с прежде названным:** 84 мин — окно до коммита с ожиданиями; 5,29 млн — почти то же окно (пересчёт 5,24); 118 запросов — по всей сессии, а не по коду; «проверки ~54 мин» — сумма пересекающихся интервалов (P-093); 1985 строк — до форматирования.
+**Discrepancies with what was said before:** 84 min is the window to the commit with waits; 5.29 M is almost the same window (recount 5.24); 118 requests is for the whole session, not the code; "checks ~54 min" is a sum of overlapping intervals (P-093); 1985 lines is before formatting.
 
-## Проблемы [факт]
+## Problems [fact]
 
-P-001, P-002 (контекст и мелкие задачи), P-010 (буква `d:`, ~18 мин), P-011 (13 мин `/check`), P-012 (тупик формата), P-013, P-014, P-019, P-030 (кончился лимит, закончил руками), P-031, P-032, P-033, P-050–P-054, P-062, P-070, P-071, P-073.
+P-001, P-002 (context and small tasks), P-010 (the letter `d:`, ~18 min), P-011 (13 min `/check`), P-012 (a format dead end), P-013, P-014, P-019, P-030 (the limit ran out, finished by hand), P-031, P-032, P-033, P-050–P-054, P-062, P-070, P-071, P-073.
 
-## Качество кода
+## Code quality
 
-Владелец: «чистота с первого раза», правки — убрано описание страницы. Задним числом найдено при сравнении 24.11: вложенные тернарники в схеме, хук с `useMemo` в `lib`, любая 400 показана как «не Telegram».
+The owner: "clean from the first time", edits: the page description removed. Found afterwards when comparing on 24.11: nested ternaries in the schema, a hook with `useMemo` in `lib`, any 400 shown as "not Telegram".
 
-## Цена изменения
+## Price of the change
 
-Автор: активно 22 мин, вес 6,61 млн (контекст 827 → 892 тыс.), 9 сообщений владельца. Часть веса — в окне самой задачи: автор забрал ~34% лимита (P-006).
+The author: 22 min active, weight 6.61 M (context 827 → 892 K), 9 owner messages. Part of the weight falls in the task's own window: the author took ~34% of the limit (P-006).
 
-## Оговорки
+## Caveats
 
-Машина занята: автор параллельно гонял ESLint (93 с) и замеры, работал vite. До 26 мин кода — сломанный запуск vitest и ожидание. Ответов бэкенда на старте не было.
+The machine was busy: the author ran ESLint (93 s) and measurements in parallel, vite was running. Up to 26 min of the code was a broken vitest start and waiting. There were no backend answers at the start.
 
-## Не проверено
+## Not checked
 
-Причина второй перезаписи кеша (P-005); смена аккаунта в 18:13 — время не сверено.
+The cause of the second cache overwrite (P-005); the account switch at 18:13: the time is not reconciled.
 
-## Уроки автора
+## The author's lessons
 
-- Диагноз не выдавать за факт: Cursor (P-090), нагрузка (P-091).
-- Не вести тяжёлых прогонов в рабочее время владельца и не закрывать чужой vite без спроса.
+- Do not pass a diagnosis off as fact: Cursor (P-090), load (P-091).
+- Do not run heavy runs in the owner's working time and do not close someone else's vite without asking.
 
-## Дальше
+## Next
 
-Разбор и ускорение → [2026-11-24-fast-finish](2026-11-24-fast-finish.md).
+Analysis and speed-up → [2026-11-24-fast-finish](2026-11-24-fast-finish.md).

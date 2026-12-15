@@ -1,72 +1,72 @@
-# 2026-11-23 · Знание, эталоны, коммиты, правила структуры
+# 2026-11-23 · Knowledge, references, commits, structure rules
 
 | | |
 |---|---|
-| Период | 23.11 14:20 – 17:26 МСК |
-| Версии | до: git не было; после: шаблон `3c067a7`, обвязка админки `6443135` (первые коммиты, 17:25) |
-| Задача-замер | нет |
-| Статус | принята; подстановка на Read отменена 24.11 |
-| Источники | `author/c6be2273` (11:20–14:26 UTC), пробы `probes/g2-p`, `probes/mdl`; [журнал](sources/journal-2026-11.md): «шаги 3–4», «формат коммитов», «эталон для ревьюера», «правила структуры» |
+| Period | 23.11 14:20 – 17:26 MSK |
+| Versions | before: no git; after: template `3c067a7`, admin harness `6443135` (first commits, 17:25) |
+| Measured task | none |
+| Status | accepted; injection on Read was cancelled on 24.11 |
+| Sources | `author/c6be2273` (11:20–14:26 UTC), probes `probes/g2-p`, `probes/mdl`; the [journal](sources/journal-2026-11.md): "steps 3–4", "commit format", "reference for the reviewer", "structure rules" |
 
-## Было
+## Was
 
-Каталог из 53 непроверенных записей, ревьюер архитектуры без эталона (P-060), сообщения коммитов без формата, раздутые файлы и пустые обёртки никто не ловит.
+A catalog of 53 unchecked records, an architecture reviewer without a reference (P-060), commit messages without a format, and nobody catches bloated files and empty wrappers.
 
-## Проблемы [факт]
+## Problems [fact]
 
-- Из 53 записей админке подходят 34 подтверждённые; 8 спорных (P-057).
-- Ревьюер ссылался на пустую `harness/knowledge/`.
-- Эталоны, выбранные автором по формальным признакам из свежего кода, владелец отверг (P-058, 13:31 UTC).
-- Правило коммитов лежало в трёх местах (12:54).
-- Пороги размера по одному числу строк не работают: нужен второй признак.
+- Of the 53 records, 34 verified ones fit the admin; 8 are disputed (P-057).
+- The reviewer referred to an empty `harness/knowledge/`.
+- References chosen by the author by formal features from fresh code were rejected by the owner (P-058, 13:31 UTC).
+- The commit rule lay in three places (12:54).
+- Size thresholds by a single line count do not work: a second feature is needed.
 
-## Решили [решение владельца]
+## Decided [owner's decision]
 
-- Эталоны — только из ранней истории проекта (projects, orders, user-groups); для состояний — `DataState`, но где тост, а где он — не решено (P-056).
-- Коммиты: типы без scope, без соавторства, блоки по смыслу, **у каждого буллета свой файл**; сообщение пишет Sonnet.
-- `void` в пропсах запрещён; декомпозиция по смыслу; `shared` исключён; тернарник считается, только если выбирает JSX, а не значение в конфиге (14:07).
-- Enum бэкенда: новый код — из generated, старое не трогаем.
+- References come only from the project's early history (projects, orders, user-groups); for states, `DataState`, but where the toast goes and where it does not is undecided (P-056).
+- Commits: types without scope, without co-authorship, blocks by meaning, **every bullet has its own file**; the message is written by Sonnet.
+- `void` in props is forbidden; decomposition by meaning; `shared` is excluded; a ternary counts only if it selects JSX, not a value in a config (14:07).
+- Backend enums: new code uses generated ones, old code is not touched.
 
-## Отвергли
+## Rejected
 
-- Область в начале буллета; блоки по слоям FSD; пути в заголовке блока — три формата подряд, непонятно, что к чему.
-- Эталоны `channel-tag`, `entities/content`, `ban-channel` (коды бэкенда руками, экспорт конвертеров, не показан текст ошибки).
+- A scope at the start of a bullet; blocks by FSD layer; paths in a block title: three formats in a row, unclear what goes with what.
+- The references `channel-tag`, `entities/content`, `ban-channel` (backend codes by hand, a converter export, an error text not shown).
 
-## Сделали
+## Done
 
-- Каталог разобран: 37 `verified`, 16 `draft`; MCP `knowledge` с `get_rules`; подстановка на Read (до 3 записей и 4000 символов).
-- 8 эталонов админки; ревьюер вызывает `get_rules`, соседний код эталоном не считает.
-- `commit-msg` проверяет формат и пути; `commit-writer` на Sonnet.
-- `structure.rules.mjs`: `no-void-in-props`, `no-pass-through`, `file-size`, `jsx-complexity`; список старых нарушений, который может только сокращаться.
-- Первые коммиты и remote обоих репо, пуш владельца (14:24–14:29).
+- The catalog is sorted: 37 `verified`, 16 `draft`; the `knowledge` MCP with `get_rules`; injection on Read (up to 3 records and 4000 characters).
+- 8 admin references; the reviewer calls `get_rules` and does not count neighboring code as a reference.
+- `commit-msg` checks the format and paths; `commit-writer` on Sonnet.
+- `structure.rules.mjs`: `no-void-in-props`, `no-pass-through`, `file-size`, `jsx-complexity`; a list of old violations that can only shrink.
+- The first commits and remotes of both repos, the owner's push (14:24–14:29).
 
-## Стало
+## Became
 
-| | Число |
+| | Number |
 |---|---|
-| правила структуры на 3317 файлах админки | 16 `void`, 11 файлов по размеру, 4 перегруженных компонента, 14 близких, 0 пустых обёрток |
-| образцы в тестах правил | 57 (`tests/structure-rules.test.mjs`) |
-| ESLint админки с обвязкой | 0 ошибок, 83 предупреждения, 93 с |
-| `no-generated-enum-value` после исключения моков | 177 → 3 |
+| structure rules on the admin's 3317 files | 16 `void`, 11 files by size, 4 overloaded components, 14 close ones, 0 empty wrappers |
+| samples in the rule tests | 57 (`tests/structure-rules.test.mjs`) |
+| the admin's ESLint with the harness | 0 errors, 83 warnings, 93 s |
+| `no-generated-enum-value` after excluding mocks | 177 → 3 |
 
-## Цена изменения
+## Price of the change
 
-Активно 48 мин, вес 7,25 млн, 22 сообщения владельца; контекст автора вырос 540 → 826 тыс. (`metrics.csv`: author / 2026-11-23-knowledge-rules).
+48 min active, weight 7.25 M, 22 owner messages; the author's context grew 540 → 826 K (`metrics.csv`: author / 2026-11-23-knowledge-rules).
 
-## Качество и реакция владельца
+## Quality and the owner's reaction
 
-Эталоны после замены приняты («норм все»); формат коммитов принят с четвёртой попытки.
+The references after the replacement were accepted ("all fine"); the commit format was accepted on the fourth attempt.
 
-## Оговорки и не проверено
+## Caveats and not checked
 
-- Подстановку проверяли, прямо прося агента использовать Read (P-095); на живой задаче она не сработала ни разу (P-050).
-- Польза правил структуры на живой задаче не измерена.
+- Injection was tested by asking the agent directly to use Read (P-095); on a live task it never fired (P-050).
+- The benefit of the structure rules on a live task is not measured.
 
-## Уроки автора
+## The author's lessons
 
-- Эталон выбирать по истории, а не по формальным признакам.
-- Механизм проверять в том режиме, в котором работает владелец (auto, чтение через Bash).
+- Pick a reference by history, not by formal features.
+- Check a mechanism in the mode the owner works in (auto, reading through Bash).
 
-## Дальше
+## Next
 
-OpenSpec и первая задача → [2026-11-23-openspec-first-task](2026-11-23-openspec-first-task.md).
+OpenSpec and the first task → [2026-11-23-openspec-first-task](2026-11-23-openspec-first-task.md).

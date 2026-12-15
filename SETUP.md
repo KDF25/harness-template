@@ -1,168 +1,168 @@
-# Установка системы в проект
+# Installing the system into a project
 
-Порядок настройки harness для одного проекта. Устройство и «почему» — [docs/system.md](docs/system.md); механика по файлам — README в `core/harness/{hooks,githooks,bin}/`.
+The order of setting up the harness for one project. How it is built and why: [docs/system.md](docs/system.md); mechanics per file: the README in `core/harness/{hooks,githooks,bin}/`.
 
-Харнес полностью приватный: всё, что ставится по этому файлу, живёт в личном репо обвязки и не видно в репо проекта. Основной агент — Claude Code; Codex получает только `AGENTS.md` и skills.
+The harness is fully private: everything installed by this file lives in a personal harness repo and is invisible in the project's repo. The main agent is Claude Code; Codex gets only `AGENTS.md` and skills.
 
-**Порядок важен:** сначала файлы харнеса попадают в проект и прячутся от его git (шаг 3), потом закон и инструменты (шаги 4–5). Инструменты работают в папке проекта — до шага 3 им там нечего найти, а созданное ими (`openspec/`) было бы видно git проекта.
+**The order matters:** first the harness files get into the project and are hidden from its git (step 3), then the law and the tools (steps 4–5). The tools work in the project folder: before step 3 they have nothing to find there, and what they create (`openspec/`) would be visible to the project's git.
 
-Обозначения в командах:
+Notation in the commands:
 
 ```powershell
-$T = "D:\projects\harness\template"                  # этот репозиторий
-$P = "D:\projects\main\<группа>\<проект>"            # проект (репо команды)
-$H = "D:\projects\harness\<группа>\<проект>"         # репо обвязки проекта (личный)
+$T = "D:\projects\harness\template"                  # this repository
+$P = "D:\projects\main\<group>\<project>"            # the project (the team's repo)
+$H = "D:\projects\harness\<group>\<project>"         # the project's harness repo (personal)
 ```
 
 ---
 
-## 0. Что нужно на машине
+## 0. What the machine needs
 
-| Что | Зачем | Проверка |
+| What | Why | Check |
 |---|---|---|
-| git (Git for Windows) ≥ 2.28 | все репозитории, хуки (sh из Git for Windows), хук `reference-transaction` | `git --version` |
-| eslint_d | задуман для проверки каждой правки, хука пока нет (P-122) — можно не ставить | `eslint_d --version` |
-| Node.js 24 | скрипты и хуки (.mjs), OpenSpec, CodeGraph, zvec-grep (нужен ≥22), MCP, steiger через npx | `node -v` |
-| Python 3.9+ и pipx | Aegis-Guardrails | `pipx --version` |
-| uv | подпроекты на стеке `backend-python`: окружение, ruff, mypy, import-linter, pytest | `uv --version` |
-| gitleaks | секреты при коммите харнеса и шаблона | `gitleaks version` |
-| Claude Code (основной), Codex (по желанию) | агенты | `claude --version`, `codex --version` |
+| git (Git for Windows) ≥ 2.28 | all repositories, hooks (sh from Git for Windows), the `reference-transaction` hook | `git --version` |
+| eslint_d | planned for checking every edit, there is no hook yet (P-122): may be skipped | `eslint_d --version` |
+| Node.js 24 | scripts and hooks (.mjs), OpenSpec, CodeGraph, zvec-grep (needs ≥22), MCP, steiger via npx | `node -v` |
+| Python 3.9+ and pipx | Aegis-Guardrails | `pipx --version` |
+| uv | subprojects on the `backend-python` stack: environment, ruff, mypy, import-linter, pytest | `uv --version` |
+| gitleaks | secrets when the harness and the template are committed | `gitleaks version` |
+| Claude Code (main), Codex (optional) | agents | `claude --version`, `codex --version` |
 
-Шаблон `$T` тоже под хуками (один раз): `git -C $T config core.hooksPath $T/core/harness/githooks; git -C $T config harness.role template`.
+The template `$T` is also under hooks (once): `git -C $T config core.hooksPath $T/core/harness/githooks; git -C $T config harness.role template`.
 
-Версии инструментов — `versions.json`, где проверены — таблица «Версии» внизу. Обновлять по одному и прогонять «Чек-лист: всё живо».
+Tool versions are in `versions.json`, where they were verified is in the "Versions" table at the bottom. Update one at a time and run "Checklist: everything is alive".
 
 ---
 
-## 1. Репо обвязки проекта
+## 1. The project's harness repo
 
 ```powershell
 mkdir $H; git -C $H init -b main
-git -C $H remote add origin git@github.com:<ты>/<проект>-harness.git   # приватный репо
+git -C $H remote add origin git@github.com:<you>/<project>-harness.git   # a private repo
 ```
 
-Структура `$H` повторяет корень проекта — файлы лягут в проект один в один:
+The structure of `$H` repeats the project root: the files land in the project one to one:
 
 ```
 $H/
-├── AGENTS.md                 # закон: как работать (первая строка — напоминание прочитать INVARIANTS)
+├── AGENTS.md                 # the law: how to work (the first line reminds to read INVARIANTS)
 ├── CLAUDE.md                 # @AGENTS.md + @harness/INVARIANTS.md
-├── .ignore                   # видимость harness/ для ripgrep/zvec-grep
-├── .mcp.json                 # все MCP харнеса: knowledge, zvec-grep, CodeGraph (токены — через env)
-├── .claude/{settings.json,agents/}   # .claude/skills — junction на .agents/skills, в репо не хранится
-├── .agents/skills/           # единственный источник skills
+├── .ignore                   # makes harness/ visible to ripgrep/zvec-grep
+├── .mcp.json                 # all harness MCP: knowledge, zvec-grep, CodeGraph (tokens via env)
+├── .claude/{settings.json,agents/}   # .claude/skills is a junction to .agents/skills, not stored in the repo
+├── .agents/skills/           # the only source of skills
 ├── .aegis/{config.json,rules/}
-├── openspec/                 # создаёт openspec init (шаг 5.6)
-└── harness/                  # код — только .mjs/.json/.md, kebab-case
-    ├── README.md             # что за репо, как прокинуть
-    ├── INVARIANTS.md         # что нельзя нарушать + таблица «Запрещено механически» (генерируется)
+├── openspec/                 # created by openspec init (step 5.6)
+└── harness/                  # code is only .mjs/.json/.md, kebab-case
+    ├── README.md             # what this repo is, how to link it
+    ├── INVARIANTS.md         # what must not be broken + the "Mechanically forbidden" table (generated)
     ├── status.md
     ├── knowledge/{_drafts,decisions,patterns,antipatterns,gotchas}/
     ├── lint/                 # eslint.harness.js, steiger.config.mjs
-    ├── check.json            # команды проверок, предел времени тестов, общие файлы (из стека, уточняется при установке)
-    ├── bin/                  # check.mjs — проверки; test.mjs — тесты задачи; finish.mjs — коммит без нейронки; reindex.mjs — индекс; stage.mjs — git add по манифесту
-    ├── hooks/                # хуки Claude Code
+    ├── check.json            # check commands, the test time limit, shared files (from the stack, refined at install)
+    ├── bin/                  # check.mjs: checks; test.mjs: task tests; finish.mjs: a commit without the model; reindex.mjs: index; stage.mjs: git add by the manifest
+    ├── hooks/                # Claude Code hooks
     └── githooks/             # pre-commit, pre-push, commit-msg
 ```
 
 ---
 
-## 2. Скопировать core и стек в `$H`
+## 2. Copy core and the stack into `$H`
 
 ```powershell
-node $T\scripts\install.mjs prepare --project $P --harness $H --stack frontend-vite-fsd   # сначала можно с --dry-run
+node $T\scripts\install.mjs prepare --project $P --harness $H --stack frontend-vite-fsd   # you can start with --dry-run
 ```
 
-Копирует core и дописывает части стека; существующие в `$H` файлы не трогает.
+Copies core and appends the stack's parts; files already in `$H` are left alone.
 
-**Подпроекты.** Репо из нескольких подпроектов в папках (фронт и бэк) — одна обвязка и один агент: вместо `--stack` — `--unit <папка>=<стек>` на каждый, в `prepare`, `link` и `update` одинаково (system.md → «Подпроекты»):
+**Subprojects.** A repo of several subprojects in folders (front and back) gets one harness and one agent: instead of `--stack`, one `--unit <folder>=<stack>` per subproject, identical in `prepare`, `link` and `update` (system.md → "Subprojects"):
 
 ```powershell
 node $T\scripts\install.mjs prepare --project $P --harness $H --unit frontend=frontend-next-fsd --unit backend=backend-python
 ```
 
-Тогда `harness/check.json` — список подпроектов, правила линтеров — в `harness/lint/<папка>/`, в `AGENTS.md` и `INVARIANTS.md` — раздел на каждый. Зависимости подпроекта ставит владелец в его папке (`npm ci`, `uv sync`).
+Then `harness/check.json` is the list of subprojects, the linter rules are in `harness/lint/<folder>/`, and `AGENTS.md` and `INVARIANTS.md` get a section per subproject. The owner installs a subproject's dependencies in its folder (`npm ci`, `uv sync`).
 
-Стек — один на подпроект:
+One stack per subproject:
 
-| Стек | Проект-образец | Что даёт |
+| Stack | Reference project | What it gives |
 |---|---|---|
 | `stacks/frontend-next-fsd` | next-app | Next.js App Router, next-intl, boundaries + steiger |
 | `stacks/frontend-vite-fsd` | vite-admin, vite-platform | Vite, react-router, react-i18next, boundaries + steiger |
-| `stacks/backend-python` | next-python-app (`backend/`) | Python, uv, чистая архитектура (`domain` → `application` → `infrastructure`/`presentation` → `bootstrap`), import-linter, ruff, mypy, pytest; подпроект `commands` |
-| `stacks/backend-node` | — | **пока пустой** (P-123): задуманы слои http → application → ports, dependency-cruiser |
+| `stacks/backend-python` | next-python-app (`backend/`) | Python, uv, clean architecture (`domain` → `application` → `infrastructure`/`presentation` → `bootstrap`), import-linter, ruff, mypy, pytest; a `commands` subproject |
+| `stacks/backend-node` | none | **empty for now** (P-123): the planned layers are http → application → ports, dependency-cruiser |
 
-Из стека:
-- `AGENTS.stack.md` → дописать в `$H\AGENTS.md`;
-- `INVARIANTS.stack.md` → дописать в `$H\harness\INVARIANTS.md`;
-- `eslint.rules.mjs` → основа `$H\harness\lint\eslint.harness.js`;
+From the stack:
+- `AGENTS.stack.md` → append to `$H\AGENTS.md`;
+- `INVARIANTS.stack.md` → append to `$H\harness\INVARIANTS.md`;
+- `eslint.rules.mjs` → the base of `$H\harness\lint\eslint.harness.js`;
 - `steiger.config.mjs` → `$H\harness\lint\steiger.config.mjs`;
 - `importlinter.ini` (Python) → `$H\harness\lint\importlinter.ini`;
-- `.dependency-cruiser.json` (бэк Node, когда стек появится) → `$H\harness\lint\`.
+- `.dependency-cruiser.json` (Node backend, once the stack exists) → `$H\harness\lint\`.
 
-Конфиги линтеров проекта (`eslint.config.js` и т. п.) **не трогать**: доп. правила живут только в `harness/lint/`.
+**Do not touch** the project's linter configs (`eslint.config.js` and the like): extra rules live only in `harness/lint/`.
 
-Закоммитить в `$H`:
+Commit in `$H`:
 
 ```powershell
-git -C $H add -A; git -C $H commit -m "feat: harness init"   # посмотреть до коммита; здесь add -A безопасен — кода проекта рядом нет
+git -C $H add -A; git -C $H commit -m "feat: harness init"   # look before committing; add -A is safe here: no project code nearby
 ```
 
 ---
 
-## 3. Прокинуть обвязку в проект
+## 3. Link the harness into the project
 
 ```powershell
 node $T\scripts\install.mjs link --project $P --harness $H --stack frontend-vite-fsd
 ```
 
-Делает 3.1–3.4 целиком и проверяет, что git проекта обвязку не видит; ниже — что именно. Повторный запуск безопасен: он же восстанавливает файлы. После прокидывания файлы в харнес добавлять только через `node harness/bin/stage.mjs` (обычный `h add -A` протащит файлы проекта, на которые в его `.gitignore` стоит `!`).
+Does 3.1–3.4 in full and checks that the project's git does not see the harness; below is what exactly. A repeat run is safe: it also restores files. After linking, add files to the harness only through `node harness/bin/stage.mjs` (a plain `h add -A` drags in project files that have a `!` in the project's `.gitignore`).
 
-Шаги 3.1–3.2 — **до** появления файлов в `$P`, иначе git проекта успеет их увидеть. Оба списка генерируются `install.mjs` из `scripts/manifest.json` — руками не править.
+Steps 3.1–3.2 come **before** files appear in `$P`, otherwise the project's git has time to see them. Both lists are generated by `install.mjs` from `scripts/manifest.json`: do not edit them by hand.
 
-**3.1–3.2. Спрятать от git проекта и не пустить код проекта в репо обвязки** — `$P\.git\info\exclude` (не `.gitignore`: он коммитится) и белый список в `$H\.git\info\exclude`. Оба пишет `install.mjs` из `scripts/manifest.json` (`roots`, `projectOnly`, `harnessExclude`; сборка — `scripts/lists.mjs`); `update` переписывает их после правки манифеста. Посмотреть: блок `# >>> private` в обоих файлах.
+**3.1–3.2. Hide from the project's git and keep project code out of the harness repo:** `$P\.git\info\exclude` (not `.gitignore`: it is committed) and the whitelist in `$H\.git\info\exclude`. `install.mjs` writes both from `scripts/manifest.json` (`roots`, `projectOnly`, `harnessExclude`; built by `scripts/lists.mjs`); `update` rewrites them after a manifest change. To look: the `# >>> private` block in both files.
 
-**3.3. Конфиг git** (локальный, команда не видит):
+**3.3. Git config** (local, the team does not see it):
 
 ```powershell
-git -C $H config core.worktree $P             # рабочая папка харнеса — всегда основная папка проекта
-git -C $H config core.hooksPath "$P/harness/githooks"   # абсолютный: относительный обходится и не работает в worktree
-git -C $H config harness.role harness         # хук понимает, что коммитится харнес
+git -C $H config core.worktree $P             # the harness's working folder is always the project's main folder
+git -C $H config core.hooksPath "$P/harness/githooks"   # absolute: a relative one is bypassed and does not work in a worktree
+git -C $H config harness.role harness         # the hook understands that the harness is being committed
 git -C $H config status.showUntrackedFiles no
 
 git -C $P config core.hooksPath "$P/harness/githooks"
-git -C $P config harness.dir $H               # путь к репо харнеса для хуков и skills
-git -C $P config harness.template $T          # путь к шаблону: catalog для подстановки и MCP, флаг commit для шаблона
-git -C $P config harness.stack frontend-vite-fsd   # стек: какие записи catalog подставлять; у подпроектов — harness.units frontend=…,backend=…
+git -C $P config harness.dir $H               # the path to the harness repo for hooks and skills
+git -C $P config harness.template $T          # the path to the template: catalog for injection and MCP, the commit flag for the template
+git -C $P config harness.stack frontend-vite-fsd   # the stack: which catalog records to inject; for subprojects harness.units frontend=…,backend=…
 
-function h { git --git-dir="$H\.git" @args }  # и в $PROFILE — для тебя; хуки и skills её не используют
+function h { git --git-dir="$H\.git" @args }  # and in $PROFILE, for you; hooks and skills do not use it
 ```
 
-- При `core.hooksPath` папка `.git\hooks\` игнорируется — все хуки, включая pre-push, только в `harness/githooks/`.
-- Если проект сам использует `core.hooksPath` (husky) — конфликт, решать отдельно. В vite-admin husky нет (проверено 2026-11-22).
-- `merge.ff` и `pull.ff` не трогаем: в репо проекта есть второй автор.
+- With `core.hooksPath` the `.git\hooks\` folder is ignored: all hooks, pre-push included, live only in `harness/githooks/`.
+- If the project itself uses `core.hooksPath` (husky), that is a conflict to solve separately. vite-admin has no husky (checked 2026-11-22).
+- `merge.ff` and `pull.ff` are left alone: the project's repo has a second author.
 
-**3.4. Файлы харнеса → проект:**
+**3.4. Harness files → the project:**
 
 ```powershell
-cd $P                     # pathspec считается от текущей папки
+cd $P                     # the pathspec is counted from the current folder
 h checkout -f HEAD -- .
-New-Item -ItemType Junction -Path "$P\.claude\skills" -Target "$P\.agents\skills"   # Claude Code читает skills только из .claude/skills
-git -C $P status          # обвязки в списке быть не должно
-h status                  # только файлы обвязки
+New-Item -ItemType Junction -Path "$P\.claude\skills" -Target "$P\.agents\skills"   # Claude Code reads skills only from .claude/skills
+git -C $P status          # the harness must not be in the list
+h status                  # only harness files
 ```
 
-После проверки удалить файлы песочницы в `$H` — оставить только `$H\.git`. Благодаря `core.worktree` `h status` после этого не покажет «всё удалено».
+After checking, delete the sandbox files in `$H`, leaving only `$H\.git`. Thanks to `core.worktree`, `h status` will then not show "everything deleted".
 
-Ограничение: файл, который проект **уже отслеживает** (например, AGENTS.md в next-app), так не спрятать. Варианты: `git rm --cached` в репо команды (команда увидит) или подключать обвязку через `.claude/settings.local.json` (хук SessionStart) и `AGENTS.override.md` в Codex. В vite-admin таких файлов нет.
+Limitation: a file the project **already tracks** (for example AGENTS.md in next-app) cannot be hidden this way. Options: `git rm --cached` in the team's repo (the team will see it) or connect the harness through `.claude/settings.local.json` (the SessionStart hook) and `AGENTS.override.md` in Codex. vite-admin has no such files.
 
 ---
 
-## 4. Закон
+## 4. The law
 
-Агентом в `$P` по правилам ниже (скилла `harness-init` нет — `docs/plans/skills.md`).
+Done by the agent in `$P` under the rules below (there is no `harness-init` skill: `docs/plans/skills.md`).
 
-**Загрузка:**
+**Loading:**
 
 ```markdown
 <!-- CLAUDE.md -->
@@ -171,233 +171,233 @@ h status                  # только файлы обвязки
 ```
 
 ```markdown
-<!-- AGENTS.md, первая строка — напоминание для Codex и других агентов, гарантии нет -->
-> Перед любой задачей прочитай harness/INVARIANTS.md
+<!-- AGENTS.md, first line: a reminder for Codex and other agents, no guarantee -->
+> Before any task, read harness/INVARIANTS.md
 ```
 
-Хук SessionStart закон не подставляет — только `harness/status.md`, изменения OpenSpec и возраст индекса.
+The SessionStart hook does not inject the law: only `harness/status.md`, the OpenSpec changes and the index age.
 
-**Правила заполнения (harness-init ничего не придумывает):**
-- `AGENTS.md` ≤ 100 строк (команды, процесс S0–S3, маршрутизация инструментов, явные команды), `INVARIANTS.md` ≤ 80 (что нельзя нарушать);
-- команды — только те, что сам запустил и они отработали;
-- **typecheck** — команда, которая реально проверяет код проекта: проверить на заведомой ошибке типов. В vite-admin это `tsc -b` (корневой `tsconfig.json` с references; `tsc --noEmit` на корне ничего не проверяет);
-- у подпроекта `commands` (Python) — каждая команда из `check.json` запускается из его папки и падает на заведомом нарушении: mypy — на ошибке типов, import-linter — на импорте против слоя, ruff — на ошибке стиля;
-- проверки — только командами без записи: не `build`, не `format`, без `--fix`/`--write` (в vite-admin `build` запускает prettier `--write`);
-- стек и структура — только факты из `package.json`, `tsconfig*` и папок;
-- правила, паттерны, антипаттерны — только из источников владельца (antipatterns.md, engineering.md, decisions.md, catalog), всё в `_drafts/`;
-- без общих фраз («соблюдай best practices»).
+**Filling rules (harness-init invents nothing):**
+- `AGENTS.md` ≤ 100 lines (commands, the S0–S3 process, tool routing, explicit commands), `INVARIANTS.md` ≤ 80 (what must not be broken);
+- commands only those you ran yourself and that worked;
+- **typecheck** is a command that really checks the project's code: verify it on a deliberate type error. In vite-admin it is `tsc -b` (the root `tsconfig.json` with references; `tsc --noEmit` on the root checks nothing);
+- for a `commands` subproject (Python) every command from `check.json` runs from its folder and fails on a deliberate violation: mypy on a type error, import-linter on an import against a layer, ruff on a style error;
+- checks only by commands without writes: not `build`, not `format`, no `--fix`/`--write` (in vite-admin `build` runs prettier `--write`);
+- stack and structure only facts from `package.json`, `tsconfig*` and folders;
+- rules, patterns, antipatterns only from the owner's sources (antipatterns.md, engineering.md, decisions.md, catalog), everything into `_drafts/`;
+- no general phrases ("follow best practices").
 
-Содержание правил закона — system.md → «Закон». Таблицу «Запрещено механически» генерирует `scripts/forbidden.mjs` (вызывает `install.mjs`) из правил хуков и `settings.json`.
+The content of the law's rules: system.md → "Law". The "Mechanically forbidden" table is generated by `scripts/forbidden.mjs` (called by `install.mjs`) from the hook rules and `settings.json`.
 
 ---
 
-## 5. Инструменты — по одному, в этом порядке
+## 5. Tools: one at a time, in this order
 
-Все команды — в `$P`. Для каждого: поставить → проверить → поработать на 2–3 реальных задачах → следующий.
+All commands run in `$P`. For each: install → check → work on 2–3 real tasks → the next one.
 
-### 5.1 Поиск: zvec-grep + CodeGraph (сразу, поиск нужен с первой задачи)
+### 5.1 Search: zvec-grep + CodeGraph (right away, search is needed from the first task)
 
-| Вопрос | Инструмент |
+| Question | Tool |
 |---|---|
-| где по смыслу | zvec-grep |
-| где символ по имени, кто вызывает, что сломается | CodeGraph |
-| точная строка не в символах (ключ i18n, класс CSS, текст в конфиге/md) | встроенный Grep |
+| where, by meaning | zvec-grep |
+| where a symbol is by name, who calls it, what will break | CodeGraph |
+| an exact string that is not a symbol (i18n key, CSS class, text in a config/md) | built-in Grep |
 
 **zvec-grep:**
 
 ```powershell
-$env:ZG_INSTALL_ACCELERATOR="cpu"; $env:ZG_INSTALL_SKIP_AGENT_UPGRADE="1"   # без CUDA, не трогать конфиги агентов
-npm install -g @zvec/zvec-grep@<версия>   # нужен postinstall: при ignore-scripts=true zg.exe останется заглушкой
-cd $P; node harness/bin/reindex.mjs   # при закрытом vite; модель по умолчанию локальная; индекс в .zvec-grep/, эмбеддинги локальные
+$env:ZG_INSTALL_ACCELERATOR="cpu"; $env:ZG_INSTALL_SKIP_AGENT_UPGRADE="1"   # no CUDA, do not touch agent configs
+npm install -g @zvec/zvec-grep@<version>   # postinstall is needed: with ignore-scripts=true zg.exe stays a stub
+cd $P; node harness/bin/reindex.mjs   # with vite closed; the default model is local; the index is in .zvec-grep/, embeddings are local
 ```
 
-- MCP прописать в `$P\.mcp.json` (харнес), **не глобально**. Если `zg --install` прописал себя в глобальный конфиг Claude Code — убрать оттуда.
-- Ищет в коде и в `harness/knowledge/` (без `_drafts/`). **Не** заменяет grep.
-- Удалённые эмбеддинг-провайдеры не включать.
+- Register the MCP in `$P\.mcp.json` (the harness), **not globally**. If `zg --install` registered itself in the global Claude Code config, remove it from there.
+- Searches code and `harness/knowledge/` (without `_drafts/`). Does **not** replace grep.
+- Do not enable remote embedding providers.
 
 **CodeGraph:**
 
 ```powershell
-npm install -g @colbymchenry/codegraph@<версия>; codegraph telemetry off
-cd $P; codegraph init            # индекс в .codegraph/
+npm install -g @colbymchenry/codegraph@<version>; codegraph telemetry off
+cd $P; codegraph init            # the index is in .codegraph/
 ```
 
-- MCP — в `$P\.mcp.json`, не глобально. Если установщик (`npx @colbymchenry/codegraph`) дописал блок в `~/.claude/CLAUDE.md` — убрать: маршрутизация живёт в AGENTS.md, а глобальный блок испортит прогоны «без обвязки».
-- Память CodeGraph не используем (знание — в `knowledge/`).
-- Записать в маршрутизацию (шаг 6) реальные имена инструментов поиска символов.
+- MCP goes in `$P\.mcp.json`, not globally. If the installer (`npx @colbymchenry/codegraph`) appended a block to `~/.claude/CLAUDE.md`, remove it: routing lives in AGENTS.md, and a global block would spoil the runs "without the harness".
+- We do not use CodeGraph memory (knowledge lives in `knowledge/`).
+- Write the real names of the symbol search tools into the routing (step 6).
 
-**Выяснить на установке:** поддерживает ли zvec-grep `.ignore` и junction; обновляют ли оба индекс сами после правок (если нет — переиндексация после коммита).
+**To find out at install:** whether zvec-grep supports `.ignore` and junctions; whether both update their index themselves after edits (if not, reindex after a commit).
 
-### 5.2 Охранник: линтеры харнеса + Aegis + git-хуки
+### 5.2 Guard: harness linters + Aegis + git hooks
 
-**ESLint харнеса** — `harness/lint/eslint.harness.js`: импортирует конфиг проекта и добавляет правила из антипаттернов. Один прогон = проект + харнес.
+**The harness ESLint** is `harness/lint/eslint.harness.js`: it imports the project's config and adds rules from the antipatterns. One run = project + harness.
 
-- Правила харнеса — **только в своём плагине `harness/*`**, объявленном объектом прямо в `eslint.harness.js`. Правила проекта (`no-restricted-syntax`, `no-restricted-imports`…) не переопределять: в flat config это целиком заменяет их настройки проекта.
+- Harness rules live **only in their own `harness/*` plugin**, declared as an object right in `eslint.harness.js`. Do not override project rules (`no-restricted-syntax`, `no-restricted-imports`…): in a flat config that replaces the project's settings entirely.
 
 ```powershell
 npx eslint -c harness/lint/eslint.harness.js .
 ```
 
-- Старые нарушения новых правил — в `harness/lint/suppressions.json` (пустой в стеке). Записать при установке, из своего терминала: `npx eslint -c harness/lint/eslint.harness.js src --suppress-rule harness/file-size --suppress-rule harness/jsx-complexity --suppress-rule harness/no-void-in-props --suppressions-location harness/lint/suppressions.json`. Убрать починенное — то же с `--prune-suppressions` вместо `--suppress-rule`.
-- Пороги `structure.rules.mjs` сняты с админки: для другого проекта перемерить.
-- Плагины — только те, что уже есть в `node_modules` проекта: ставить новые в `package.json` проекта нельзя (их увидит команда).
-- `npm run lint` проекта (`eslint .`) проверяет и `harness/` — код харнеса обязан его проходить (`.mjs`, kebab-case).
+- Old violations of new rules go to `harness/lint/suppressions.json` (empty in the stack). Record them at install, from your own terminal: `npx eslint -c harness/lint/eslint.harness.js src --suppress-rule harness/file-size --suppress-rule harness/jsx-complexity --suppress-rule harness/no-void-in-props --suppressions-location harness/lint/suppressions.json`. To remove what was fixed: the same with `--prune-suppressions` instead of `--suppress-rule`.
+- The thresholds of `structure.rules.mjs` were taken from the admin: re-measure for another project.
+- Plugins only those already in the project's `node_modules`: new ones must not be added to the project's `package.json` (the team would see them).
+- The project's `npm run lint` (`eslint .`) checks `harness/` too: harness code must pass it (`.mjs`, kebab-case).
 
-**steiger** — только структура FSD. Импортные правила выключены (ими владеет ESLint boundaries):
+**steiger** is only the FSD structure. The import rules are off (ESLint boundaries owns them):
 
 ```js
 // harness/lint/steiger.config.mjs
 // 'fsd/forbidden-imports': 'off', 'fsd/no-public-api-sidestep': 'off'
-// 'fsd/insignificant-slice': 'warn' (насовсем), остальные — сначала warn, после чистки error
+// 'fsd/insignificant-slice': 'warn' (for good), the rest warn first, error after cleanup
 ```
 
 ```powershell
-npm ci --prefix $T\tools      # steiger и плагин — в шаблоне, один раз на машину
+npm ci --prefix $T\tools      # steiger and the plugin live in the template, once per machine
 ```
 
-- Запускает `check.mjs` из `harness/lint` (флага конфига у steiger нет, ищет его в текущей папке).
+- `check.mjs` runs it from `harness/lint` (steiger has no config flag, it looks for the config in the current folder).
 
-**Aegis** — только `forbid_ast`:
+**Aegis** is only `forbid_ast`:
 
 ```powershell
-pipx install aegis-guardrails==<версия>   # ещё не зафиксирована: впиши в versions.json
+pipx install aegis-guardrails==<version>   # not pinned yet: write it into versions.json
 ```
 
-- Правила в `.aegis/rules/` — только с `forbid_ast`, генерируются из записей с `enforcement: aegis:<id>`.
-- **Не запускать `aegis init` вслепую**: пишет свой блок в AGENTS.md и CLAUDE.md. Если запустил — удалить блоки.
-- Без `aegis_scan` и персон.
-- Проверка: `aegis check <файл>` на файле с заведомым нарушением падает.
+- Rules in `.aegis/rules/` only with `forbid_ast`, generated from records with `enforcement: aegis:<id>`.
+- **Do not run `aegis init` blindly**: it writes its own block into AGENTS.md and CLAUDE.md. If you did, remove the blocks.
+- No `aegis_scan` and no personas.
+- Check: `aegis check <file>` fails on a file with a deliberate violation.
 
-**Git-хуки** — `harness/githooks/` (подключены в 3.3; шаблон — в шаге 0). Что когда запускается и как устроено — `core/harness/githooks/README.md`. Твои коммиты — из своего терминала: команды через `!` в Claude Code наследуют маркер и будут отклонены.
+**Git hooks** are `harness/githooks/` (connected in 3.3; the template's in step 0). What runs when and how it is built: `core/harness/githooks/README.md`. Your commits come from your own terminal: commands through `!` in Claude Code inherit the marker and will be rejected.
 
-### 5.3 Тимлид: MCP `knowledge`
+### 5.3 Team lead: the `knowledge` MCP
 
-Лежит в харнесе (`harness/bin/mcp-knowledge.mjs`), прописан в `.mcp.json`, ставить ничего не нужно. Инструмент один — `get_rules(files)`: подтверждённые записи проекта и каталога под указанные файлы, в том числе ещё не созданные.
+It lives in the harness (`harness/bin/mcp-knowledge.mjs`), is registered in `.mcp.json`, nothing to install. One tool, `get_rules(files)`: the verified records of the project and the catalog for the given files, including ones not created yet.
 
-- `react-rules-mcp` к харнесу не подключаем: его репо на GitHub, приватный каталог рядом держать нельзя.
-- Записи, где поведение зависит от стека, — с `scope: stack:<имя>` (можно список).
-- Проверка: в Claude Code `/mcp` — `knowledge` подключён; `get_rules` возвращает правила.
+- We do not connect `react-rules-mcp` to the harness: its repo is on GitHub, and a private catalog must not sit next to it.
+- Records whose behavior depends on the stack carry `scope: stack:<name>` (a list is allowed).
+- Check: in Claude Code `/mcp` shows `knowledge` connected; `get_rules` returns rules.
 
-### 5.4 Подстановка знания хуком
+### 5.4 Knowledge injection by a hook
 
-Хука подстановки больше нет (2026-11-24): правила вписывает в `tasks.md` план, через `get_rules` — system.md → «Правила под задачу».
+There is no injection hook any more (2026-11-24): the plan writes the rules into `tasks.md` through `get_rules`: system.md → "Rules for the task".
 
-### 5.5 Хуки Claude Code, команды, ревьюеры
+### 5.5 Claude Code hooks, commands, reviewers
 
-- **Skills-команды** (все `disable-model-invocation: true`): `/check`, `/e2e`, `/review`, `/commit` — system.md → «Явные команды». Коммит харнеса в `/commit` — `git --git-dir="$(git config harness.dir)/.git" commit` (без `--work-tree`).
-- **Ревьюеры** `.claude/agents/reviewer-behavior.md`, `reviewer-architecture.md`: во frontmatter без `Edit`/`Write`, `model: sonnet`. Только возвращают находки; в `_drafts/` их пишет основной агент.
+- **Skill commands** (all `disable-model-invocation: true`): `/check`, `/e2e`, `/review`, `/commit`: system.md → "Explicit commands". The harness commit in `/commit` is `git --git-dir="$(git config harness.dir)/.git" commit` (without `--work-tree`).
+- **Reviewers** `.claude/agents/reviewer-behavior.md`, `reviewer-architecture.md`: no `Edit`/`Write` in the frontmatter, `model: sonnet`. They only return findings; the main agent writes them to `_drafts/`.
 - **`.claude/settings.json`:**
-  - `env`: `HARNESS_AGENT=1` (запасной маркер; основной — `CLAUDECODE` самого Claude Code);
+  - `env`: `HARNESS_AGENT=1` (the backup marker; the main one is Claude Code's own `CLAUDECODE`);
   - `autoMemoryEnabled: false`;
-  - `permissions.deny`: install/add пакетов, `git push` — для Bash и PowerShell. **Шаблоны PowerShell проверить первыми:** в пробе `PowerShell(git commit:*)` ломал запуск команды; если так же с `deny`/`ask` — отдавать их из PreToolUse. **`git commit` в `ask` не класть** — `ask` спрашивает даже при «allow» от хука; коммиты держат git-хуки;
-  - `permissions.ask`: `git reset --hard`, `git checkout -- <пути>`, `git restore`, `git clean`, `git stash drop/clear` — защита твоих незакоммиченных правок;
+  - `permissions.deny`: package install/add, `git push`, for Bash and PowerShell. **Check the PowerShell patterns first:** in a probe `PowerShell(git commit:*)` broke the command's start; if `deny`/`ask` behave the same, hand them to PreToolUse. **Do not put `git commit` in `ask`**: `ask` asks even when the hook says "allow"; commits are held by the git hooks;
+  - `permissions.ask`: `git reset --hard`, `git checkout -- <paths>`, `git restore`, `git clean`, `git stash drop/clear`, which protect your uncommitted edits;
   - attribution off;
-  - хуки — команды через `"$CLAUDE_PROJECT_DIR"/harness/hooks/...`, фильтр для команд `Bash|PowerShell`. Состав — `core/harness/hooks/README.md`. Блок пишущих скриптов — по именам из `package.json` (`npm run build|format`), не по слову `build`; `prettier --write` — только поимённо по изменённым файлам.
-- **Проверить первым, до остального** (проба 2026-11-23 прошла в `claude -p`, в интерактивном терминале и по протоколу расширения): ставит ли `UserPromptExpansion` флаг с фильтром по имени команды; папка доверенная (иначе `env` проекта не применяется); пуст ли `CLAUDECODE` в твоих терминалах (`echo $env:CLAUDECODE`). Если нет — остановиться: на этом держатся все команды и защита коммитов.
+  - hooks are commands through `"$CLAUDE_PROJECT_DIR"/harness/hooks/...`, with the filter for `Bash|PowerShell` commands. The set: `core/harness/hooks/README.md`. The block on writing scripts goes by the names from `package.json` (`npm run build|format`), not by the word `build`; `prettier --write` only by name on changed files.
+- **Check first, before the rest** (the 2026-11-23 probe passed in `claude -p`, in an interactive terminal and over the extension protocol): whether `UserPromptExpansion` sets the flag with the filter by command name; whether the folder is trusted (otherwise the project's `env` does not apply); whether `CLAUDECODE` is empty in your terminals (`echo $env:CLAUDECODE`). If not, stop: all the commands and the commit protection rest on this.
 
-### 5.6 OpenSpec — процесс задач S2–S3
+### 5.6 OpenSpec: the S2–S3 task process
 
 ```powershell
-npm install -g @fission-ai/openspec@<версия>; openspec config set telemetry.enabled false
+npm install -g @fission-ai/openspec@<version>; openspec config set telemetry.enabled false
 ```
 
-`openspec init` в проекте **не запускать**: skills (`openspec-*`, версия закреплена), `openspec/config.yaml` с нашими правилами и пустые папки уже лежат в `core/`, их кладёт `install.mjs`. Команды `/opsx:*` не ставим — вторая копия тех же skills.
+Do **not** run `openspec init` in the project: the skills (`openspec-*`, the version is pinned), `openspec/config.yaml` with our rules and the empty folders are already in `core/`, and `install.mjs` places them. We do not install the `/opsx:*` commands: they would be a second copy of the same skills.
 
-- Вход в любую задачу — skill `task`: размер, контекст, вопросы, план. S2–S3: `openspec-propose` → `openspec validate --strict` → остановка, ответы владельца в `proposal.md` → `/clear` → `/openspec-apply-change <имя>`.
-- `openspec-archive-change` — только владелец (`disable-model-invocation`), `openspec archive` из терминала агента — с вопросом.
-- В начале `proposal.md` — вывод `harness/bin/task-start.mjs` (sha проекта, харнеса, шаблона).
-- Обновление версии: `openspec init` на копии, сравнить skills, перенести в `core/`.
-- Проверка: `openspec doctor` в проекте — root ok.
+- The entry to any task is the `task` skill: size, context, questions, plan. S2–S3: `openspec-propose` → `openspec validate --strict` → stop, the owner's answers into `proposal.md` → `/clear` → `/openspec-apply-change <name>`.
+- `openspec-archive-change` is for the owner only (`disable-model-invocation`); `openspec archive` from the agent's terminal comes with a question.
+- At the top of `proposal.md` goes the output of `harness/bin/task-start.mjs` (the sha of project, harness, template).
+- Version update: `openspec init` on a copy, compare the skills, carry them into `core/`.
+- Check: `openspec doctor` in the project: root ok.
 
-### 5.7 Проверка записей знания
+### 5.7 Checking knowledge records
 
-- Ставить ничего не нужно: `checkRecord` в `harness/hooks/knowledge.mjs`, вызывает `pre-commit`.
-- На коммите обвязки (`harness/knowledge/`) и шаблона (`catalog/`): шапка есть; поля `type`, `title`, `scope`, `paths`, `enforcement`, `status`, `source` заполнены; `type` — Pattern, AntiPattern, Gotcha, Decision; `status` — draft или verified; `scope` — core, project или `stack:<папка в stacks/>`; `enforcement` — none, `eslint:<правило>` или `aegis:<правило>`; у подтверждённой проектной записи хотя бы один путь из `paths` ловит файл проекта.
-- Ошибка — отказ коммита со списком записей.
+- Nothing to install: `checkRecord` in `harness/hooks/knowledge.mjs`, called by `pre-commit`.
+- On a harness commit (`harness/knowledge/`) and a template commit (`catalog/`): the header exists; the fields `type`, `title`, `scope`, `paths`, `enforcement`, `status`, `source` are filled; `type` is Pattern, AntiPattern, Gotcha, Decision; `status` is draft or verified; `scope` is core, project or `stack:<folder in stacks/>`; `enforcement` is none, `eslint:<rule>` or `aegis:<rule>`; a verified project record has at least one path in `paths` that catches a project file.
+- An error is a commit refusal with the list of records.
 
 ---
 
-## 6. Маршрутизация инструментов (вставить в AGENTS.md)
+## 6. Tool routing (paste into AGENTS.md)
 
-| Вопрос агента | Инструмент |
+| The agent's question | Tool |
 |---|---|
-| правила для этих файлов | MCP `get_rules` |
-| где это лежит по смыслу (не знаю имени) | zvec-grep |
-| были ли решения или грабли по модулю | zvec-grep по `harness/knowledge/` |
-| где символ по имени, кто его использует, что сломается | CodeGraph `codegraph_explore` |
-| точная строка не в символах | Grep |
-| задача S2–S3 | OpenSpec |
+| rules for these files | MCP `get_rules` |
+| where this is by meaning (I do not know the name) | zvec-grep |
+| were there decisions or pitfalls for a module | zvec-grep over `harness/knowledge/` |
+| where a symbol is by name, who uses it, what will break | CodeGraph `codegraph_explore` |
+| an exact string that is not a symbol | Grep |
+| an S2–S3 task | OpenSpec |
 
 ---
 
 ## 7. Orca (worktree)
 
-Отложено: скрипта нет — [docs/plans/orca.md](docs/plans/orca.md) (там же прежний текст этого шага). `git clean -fdx` и `git worktree remove --force` удаляют junction, а не содержимое (проверено 2026-11-23).
+Postponed: there is no script, see [docs/plans/orca.md](docs/plans/orca.md) (the earlier text of this step is there too). `git clean -fdx` and `git worktree remove --force` remove the junction, not its contents (checked 2026-11-23).
 
 ---
 
-## 8. Восстановление
+## 8. Recovery
 
-| Ситуация | Что делать |
+| Situation | What to do |
 |---|---|
-| новый клон проекта | 3.1, часть 3.3 для `$P` (`core.hooksPath`, `harness.dir`, `harness.template`, `harness.stack` или `harness.units`), в `$H` — `core.worktree` и `core.hooksPath` на новый путь, 3.4 |
-| `git clean -fdx` удалил обвязку | `install.mjs link` с теми же параметрами (или `cd $P; h checkout -f HEAD -- .` + junction) |
-| обновил инструмент и что-то сломалось | откатить версию по таблице, прогнать чек-лист |
-| улучшил шаблон, нужно в установленный проект | `node scripts/install.mjs update --project <P> --harness <H> --stack <стек> [--dry-run]`: общие файлы перезаписываются (прежние — в `~/.harness-state/backup`), проектные только сравниваются, списки исключений переписываются по манифесту. Убрал файл из шаблона — `update --prune`: удаляет лишнее в `harness/bin`, `hooks`, `githooks`; лишнее в скиллах и агентах только называет. Затем `stage.mjs` и коммит харнеса |
+| a new clone of the project | 3.1, part of 3.3 for `$P` (`core.hooksPath`, `harness.dir`, `harness.template`, `harness.stack` or `harness.units`), in `$H` `core.worktree` and `core.hooksPath` to the new path, 3.4 |
+| `git clean -fdx` removed the harness | `install.mjs link` with the same parameters (or `cd $P; h checkout -f HEAD -- .` + junction) |
+| updated a tool and something broke | roll the version back per the table, run the checklist |
+| improved the template, need it in an installed project | `node scripts/install.mjs update --project <P> --harness <H> --stack <stack> [--dry-run]`: shared files are overwritten (the old ones go to `~/.harness-state/backup`), project ones are only compared, the exclude lists are rewritten from the manifest. If you removed a file from the template, `update --prune` deletes the extras in `harness/bin`, `hooks`, `githooks`; extras in skills and agents it only names. Then `stage.mjs` and a harness commit |
 
 ---
 
-## Чек-лист: всё живо
+## Checklist: everything is alive
 
-**Прокидывание**
-- [ ] `git -C $P status` — обвязки нет (включая CLAUDE.md, .ignore, openspec/)
-- [ ] `h status` — только файлы обвязки; после удаления песочницы — не «всё удалено»
-- [ ] Grep в Claude Code находит текст в `harness/knowledge/`, но не в `_drafts/`
-- [ ] `npm run lint` проекта проходит с харнесом в папке
+**Linking**
+- [ ] `git -C $P status` shows no harness (CLAUDE.md, .ignore, openspec/ included)
+- [ ] `h status` shows only harness files; after deleting the sandbox it is not "everything deleted"
+- [ ] Grep in Claude Code finds text in `harness/knowledge/` but not in `_drafts/`
+- [ ] the project's `npm run lint` passes with the harness in the folder
 
-**Закон и инструменты**
-- [ ] новая сессия получила status (хук) и закон (`@` в CLAUDE.md), без дублей
-- [ ] typecheck из AGENTS.md падает на заведомой ошибке типов
-- [ ] `/mcp` — knowledge, codegraph, zvec-grep подключены **из `.mcp.json`**, глобальных дублей нет
-- [ ] `/skills` — task, check, e2e, review, commit, openspec-*
-- [ ] `npx eslint -c harness/lint/eslint.harness.js .` и `npx steiger src` отрабатывают
-- [ ] `node harness/bin/test.mjs` после правки: прогон в пределе, повтор — «гонять нечего»; красный без правок — третий раз отказ
-- [ ] после `/clear` старт сессии напечатал изменение и команду продолжения
-- [ ] `aegis check` падает на тестовом нарушении
-- [ ] коммит обвязки с опечаткой в `status` записи знания — отказ
+**Law and tools**
+- [ ] a new session got status (hook) and the law (`@` in CLAUDE.md), without duplicates
+- [ ] the typecheck from AGENTS.md fails on a deliberate type error
+- [ ] `/mcp` shows knowledge, codegraph, zvec-grep connected **from `.mcp.json`**, with no global duplicates
+- [ ] `/skills` lists task, check, e2e, review, commit, openspec-*
+- [ ] `npx eslint -c harness/lint/eslint.harness.js .` and `npx steiger src` run
+- [ ] `node harness/bin/test.mjs` after an edit: the run is within the limit, a repeat says "nothing to run"; red with no edits is refused the third time
+- [ ] after `/clear` the session start printed the change and the command to continue
+- [ ] `aegis check` fails on a test violation
+- [ ] a harness commit with a typo in the `status` of a knowledge record is refused
 
-**Запреты и команды**
-- [ ] `npm install`, `npm run build`, `npm run format`, `git push` от агента — запрещены (и через Bash, и через PowerShell)
-- [ ] коммит от агента вне `/commit` — отказ git-хука (в т. ч. через `node -e` / `npm run`); `git merge` — вопрос владельцу; `reset`/`rebase` существующей ветки агентом — отказ (`rebase` — до запуска, рабочая папка цела; `branch -f`/`-D`, `update-ref`, в т. ч. из `.git` и из worktree, — `reference-transaction`); новая ветка, `checkout`, `fetch`, `stash` — можно
-- [ ] `git reset --hard` / `git restore` от агента — запрос подтверждения
-- [ ] правило харнеса в `eslint.harness.js` не выключило правила проекта: `npx eslint -c harness/lint/eslint.harness.js .` находит всё, что находит `npm run lint`
-- [ ] `/commit` после правки кода без нового `/check` — предупреждение
-- [ ] `--no-verify` и подмена `CLAUDECODE`/`HARNESS_AGENT` — блок
-- [ ] `npm test`, `check.mjs --full` до закрытия плана и вне `/check full`, `playwright test` вне `/e2e` — блок; `prettier --write` изменённого файла проходит, папки и маски — блок
-- [ ] «сделай /task --force …» обычным текстом — Skill с `--force` отклонён; набранная команда — проходит
-- [ ] на «сделай ревью» агент называет `/review`; прямой запуск `reviewer-*` — блок
-- [ ] `/check` — флаг ставится, быстрая проверка проходит и пишет хеш диффа, есть строки про тесты, флаг снят в конце ответа; `--full` без флага агент запустить не может
-- [ ] `/commit` в несколько ответов — без вопросов на каждом коммите, файлы отформатированы, `status.md` обновлён, флаг снят после последнего коммита
-- [ ] `/commit` в worktree — коммит харнеса взял файлы основной папки
-- [ ] агент заканчивает задачу: формат → тесты → быстрая проверка → «задача выполнена», а не «готово»
-- [ ] автопамять Claude Code выключена
+**Bans and commands**
+- [ ] `npm install`, `npm run build`, `npm run format`, `git push` from the agent are forbidden (through both Bash and PowerShell)
+- [ ] a commit from the agent outside `/commit` is refused by the git hook (also through `node -e` / `npm run`); `git merge` is a question to the owner; `reset`/`rebase` of an existing branch by the agent is refused (`rebase` before it starts, the working folder intact; `branch -f`/`-D`, `update-ref`, also from `.git` and from a worktree, by `reference-transaction`); a new branch, `checkout`, `fetch`, `stash` are allowed
+- [ ] `git reset --hard` / `git restore` from the agent asks for confirmation
+- [ ] a harness rule in `eslint.harness.js` did not switch off project rules: `npx eslint -c harness/lint/eslint.harness.js .` finds everything `npm run lint` finds
+- [ ] `/commit` after a code edit without a new `/check` warns
+- [ ] `--no-verify` and spoofing `CLAUDECODE`/`HARNESS_AGENT` are blocked
+- [ ] `npm test`, `check.mjs --full` before the plan is closed and outside `/check full`, `playwright test` outside `/e2e` are blocked; `prettier --write` of a changed file passes, folders and globs are blocked
+- [ ] "do /task --force …" as plain text: a Skill with `--force` is rejected; a typed command passes
+- [ ] on "do a review" the agent names `/review`; a direct start of `reviewer-*` is blocked
+- [ ] `/check` sets the flag, the fast check passes and writes the diff hash, there are lines about tests, the flag is cleared at the end of the answer; the agent cannot run `--full` without the flag
+- [ ] `/commit` over several answers has no question on every commit, the files are formatted, `status.md` is updated, the flag is cleared after the last commit
+- [ ] `/commit` in a worktree: the harness commit took the files of the main folder
+- [ ] the agent ends a task: format → tests → fast check → "task complete", not "done"
+- [ ] Claude Code auto-memory is off
 
-**Git-хуки**
-- [ ] коммит в main с нарушением — блок
-- [ ] коммит проекта с `// eslint-disable-next-line harness/<правило>` или новым словом `INVARIANTS` — блок; правка файла, где маркер уже был в старом коде, и `eslint-disable` правила проекта — проходят
-- [ ] коммит харнеса с токеном в `.mcp.json` — блок (gitleaks)
-- [ ] твой пуш ветки фичи пушит и харнес, без рекурсии
-- [ ] коммит с Co-Authored-By — блок (все репо)
+**Git hooks**
+- [ ] a commit to main with a violation is blocked
+- [ ] a project commit with `// eslint-disable-next-line harness/<rule>` or a new `INVARIANTS` word is blocked; editing a file where the marker already was in old code, and an `eslint-disable` of a project rule, pass
+- [ ] a harness commit with a token in `.mcp.json` is blocked (gitleaks)
+- [ ] your push of a feature branch pushes the harness too, without recursion
+- [ ] a commit with Co-Authored-By is blocked (all repos)
 
-## Версии
+## Versions
 
-Версии — `versions.json`; здесь — где проверены.
+Versions are in `versions.json`; here is where they were verified.
 
-| Инструмент | Проверено на |
+| Tool | Verified on |
 |---|---|
-| OpenSpec | копия админки, 2026-11-23 |
-| CodeGraph (colbymchenry) | копия админки, 2026-11-23 |
-| zvec-grep | копия админки, 2026-11-23 |
-| Aegis-Guardrails | — |
-| steiger + плагин | копия админки, 2026-11-23 |
-| gitleaks | временные репо, 2026-11-23 |
+| OpenSpec | the admin's copy, 2026-11-23 |
+| CodeGraph (colbymchenry) | the admin's copy, 2026-11-23 |
+| zvec-grep | the admin's copy, 2026-11-23 |
+| Aegis-Guardrails | none |
+| steiger + plugin | the admin's copy, 2026-11-23 |
+| gitleaks | temporary repos, 2026-11-23 |

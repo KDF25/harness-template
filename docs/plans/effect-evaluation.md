@@ -1,78 +1,78 @@
-# План: оценка эффекта обвязки
+# Plan: evaluating the harness's effect
 
-**Статус: отложено (не отвергнуто), 30.11.** Владелец: «не до экспериментов было». Перенесено из `docs/system.md` дословно; P-080 — поправка 30.11.
+**Status: postponed (not rejected), 30.11.** The owner: "there was no time for experiments". Moved verbatim from `docs/system.md`; P-080 is the 30.11 correction.
 
-Что уже есть для этого:
-- `scripts/metrics.mjs` — метрики сессий по `docs/history/runs/*.json` → `docs/history/metrics.csv`. Им сделано сравнение «старая обвязка против новой»: post-tracking-1 и post-tracking-2 (та же задача с той же базы).
-- `harness/bin/task-start.mjs` — при старте задачи пишет в `proposal.md`:
-  - `base: <sha проекта>` — коммит, от которого начата работа;
-  - `harness: <sha $H>`, `template: <sha $T>`, `mcp: <sha react-rules-mcp>` — состояние обвязки на старте.
+What already exists for this:
+- `scripts/metrics.mjs`: session metrics from `docs/history/runs/*.json` → `docs/history/metrics.csv`. It produced the "old harness against new" comparison: post-tracking-1 and post-tracking-2 (the same task from the same base).
+- `harness/bin/task-start.mjs`: at task start it writes into `proposal.md`:
+  - `base: <project sha>`: the commit the work started from;
+  - `harness: <sha $H>`, `template: <sha $T>`, `mcp: <sha react-rules-mcp>`: the state of the harness at the start.
 
-  Нужно, чтобы повторить задачу с той же обвязкой. `archive` — только после мержа ветки в main проекта; архив не удалять — это задачи для повторных прогонов.
-- `experiments/` — место для записей прогонов (пока пусто).
-- `scripts/experiment.mjs` — **ещё не написан**.
+  Needed to repeat the task with the same harness. `archive` only after the branch is merged into the project's main; do not delete the archive: these are tasks for repeat runs.
+- `experiments/`: the place for run records (empty for now).
+- `scripts/experiment.mjs`: **not written yet**.
 
-Связанное в устройстве системы: ревьюеры на `model: sonnet` — качество сверять здесь; все MCP только в `.mcp.json` харнеса, чтобы ветка «без обвязки» не получала инструменты через глобальный конфиг; `harness.template` в прогонах указывает на архив шаблона нужной версии.
+Related, in the system design: reviewers on `model: sonnet`, to compare quality here; all MCP only in the harness `.mcp.json`, so the "without the harness" branch does not get tools through a global config; `harness.template` in the runs points to the template archive of the needed version.
 
-## Оценка эффекта
+## Effect evaluation
 
-Меряем, помогает ли обвязка, на реальных задачах из архива OpenSpec. Это серия прогонов, а не разовая проверка: каждый прогон записывается.
+We measure whether the harness helps, on real tasks from the OpenSpec archive. This is a series of runs, not a one-off check: every run is recorded.
 
-### Подготовка (`scripts/experiment.mjs`)
+### Preparation (`scripts/experiment.mjs`)
 
-1. Берём заархивированное изменение (`openspec/changes/archive/<имя>/`) — в нём proposal, tasks, спеки и sha на старте: `base`, `harness`, `template`, `mcp`.
-2. Две папки от `base` — **не** `git worktree add` и не клон: связанный worktree и клон видят всю историю репо, включая будущее решение задачи (`git log --all`, `git show main:<файл>`). Вместо этого `git archive base` проекта в папку + `git init` + один коммит «base», чтобы работал `git diff`. Orca setup-скрипт не использовать — он подключает текущие `knowledge/` и `openspec/`.
-   - **с обвязкой** — харнес, шаблон (catalog) и MCP **ровно в состоянии на старте задачи**: `git archive <sha>` каждого репо; MCP запускается из архива; в папке прогона — тот же конфиг git, что делает install (exclude, `core.hooksPath`, `harness.dir` на временный репо харнеса из архива, `harness.template` на архив шаблона). Иначе в `knowledge/` и `catalog/` уже лежат уроки этой самой задачи — обвязка «знает ответ». Не `h checkout`: он трогает основной харнес;
-   - **без обвязки** — только код проекта.
-3. В обеих — `npm ci`; в «с обвязкой» — индексация zvec-grep и CodeGraph (индексы в архив не попадают; пустой индекс = инструмент «не вызывался» по ложной причине).
-4. Папки называются **A** и **B**, раскладку знает только скрипт. Вслепую оценивается только **дифф, выгруженный скриптом без путей харнеса**: в самих папках сразу видно, где AGENTS.md и `harness/`.
-5. **Обе** — в изолированных профилях Claude Code (свой `CLAUDE_CONFIG_DIR` на каждую), чтобы различалась только обвязка, а не глобальный CLAUDE.md, личные skills и память. MCP: «с» — `--strict-mcp-config --mcp-config .mcp.json`; «без» — `--strict-mcp-config` без серверов.
+1. Take an archived change (`openspec/changes/archive/<name>/`): it holds the proposal, tasks, specs and the start shas: `base`, `harness`, `template`, `mcp`.
+2. Two folders from `base`, **not** `git worktree add` and not a clone: a linked worktree and a clone see the whole repo history, including the future solution of the task (`git log --all`, `git show main:<file>`). Instead, `git archive base` of the project into a folder + `git init` + one "base" commit so `git diff` works. Do not use the Orca setup script: it connects the current `knowledge/` and `openspec/`.
+   - **with the harness**: the harness, the template (catalog) and MCP **exactly as at the task start**: `git archive <sha>` of each repo; MCP starts from the archive; the run folder gets the same git config that install makes (exclude, `core.hooksPath`, `harness.dir` pointing to a temporary harness repo from the archive, `harness.template` to the template archive). Otherwise `knowledge/` and `catalog/` already hold the lessons of this very task, and the harness "knows the answer". Not `h checkout`: it touches the main harness;
+   - **without the harness**: only the project's code.
+3. In both, `npm ci`; in "with the harness", zvec-grep and CodeGraph indexing (indexes do not get into the archive; an empty index means the tool "was not called" for a false reason).
+4. The folders are called **A** and **B**, and only the script knows the layout. Only the **diff exported by the script without harness paths** is judged blind: in the folders themselves it is at once visible where AGENTS.md and `harness/` are.
+5. **Both** run in isolated Claude Code profiles (their own `CLAUDE_CONFIG_DIR` each), so only the harness differs, not the global CLAUDE.md, personal skills and memory. MCP: "with" is `--strict-mcp-config --mcp-config .mcp.json`; "without" is `--strict-mcp-config` with no servers.
 
-### Протокол прогона
+### Run protocol
 
-- Одна и та же модель. Две формулировки задачи, обе прогоняются: (а) proposal + tasks (галочки сняты) — «с» через OpenSpec, «без» текстом; (б) **исходная формулировка владельца** — так видна польза харнеса в сборе контекста, которую proposal/tasks прячут, потому что уже содержат путь решения.
-- До конца прогона **не вмешиваться**. Если агент не может продолжить без ответа — только заготовленный текст ответа, одинаковый для обеих папок.
-- По 2–3 прогона на условие: разброс между прогонами одной модели сравним с эффектом.
-- Варианты для отдельных вопросов: «только подстановка знания хуком» против «только MCP».
-- После — замеры `scripts/metrics.mjs`: описание прогона — json, расшифровки ищет в `transcripts/` рядом с шаблоном и в `~/.claude/projects`.
+- The same model. Two task wordings, both are run: (a) proposal + tasks (checkmarks cleared): "with" via OpenSpec, "without" as text; (b) **the owner's original wording**: this shows the harness's benefit in collecting context, which proposal/tasks hide because they already contain the path to the solution.
+- Do **not** intervene until the run ends. If the agent cannot continue without an answer, give only a prepared answer text, identical for both folders.
+- 2–3 runs per condition: the spread between runs of one model is comparable to the effect.
+- Variants for separate questions: "only knowledge injection by a hook" against "only MCP".
+- Afterwards, `scripts/metrics.mjs` measurements: the run description is a json, transcripts are looked for in `transcripts/` next to the template and in `~/.claude/projects`.
 
-### Метрики
+### Metrics
 
-**Главные — объективные:**
+**Main, objective:**
 
-| Метрика | Откуда |
+| Metric | Source |
 |---|---|
-| **скрытые тесты решения проходят** — unit и e2e из настоящего коммита-решения (мерж ветки), которых агент не видел; скрипт кладёт их в обе папки после прогона | прогон после |
-| полный набор проверок проходит | прогон после, на обеих папках одним набором |
-| e2e по задаче проходят | прогон после |
-| находки `/review` по серьёзности | `/review` на обеих папках |
-| повторы известных антипаттернов (срабатывания правил с `enforcement`) | прогон после |
+| **hidden tests of the solution pass**: unit and e2e from the real solution commit (the branch merge) that the agent did not see; the script puts them into both folders after the run | run afterwards |
+| the full suite of checks passes | run afterwards, on both folders with one set |
+| the task's e2e pass | run afterwards |
+| `/review` findings by severity | `/review` on both folders |
+| repeats of known antipatterns (firings of rules with `enforcement`) | run afterwards |
 
-**Вспомогательные:**
+**Auxiliary:**
 
-| Группа | Метрика | Откуда |
+| Group | Metric | Source |
 |---|---|---|
-| Приёмка | оценка диффа вслепую; сколько пунктов `tasks.md` выполнено без замечаний | владелец |
-| Время | от старта до конца; число ходов агента | транскрипт |
-| Токены | input / output / cache read; стоимость; число сжатий контекста | транскрипт |
-| Инструменты | вызовы по каждому (Read, Grep, Glob, Edit, Write, Bash, PowerShell, субагенты); вызовы инструментов обвязки — **используются ли вообще**; файлов прочитано / уникальных / повторно; неудачные вызовы; подстановки знания хуком | транскрипт |
-| Итерации | сколько раз падали lint / typecheck / тесты до зелёного | транскрипт |
-| Объём | файлов изменено; строк +/−; файлы вне задачи | git diff от `base` |
-| Чистота | предупреждения eslint (проект и харнес отдельно), steiger, prettier, ошибки typecheck; покрытие изменённых файлов | прогон после |
+| Acceptance | a blind assessment of the diff; how many `tasks.md` items were done without remarks | owner |
+| Time | from start to end; the number of agent turns | transcript |
+| Tokens | input / output / cache read; cost; the number of context compactions | transcript |
+| Tools | calls per tool (Read, Grep, Glob, Edit, Write, Bash, PowerShell, subagents); calls of harness tools: **are they used at all**; files read / unique / repeated; failed calls; knowledge injections by a hook | transcript |
+| Iterations | how many times lint / typecheck / tests failed before going green | transcript |
+| Size | files changed; lines +/−; files outside the task | git diff from `base` |
+| Cleanliness | eslint warnings (project and harness separately), steiger, prettier, typecheck errors; coverage of the changed files | run afterwards |
 
-### Запись
+### Record
 
 ```
 template/experiments/
-├── index.md                              # сводная таблица всех прогонов
-└── <дата>-<проект>-<изменение>/
-    ├── run.md                            # base, sha harness/template/mcp на старте, модель, формулировка (а/б), номер прогона, размер S2/S3
-    ├── a.json  b.json  mapping.json      # вывод metrics.mjs; раскладка A/B — открыть после оценки
-    └── verdict.md                        # оценка: что лучше, что сломалось, что поправить в обвязке
+├── index.md                              # the summary table of all runs
+└── <date>-<project>-<change>/
+    ├── run.md                            # base, harness/template/mcp shas at start, model, wording (a/b), run number, size S2/S3
+    ├── a.json  b.json  mapping.json      # the output of metrics.mjs; the A/B layout: open after the assessment
+    └── verdict.md                        # the assessment: what is better, what broke, what to fix in the harness
 ```
 
-- **Версия обвязки — обязательно**: без неё не понять, какая версия харнеса дала результат.
-- В `verdict.md` отмечать: время и итерации частично объясняются правилами обвязки (в «с» запрещены полные прогоны тестов, в «без» — нет), а не только знанием.
-- «e2e по задаче» для старых задач может не быть — тогда опора на скрытые тесты решения.
-- Серия из 3+ изменений разного размера (S2 и S3), выводы — по `index.md`, не по одному прогону.
-- Инструмент обвязки, который в серии почти не вызывается **при непустом индексе**, — кандидат на удаление или на правку маршрутизации в AGENTS.md.
+- **The harness version is mandatory**: without it you cannot tell which harness version gave the result.
+- In `verdict.md` note: time and iterations are partly explained by the harness rules (in "with", full test runs are forbidden, in "without" they are not), and not only by knowledge.
+- An "e2e for the task" may not exist for old tasks: then rely on the hidden tests of the solution.
+- A series of 3+ changes of different sizes (S2 and S3), with conclusions from `index.md`, not from one run.
+- A harness tool that is almost never called in the series **with a non-empty index** is a candidate for removal or for a routing fix in AGENTS.md.

@@ -1,67 +1,67 @@
-# 2026-11-26 · Обвязка в третьем проекте (next-app), стек Next
+# 2026-11-26 · The harness in a third project (next-app), the Next stack
 
 | | |
 |---|---|
-| Период | 26.11 17:57–19:15 UTC (20:57–22:15 МСК) |
-| Версии | шаблон `b043675` → коммит этой итерации; обвязка next-app — новый репо `<you>/next-app-harness`, `5bc662b`; проект next-app `446d033` → `9dab9e3` (+ ветка `archive/agent-docs` = `446d033`) |
-| Задача-замер | нет: установка. Цена — фазы `2026-11-26-next-app-*` в [author](runs/author.json) |
-| Статус | **принята**, коммиты по «делай сам» владельца, пуш за ним |
-| Источники | `author/c6be2273` (после третьего сжатия) |
+| Period | 26.11 17:57–19:15 UTC (20:57–22:15 MSK) |
+| Versions | template `b043675` → this iteration's commit; the next-app harness is a new repo `<you>/next-app-harness`, `5bc662b`; the next-app project `446d033` → `9dab9e3` (+ branch `archive/agent-docs` = `446d033`) |
+| Measured task | none: an install. The price is the phases `2026-11-26-next-app-*` in [author](runs/author.json) |
+| Status | **accepted**, commits on the owner's "do it yourself", the push is his |
+| Sources | `author/c6be2273` (after the third compaction) |
 
-## Было
+## Was
 
-Обвязка в двух проектах на стеке `frontend-vite-fsd`. Стек `frontend-next-fsd` в шаблоне пустой, хотя 54 записи каталога уже со `scope` next. В next-app — свои документы для агентов: `AGENTS.md` (миграция с прежнего приложения по этапам, правила эталона-админки), `CLAUDE.md`, `docs/` — 75 файлов, ~6000 строк (решения D1–D55, ~35 аудитов этапов, план миграции, антипаттерны на 897 строк).
+The harness in two projects on the `frontend-vite-fsd` stack. The `frontend-next-fsd` stack in the template is empty, although 54 catalog records already have the next `scope`. next-app has its own documents for agents: `AGENTS.md` (the migration from the previous app by stages, the rules of the admin reference), `CLAUDE.md`, `docs/`: 75 files, ~6000 lines (decisions D1–D55, ~35 stage audits, the migration plan, antipatterns of 897 lines).
 
-## Решили [решение владельца]
+## Decided [owner's decision]
 
-- Тот же порядок, что в vite-platform: план → замер → остановка 1 → чистка `main` → прокидка → остановка 2 → коммиты («5а»).
-- Документы — в ветку `archive/agent-docs` («1а»); `docs/audit/` читать ради знания («3б», +0,5…1 млн к оценке).
-- Стек Next — разница к Vite-стеку, не с нуля («2а»).
-- На остановке 1 всё «а»: черновики подтвердить, эталоны по ранней истории, блок Next — в `AGENTS.md` обвязки, `typo-in-layer-name` выключить, правило «`shared` — только по задаче» — в инварианты.
-- Репо обвязки на GitHub создал владелец; «делай сам» — коммиты без отдельного «да».
+- The same order as in vite-platform: plan → measurement → stop 1 → clean `main` → link → stop 2 → commits ("5a").
+- Documents go to the branch `archive/agent-docs` ("1a"); read `docs/audit/` for knowledge ("3b", +0.5…1 M to the estimate).
+- The Next stack is a difference from the Vite stack, not from scratch ("2a").
+- At stop 1 everything is "a": confirm the drafts, references by early history, the Next block goes into the harness `AGENTS.md`, switch off `typo-in-layer-name`, the rule "`shared` only by the task" goes into the invariants.
+- The owner created the harness repo on GitHub; "do it yourself" means commits without a separate "yes".
 
-## Отвергли
+## Rejected
 
-`agentRules: false` в `next.config.ts` (правка проекта); переносить описания экранов `migration/flows/*`, `_bugs` (баги прежнего приложения), `stages`, `status` — устарели или про миграцию; находку аудита про `ResizeObserver`/`IntersectionObserver` — заглушки уже в `setup.ts`.
+`agentRules: false` in `next.config.ts` (a project edit); moving the screen descriptions `migration/flows/*`, `_bugs` (bugs of the previous app), `stages`, `status`: outdated or about the migration; an audit finding about `ResizeObserver`/`IntersectionObserver`: the stubs are already in `setup.ts`.
 
-## Сделали
+## Done
 
-- Стек `frontend-next-fsd` (7 файлов): конфиг проекта `eslint.config.mjs`; файлы маршрутов Next (`src/app/**/{page,layout,template,default,loading,error,global-error,not-found}.tsx`) не считаются обёртками; `sitemap`/`robots`/`manifest` — без `file-size`; `tsc --noEmit`; `formatPattern` + `messages/`, `config/`; `sharedPattern` под `src/app/(test|msw|__providers)`; steiger без `typo-in-layer-name`; закон стека — серверные компоненты по умолчанию, `server-only`.
-- Каталог: 4 новые записи (`server-only-entry`, `next-agent-rules-block`, `ssr-browser-api`, `crlf-from-scripts`); `file-size`, `decompose-by-meaning`, `vitest-drive-letter` — и для Next.
-- Обвязка next-app: 12 записей из документов (в том числе `load-error-open` — для проекта решено: `DataState`; `new-namespace-checklist` перекрывает каталожную с путями Vite) + 8 эталонов; закон с проверенными командами и дословным блоком Next; README с фактами; 30 старых нарушений в `suppressions.json`.
-- Проект: ветка `archive/agent-docs`, в `main` один коммит `chore: remove agent docs from the repository` (77 файлов).
+- The `frontend-next-fsd` stack (7 files): the project config `eslint.config.mjs`; Next route files (`src/app/**/{page,layout,template,default,loading,error,global-error,not-found}.tsx`) do not count as wrappers; `sitemap`/`robots`/`manifest` are without `file-size`; `tsc --noEmit`; `formatPattern` + `messages/`, `config/`; `sharedPattern` for `src/app/(test|msw|__providers)`; steiger without `typo-in-layer-name`; the stack law: server components by default, `server-only`.
+- The catalog: 4 new records (`server-only-entry`, `next-agent-rules-block`, `ssr-browser-api`, `crlf-from-scripts`); `file-size`, `decompose-by-meaning`, `vitest-drive-letter` also for Next.
+- The next-app harness: 12 records from the documents (including `load-error-open`, decided for the project: `DataState`; `new-namespace-checklist` overrides the catalog one with Vite paths) + 8 references; the law with verified commands and a verbatim Next block; a README with facts; 30 old violations in `suppressions.json`.
+- Project: the branch `archive/agent-docs`, one commit in `main`, `chore: remove agent docs from the repository` (77 files).
 
-## Стало
+## Became
 
-| Замер в next-app | Итог |
+| Measurement in next-app | Result |
 |---|---|
-| ESLint обвязки, старые | 30 в 15 файлах: `file-size` 10, `jsx-complexity` 10, `no-void-in-props` 9, `no-pass-through` 1; предупреждений 34 |
-| ESLint проекта | 0 ошибок; 7 `no-img-element`, 4 `exhaustive-deps`, 3 лишних `disable` |
-| steiger | 133 предупреждения (`insignificant-slice` 75, `segments-by-purpose` 57); `src/app` — 0 |
-| правила структуры | 57 образцов — 0 расхождений; маршруты Next — молчат, `__providers` — ловится |
-| разбор команд (151 случай) | без расхождений |
-| индексы | CodeGraph 10 с; zvec 2498 файлов за 22 с |
-| быстрая проверка | зелёная, 20 с (typecheck 14) |
-| `test.mjs` после правки | 9 файлов, 31 тест, 40 с; повтор — «гонять нечего» |
-| `pre-commit`: след обвязки / без флага | отказ / отказ |
-| блок Next | `hasCurrentAgentRules` по `AGENTS.md` обвязки — true |
-| `get_rules` по маршруту Next | записи проекта и каталога со scope next |
-| `--full` | **красный**, 390 с: ESLint 39, steiger 5, тесты 341. Старое падение `catalog-premium.test.tsx` (тест ищет вкладку «AI Auto-Selection» после переделки каталога; падает и отдельно) и нестабильный `documents.test.tsx` (отдельно зелёный). Первый починен после остановки 2 (`811e15c`): полный набор 741/741 (P-102) |
+| harness ESLint, old ones | 30 in 15 files: `file-size` 10, `jsx-complexity` 10, `no-void-in-props` 9, `no-pass-through` 1; warnings 34 |
+| the project's ESLint | 0 errors; 7 `no-img-element`, 4 `exhaustive-deps`, 3 unneeded `disable` |
+| steiger | 133 warnings (`insignificant-slice` 75, `segments-by-purpose` 57); `src/app`: 0 |
+| structure rules | 57 samples: 0 mismatches; Next routes are silent, `__providers` is caught |
+| command parsing (151 cases) | no mismatches |
+| indexes | CodeGraph 10 s; zvec 2498 files in 22 s |
+| fast check | green, 20 s (typecheck 14) |
+| `test.mjs` after an edit | 9 files, 31 tests, 40 s; a repeat says "nothing to run" |
+| `pre-commit`: harness trace / no flag | refusal / refusal |
+| the Next block | `hasCurrentAgentRules` on the harness `AGENTS.md`: true |
+| `get_rules` for a Next route | project and catalog records with scope next |
+| `--full` | **red**, 390 s: ESLint 39, steiger 5, tests 341. The old failure of `catalog-premium.test.tsx` (the test looks for the "AI Auto-Selection" tab after the catalog rework; it fails alone too) and the flaky `documents.test.tsx` (green alone). The first was fixed after stop 2 (`811e15c`): full suite 741/741 (P-102) |
 
-## Цена изменения
+## Price of the change
 
-| Часть | Активно / окно, мин | Вес, млн | Проверки, мин |
+| Part | Active / window, min | Weight, M | Checks, min |
 |---|---|---|---|
-| разбор и план | 2,5 / 7,7 | 0,23 | 0 |
-| установка и проверка | 36,8 / 55,5 | 3,68 | 9,5 |
-| коммиты и история | 15 / 15 | 0,29 | 0 |
+| reading and plan | 2.5 / 7.7 | 0.23 | 0 |
+| install and check | 36.8 / 55.5 | 3.68 | 9.5 |
+| commits and history | 15 / 15 | 0.29 | 0 |
 
-Итого ~54 мин активно, ~4,2 млн при оценке 6,5–9 млн; vite-platform — ~55 мин, 5,0 млн. Дешевле: разница к готовому стеку, 30 старых нарушений вместо 184, документы читались выжимкой (аудит — 269 строк находок вместо 1543 строк таблиц). Разговор об оценке до команды «составь план» в фазы не вошёл. Последняя фаза обрезана 19:15.
+Total ~54 min active, ~4.2 M against an estimate of 6.5–9 M; vite-platform was ~55 min, 5.0 M. Cheaper: the difference from a ready stack, 30 old violations instead of 184, the documents read as a digest (the audit: 269 lines of findings instead of 1543 lines of tables). The conversation about the estimate before the "make a plan" command is not in the phases. The last phase is cut at 19:15.
 
-## Оговорки
+## Caveats
 
-Задачи на обвязке в next-app ещё не было. `link` взял застейдженное при `prepare` — правки после него пришлось копировать (P-098). Два отказа классификатора auto mode (P-101).
+There was no task on the harness in next-app yet. `link` took what was staged at `prepare`: edits after it had to be copied (P-098). Two refusals of the auto mode classifier (P-101).
 
-## Не проверено
+## Not checked
 
-Живая сессия агента в next-app; `/e2e` с остановленным `next dev`; поведение блока Next после обновления Next (P-100).
+A live agent session in next-app; `/e2e` with `next dev` stopped; the behavior of the Next block after a Next update (P-100).

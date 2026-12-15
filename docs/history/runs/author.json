@@ -1,8 +1,8 @@
 {
 	"id": "author",
-	"task": "работа автора обвязки",
+	"task": "the harness author's work",
 	"project": "harness",
-	"conditions": "одна сессия с двумя сжатиями; в окно попадают ожидания фоновых прогонов",
+	"conditions": "one session with two compactions; the window includes waits for background runs",
 	"phases": [
 		{
 			"name": "2026-11-22-audit",

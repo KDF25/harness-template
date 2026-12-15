@@ -1,32 +1,32 @@
-# План: Orca worktree
+# Plan: Orca worktree
 
-**Статус: отложено, 30.11.** Скрипта `scripts/orca-setup.mjs` нет (шаг 7 «Порядка сборки», см. [history/2026-11-30-system-cleanup.md](../history/2026-11-30-system-cleanup.md)). Перенесено дословно из `docs/system.md` («Orca worktree») и `SETUP.md` (§7). Junction и `git clean` проверены в пробе 2026-11-23.
+**Status: postponed, 30.11.** The script `scripts/orca-setup.mjs` does not exist (step 7 of the "Build order", see [history/2026-11-30-system-cleanup.md](../history/2026-11-30-system-cleanup.md)). Moved verbatim from `docs/system.md` ("Orca worktree") and `SETUP.md` (§7). The junction and `git clean` were checked in a probe on 2026-11-23.
 
 ## Orca worktree
 
-Orca → настройки репозитория → Setup Script: `node D:/projects/harness/template/scripts/orca-setup.mjs` (не `orca.yaml` — он в репо проекта). Скрипт берёт `ORCA_ROOT_PATH`:
+Orca → repository settings → Setup Script: `node D:/projects/harness/template/scripts/orca-setup.mjs` (not `orca.yaml`: it lives in the project's repo). The script takes `ORCA_ROOT_PATH`:
 
-| Что | Как |
+| What | How |
 |---|---|
-| `harness/knowledge/` | junction на основную папку |
-| `openspec/` | junction на основную папку (у каждой ветки своя подпапка в `changes/`) |
-| AGENTS.md, CLAUDE.md, .ignore, .mcp.json, .claude (без skills), .agents, .aegis, остальной harness | копия |
-| `.claude/skills` | junction на `.agents/skills` этого worktree |
-| `node_modules` | `npm ci` — зависимости проекта, без них проверки не работают (это не «ставить зависимости»: состав не меняется) |
-| индекс кода (zvec-grep, CodeGraph) | `codegraph init` (админка: ~20 с, 75 МБ); zvec-grep `zg --index` (админка: 11 с, 57 МБ; первый раз +30 с на модель) |
+| `harness/knowledge/` | junction to the main folder |
+| `openspec/` | junction to the main folder (each branch has its own subfolder in `changes/`) |
+| AGENTS.md, CLAUDE.md, .ignore, .mcp.json, .claude (without skills), .agents, .aegis, the rest of harness | copy |
+| `.claude/skills` | junction to this worktree's `.agents/skills` |
+| `node_modules` | `npm ci`: the project's dependencies, checks do not work without them (this is not "installing dependencies": the set does not change) |
+| code index (zvec-grep, CodeGraph) | `codegraph init` (admin: ~20 s, 75 MB); zvec-grep `zg --index` (admin: 11 s, 57 MB; the first time +30 s for the model) |
 
-`.git/info/exclude` и конфиг git общие для всех worktree. Флаги — по ключу пути worktree, не основной папки. Коммит харнеса всегда идёт из основной папки (`core.worktree` репо харнеса): правки обвязки, кроме `knowledge/` и `openspec/` (junction — те же файлы), делать только в основной папке; копии в worktree харнес не коммитит.
+`.git/info/exclude` and the git config are shared by all worktrees. Flags are keyed by the worktree's path, not the main folder's. The harness commit always comes from the main folder (`core.worktree` of the harness repo): edit the harness, except `knowledge/` and `openspec/` (junctions: the same files), only in the main folder; the harness does not commit the copies in a worktree.
 
-## Из SETUP.md (§7)
+## From SETUP.md (§7)
 
-Orca → настройки репозитория → Setup Script (не `orca.yaml` — он лежит в репо проекта):
+Orca → repository settings → Setup Script (not `orca.yaml`: it lives in the project's repo):
 
 ```
 node D:/projects/harness/template/scripts/orca-setup.mjs
 ```
 
-Что делает скрипт — раздел «Orca worktree» выше (junction `knowledge/`, `openspec/`, `.claude/skills`; копия остального; `npm ci`). Коммит харнеса из worktree всё равно идёт из основной папки (`core.worktree`).
+What the script does: the "Orca worktree" section above (junction `knowledge/`, `openspec/`, `.claude/skills`; a copy of the rest; `npm ci`). The harness commit from a worktree still comes from the main folder (`core.worktree`).
 
-`git clean -fdx` и `git worktree remove --force` удаляют junction, а не содержимое (проверено 2026-11-23). **До первого использования** на тестовой папке проверить удаление worktree самой Orca.
+`git clean -fdx` and `git worktree remove --force` remove the junction, not its contents (checked 2026-11-23). **Before first use**, check Orca's own worktree removal on a test folder.
 
-Для прогонов «Оценки эффекта» setup-скрипт **не** использовать — там `scripts/experiment.mjs`.
+Do **not** use the setup script for the runs of the "Effect evaluation": that has `scripts/experiment.mjs`.

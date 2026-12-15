@@ -1,169 +1,169 @@
-# Решения после первой реальной задачи (post-tracking)
+# Decisions after the first real task (post-tracking)
 
-Дата: 2026-11-24, редакция после второго круга ревью. **Этапы 1–5 и закон этапа 0 сделаны 2026-11-24**, эксперимент проведён повтором post-tracking: минуты −71%, токены −70%. Факты и отступления — журнал в system.md. Прежние решения — [system.md](../../system.md).
+Date: 2026-11-24, the edition after the second review round. **Stages 1–5 and the stage 0 law were done on 2026-11-24**, the experiment was run as a post-tracking repeat: minutes −71%, tokens −70%. Facts and deviations are in the journal in system.md. Earlier decisions: [system.md](../../system.md).
 
-Пометка у каждого решения:
-- **[да]** — владелец ответил прямо;
-- **[без возражений]** — предложено автором, владелец не спорил, отдельно не подтверждал. Проверить в первую очередь;
-- **[спорно]** — ревьюеры против или с оговоркой, решение владельца не менялось.
+A mark on every decision:
+- **[yes]**: the owner answered directly;
+- **[no objection]**: proposed by the author, the owner did not argue, not confirmed separately. Check first;
+- **[disputed]**: the reviewers are against or with a reservation, the owner's decision did not change.
 
-## Почему меняем
+## Why we change
 
-Сессия 17:04–19:43, Opus 5.5, 118 запросов. Результат владельца устроил, но долго, кончился пятичасовой лимит, закончил руками.
+The session 17:04–19:43, Opus 5.5, 118 requests. The owner was satisfied with the result, but it took long, the five-hour limit ran out, he finished by hand.
 
-| Факт | Число |
+| Fact | Number |
 |---|---|
-| Контекст: старт → начало кода → максимум | 47 → 287 → 435 тыс. |
-| Чтение кеша | 37,1 млн, 79% — реализация |
-| Vitest / tsc | 35 мин / до 18 мин, часть пересекается |
-| Потеря на букве диска `d:` | ~18 мин прогонов, из них 12,5 — два слепых прогона (5,9 и 6,6 мин) |
-| `/check` | 13 мин (ESLint 420 с, все 1014 тестов), красный на формате уже после коммита |
-| Расход окна с 18:07 | задача 40% (5,29 млн), сессия автора обвязки 34%, две другие 26% |
-| Объём задачи | 1985 строк диффа, «делай» → коммит 84 мин |
+| Context: start → start of code → peak | 47 → 287 → 435 K |
+| Cache read | 37.1 M, 79% is implementation |
+| Vitest / tsc | 35 min / up to 18 min, partly overlapping |
+| Loss on the drive letter `d:` | ~18 min of runs, 12.5 of them two blind runs (5.9 and 6.6 min) |
+| `/check` | 13 min (ESLint 420 s, all 1014 tests), red on format after the commit |
+| Window spend since 18:07 | the task 40% (5.29 M), the harness author's session 34%, two others 26% |
+| Task size | 1985 diff lines, "go" → commit 84 min |
 
-Токены — в пересчёте (чтение ×0,1, запись ×2, выход ×5), веса лимита подписки неизвестны. В транскрипте два разных `organizationUuid` (смена аккаунта), время не сверено.
+Tokens are recounted (read ×0.1, write ×2, output ×5), the subscription limit weights are unknown. The transcript has two different `organizationUuid` (an account switch), the time is not reconciled.
 
-## 0. Порядок
+## 0. Order
 
-**Эксперимент до любого кода, потом этапы: контекст → финиш → `test.mjs` → остальное.** **[да]**
+**The experiment before any code, then the stages: context → finish → `test.mjs` → the rest.** **[yes]**
 
-**Эксперимент.** Следующая реальная задача на нынешней обвязке: план на 5–7 групп, `/clear`, первая фраза «продолжай `<имя>` по tasks.md», в законе строки про `D:` и предел 120 с на прогон тестов. Считаем от «делай»: минуты и токены **на 1000 строк диффа** (база: 84 мин и 5,29 млн на 1985 строк), стартовый контекст реализации, максимум, сколько вопросов агента было на уже решённое. **Если минуты и токены не упали на треть**, главная причина не в багаже и окружении, этапы 2–6 её не исправят.
+**The experiment.** The next real task on the current harness: a plan of 5–7 groups, `/clear`, the first phrase "continue `<name>` by tasks.md", lines about `D:` and the 120 s test run limit in the law. Count from "go": minutes and tokens **per 1000 diff lines** (base: 84 min and 5.29 M for 1985 lines), the start context of implementation, the peak, how many agent questions were about things already decided. **If minutes and tokens did not fall by a third**, the main cause is not the baggage and environment, and stages 2–6 will not fix it.
 
-Записать границу замера: 5,29 млн — только от «делай», вся сессия около 6,6 млн.
+Record the measurement boundary: 5.29 M is only from "go", the whole session is about 6.6 M.
 
-## 1. Контекст
+## 1. Context
 
-1. **Код после плана — через `/clear`**, не новая сессия: окно то же. **[без возражений]**
-2. План самодостаточный: ответы владельца вписываются в `proposal.md`, у задач в `tasks.md` — эталон, файлы и **правила для этих файлов** (см. 7.1). **[да: 3А]**
-3. После `/clear` SessionStart печатает: активное изменение, сколько задач закрыто, чем продолжить. **[без возражений]**
-4. Предел контекста для `apply` (~150 тыс.) — **только предупреждение и только на старте `apply`**. Посреди работы не предупреждаем. **[да]** `apply` запускает агент через Skill, поэтому проверять в PreToolUse(Skill), а не в UserPromptExpansion.
-5. Задачи плана — **5–7 групп** вместо 22 мелких. **[да]**
+1. **Code after the plan goes through `/clear`**, not a new session: the window is the same. **[no objection]**
+2. The plan is self-sufficient: the owner's answers go into `proposal.md`, each task in `tasks.md` carries a reference, files and **rules for these files** (see 7.1). **[yes: 3A]**
+3. After `/clear` SessionStart prints: the active change, how many tasks are closed, how to continue. **[no objection]**
+4. The context limit for `apply` (~150 K) is **only a warning and only at the start of `apply`**. We do not warn in the middle of work. **[yes]** `apply` is started by the agent through Skill, so check it in PreToolUse(Skill), not in UserPromptExpansion.
+5. Plan tasks are **5–7 groups** instead of 22 small ones. **[yes]**
 
-## 2. Тесты
+## 2. Tests
 
-1. Тесты — работа **агента** по ходу; `/check` их не гоняет. **[да]**
-2. Запуск через `harness/bin/test.mjs`; прямой `vitest` **пока не блокируем**: запрет по слову ловит `npm ls vitest` и `grep vitest`, обход через скрипт остаётся. **[да: отложено]**
-3. **Простая квитанция:** время прогона, файлы, прошло и упало; хеши по файлам, а не всего диффа. `/check` показывает: «тесты 19:27, с тех пор изменились: …». Защищает от случайности, не от подделки. **[да: 4А]**
-4. `it.skip` и `.only` ищем в диффе. Пустые тесты и дальние поломки — это CI. **[без возражений]**
-5. Прогон на **группу** и один раз в конце по тронутым файлам; `related` не используем: и одна сущность тянет 56 файлов и 129 с (замер 2026-11-24), вместо него тесты рядом с кодом. Общие файлы (моки, переводы, маршруты) не гоняем. Отдельный пункт 9.2 уходит. **[без возражений]**
-6. **Порядок: формат → тесты → `/check`.** Иначе prettier меняет файл и квитанция всегда «менялся после тестов». **[без возражений]**
-7. Путь на `D:` ставит скрипт. **[без возражений]** Проверено: из `/d/…` Node видит `d:\`, дочерний процесс с cwd `D:/` — `D:\`.
+1. Tests are the **agent's** work along the way; `/check` does not run them. **[yes]**
+2. Run through `harness/bin/test.mjs`; direct `vitest` is **not blocked for now**: a ban by word catches `npm ls vitest` and `grep vitest`, a bypass through a script remains. **[yes: postponed]**
+3. **A simple receipt:** run time, files, passed and failed; hashes per file, not of the whole diff. `/check` shows: "tests 19:27, changed since: …". Protects from accident, not from forgery. **[yes: 4A]**
+4. `it.skip` and `.only` are searched for in the diff. Empty tests and distant breakages are CI's job. **[no objection]**
+5. A run per **group** and once at the end for the touched files; we do not use `related`: one entity alone pulls 56 files and 129 s (measurement 2026-11-24), instead, tests next to the code. Shared files (mocks, translations, routes) are not run. The separate item 9.2 goes away. **[no objection]**
+6. **Order: format → tests → `/check`.** Otherwise prettier changes a file and the receipt always says "changed after the tests". **[no objection]**
+7. The script sets the path on `D:`. **[no objection]** Checked: from `/d/…` Node sees `d:\`, a child process with cwd `D:/` sees `D:\`.
 
 ## 3. Red
 
-1. Тест пишется **до** кода, но сразу не запускается. **[да]**
-2. Исключение — баг (S1): там red нужен. **[без возражений]**
+1. A test is written **before** the code but is not run at once. **[yes]**
+2. The exception is a bug (S1): there red is needed. **[no objection]**
 
-## 4. Проверки и формат
+## 4. Checks and format
 
-1. Быстрый `/check`: формат → типы → ESLint по изменённым → steiger. Без тестов. Нужны два состояния: «статика зелёная» и «тесты по квитанции». **[без возражений]**
-2. Агент запускает его сам, обоснованно, один раз перед «задача выполнена». **[да]**
-3. Полный набор: **агент один раз, когда закрыт план S2–S3 [да, 2026-11-24]**, `/check full` и пуш main. При мерже через GitHub локальный хук не работает, фактически полный набор — CI. **[без возражений]**
-4. Агент **форматирует файлы своей задачи** до «задача выполнена». `npm run format` по всему проекту запрещён. **[да]**
-5. ESLint-хук на каждую запись **убрать**. **[да]**
-6. Codegen агент запускает сам: один раз в начале, с показом diff (он приносит и чужие поля). **[да; показ diff — без возражений]**
-7. `/commit`: формат до проверки, чтобы статус не становился «не зелёным» сам. Ложный отказ на `cat check.mjs` убрать. **[без возражений]**
-8. Правила в `shell-rules.mjs`, `AGENTS.md` и `openspec/config.yaml` про codegen, `--write` и `check.mjs` менять **одним шагом**, иначе агент получит «Не обходить: остановись». **[без возражений]**
+1. A fast `/check`: format → types → ESLint on changed files → steiger. Without tests. Two states are needed: "static is green" and "tests by receipt". **[no objection]**
+2. The agent runs it itself, with reason, once before "task complete". **[yes]**
+3. The full suite: **the agent once, when the S2–S3 plan is closed [yes, 2026-11-24]**, `/check full` and a push to main. With a merge through GitHub the local hook does not work, in fact the full suite is CI. **[no objection]**
+4. The agent **formats its task's files** before "task complete". `npm run format` over the whole project is forbidden. **[yes]**
+5. **Remove** the ESLint hook on every write. **[yes]**
+6. The agent runs codegen itself: once at the start, showing the diff (it brings in other people's fields too). **[yes; showing the diff: no objection]**
+7. `/commit`: format before the check, so the status does not turn "not green" by itself. Remove the false refusal on `cat check.mjs`. **[no objection]**
+8. Change the rules in `shell-rules.mjs`, `AGENTS.md` and `openspec/config.yaml` about codegen, `--write` and `check.mjs` **in one step**, otherwise the agent gets "Do not bypass: stop". **[no objection]**
 
-## 5. Защита от цикла
+## 5. Loop protection
 
-1. **Предел времени одного прогона тестов — 3 мин** (было 120 с по предложению автора), дальше стоп и сообщение владельцу. **[да, 2026-11-24]** Полного набора не касается.
-2. Без изменений в коде — **один** перезапуск той же команды. **[да]** Оставлено, хотя в этой сессии не спас бы: команды отличались хвостом и файлом. Ключ — по файлам, не по строке команды.
-3. Тексты ошибок не сравниваем. Ошибка окружения — одна попытка. Признак — «ноль собранных тестов»; «модуль не найден» даёт его же, это не окружение. **[без возражений]**
+1. **The time limit of one test run is 3 min** (it was 120 s at the author's proposal), after that stop and a message to the owner. **[yes, 2026-11-24]** It does not concern the full suite.
+2. With no code changes, **one** restart of the same command. **[yes]** Kept although in this session it would not have helped: the commands differed in the tail and the file. The key is by files, not by the command line.
+3. We do not compare error texts. An environment error gets one attempt. The sign is "zero collected tests"; "module not found" gives the same, so it is not the environment. **[no objection]**
 
-## 6. `--force` и работа без токенов
+## 6. `--force` and working without tokens
 
-1. `--force` — слово владельца. **[да]** Прежняя формулировка «агент поставить не может» **неверна для `/task`**: у скилла `task` нет запрета, агент вызывает его сам и может передать аргументы.
-2. **Поэтому `--force` в `/task` действует, только если владелец набрал команду сам:** ставится флаг, `Skill(task)` с `--force` без флага отклоняется. Для этого `set-flag.mjs` должен читать аргументы команды. **[да: 5А]**
-3. `/task --force` — без OpenSpec, вопросов и остановок: план до 10 строк в чате, сразу код, один прогон тестов в конце, формат, быстрая проверка. `/commit --force` — без разбора черновиков, `status.md` и ожидания «да»; сообщение пишет Sonnet, сразу коммит. Мерж: отдельной команды `/merge` нет, вместо неё обычное подтверждение (`ask`) для `git merge`. **[без возражений: состав; да: merge через ask]**
-4. Не отключает: следы обвязки, секреты, соавторство, запрет пуша агентом. Красные типы показывает, но коммит не останавливает. Пуш в main деплоит независимо от CI. **[без возражений]**
-5. `finish.mjs`: без нейронки форматирует, прогоняет быструю проверку и коммитит сообщением владельца; явный список файлов, не `git add -A`. Из обычного терминала; через `!` в Claude Code, вероятно, откажет. На main хук запустит полный набор (~13 мин). **[да, упрощённо; один ревьюер против]**
+1. `--force` is the owner's word. **[yes]** The earlier wording "the agent cannot set it" is **wrong for `/task`**: the `task` skill has no ban, the agent calls it itself and may pass arguments.
+2. **So `--force` in `/task` works only if the owner typed the command himself:** a flag is set, `Skill(task)` with `--force` without a flag is rejected. For this `set-flag.mjs` must read the command's arguments. **[yes: 5A]**
+3. `/task --force` has no OpenSpec, no questions and no stops: a plan of up to 10 lines in chat, straight to code, one test run at the end, format, a fast check. `/commit --force` has no review of drafts, no `status.md` and no waiting for "yes"; Sonnet writes the message, then the commit at once. Merge: there is no separate `/merge` command, instead an ordinary confirmation (`ask`) for `git merge`. **[no objection: the content; yes: merge through ask]**
+4. It does not switch off: harness traces, secrets, co-authorship, the ban on the agent pushing. It shows red types but does not stop the commit. A push to main deploys regardless of CI. **[no objection]**
+5. `finish.mjs`: without the model it formats, runs a fast check and commits with the owner's message; an explicit file list, not `git add -A`. From an ordinary terminal; through `!` in Claude Code it will probably refuse. On main the hook will run the full suite (~13 min). **[yes, simplified; one reviewer against]**
 
-## 7. Правила и знание
+## 7. Rules and knowledge
 
-1. **Правила пишет план, а не хук:** на этапе плана вызвать `get_rules` по файлам групп и вписать правила и эталоны в `tasks.md`; они переживают `/clear`. Подстановку на Bash не чиним, существующий хук чтения убрать. **[да: 3А]**
-2. Урок про `d:` **зафиксировать** (закон и `gotchas`). **[да]** Уроки агент показывает сразу, владелец отвечает «да», не дожидаясь `/commit`. **[без возражений]**
-3. S3 ставится, только когда меняется **логика прав**. **[да]**
-4. `git stash` агенту не запрещаем. **[без возражений]**
+1. **The plan writes the rules, not a hook:** at the plan stage call `get_rules` for the groups' files and put the rules and references into `tasks.md`; they survive `/clear`. We do not fix injection on Bash, remove the existing read hook. **[yes: 3A]**
+2. **Record** the lesson about `d:` (the law and `gotchas`). **[yes]** The agent shows lessons at once, the owner answers "yes" without waiting for `/commit`. **[no objection]**
+3. S3 is assigned only when **permission logic** changes. **[yes]**
+4. We do not forbid `git stash` to the agent. **[no objection]**
 
 ## 8. zvec
 
-1. Остаётся. Единственный вызов был в 17:59, индекс построен в 18:12; после — ни одного вызова. **[без возражений]**
-2. `reindex` с журналом (время, коммит, файлы). Vite не убивает, говорит «закрой». Место — после мержа. **[да]** Один ревьюер: отложить до первого реального поиска.
-3. Зеркало и хук пересборки — **после 2–3 реальных поисков**. **[да]**
-4. Место зеркала — `D:\projects\harness\<group>\vite-admin\mirror`. Если индекса нет, он битый или версия zvec другая, его пересобирает хук SessionStart в фоне, сессию не задерживает. Журнал: время, коммит, файлы, успех. Пока строится, поиск отвечает «индекс собирается, используй Grep». Замок, одна попытка за сессию, при ошибке молчит. **[да: место и хук; без возражений: детали]**
-5. Свой инструмент поиска в MCP `knowledge`, без сервера на порту 7999. **[без возражений]**
+1. It stays. The only call was at 17:59, the index was built at 18:12; after that not a single call. **[no objection]**
+2. `reindex` with a journal (time, commit, files). It does not kill vite, it says "close it". The place is after the merge. **[yes]** One reviewer: postpone until the first real search.
+3. The mirror and the rebuild hook come **after 2–3 real searches**. **[yes]**
+4. The mirror's place is `D:\projects\harness\<group>\vite-admin\mirror`. If there is no index, it is broken or the zvec version differs, the SessionStart hook rebuilds it in the background without delaying the session. The journal: time, commit, files, success. While it builds, search answers "the index is being built, use Grep". A lock, one attempt per session, silent on error. **[yes: the place and the hook; no objection: the details]**
+5. Our own search tool in the `knowledge` MCP, without a server on port 7999. **[no objection]**
 
-## 9. Процесс
+## 9. Process
 
-1. CI на GitHub — последний рубеж: смотреть «CI passed» перед мержем. **[да]** Пока 13 файлов в main не отформатированы, шаг Prettier красный у каждого PR, и решение не работает.
-2. Пока владелец ведёт задачу, автор обвязки тяжёлого в админке не запускает и **не ведёт тяжёлых сессий на том же аккаунте**. **[да]**
+1. CI on GitHub is the last line: look at "CI passed" before a merge. **[yes]** While 13 files in main are not formatted, the Prettier step is red for every PR, and the decision does not work.
+2. While the owner runs a task, the harness author starts nothing heavy in the admin and **runs no heavy sessions on the same account**. **[yes]**
 
-   `/clear` и **перед** планом: разбор ТЗ довёл контекст до 160 тыс. `tsc` не запускать параллельно тестам. **[да]**
-3. **13 файлов в main отформатированы 2026-11-24, без коммита:** только переносы и порядок импортов, `tsc -b` зелёный. Коммит и пуш — за владельцем. **[да: 1А, сделано]**
-4. Уроки автора: диагноз не выдавать за факт без проверки; механизм проверять в том режиме, в котором работает владелец; вывод ревьюеров проверять самому. **[признано]**
+   `/clear` also **before** the plan: reading the spec brought the context to 160 K. Do not run `tsc` parallel to the tests. **[yes]**
+3. **13 files in main were formatted on 2026-11-24, without a commit:** only line breaks and import order, `tsc -b` is green. The commit and push are the owner's. **[yes: 1A, done]**
+4. The author's lessons: do not pass a diagnosis off as fact without checking; check a mechanism in the mode the owner works in; check the reviewers' conclusion yourself. **[acknowledged]**
 
-## Отменяет прежние решения
+## Cancels earlier decisions
 
-| Было | Стало |
+| Was | Became |
 |---|---|
-| проверки запускает только владелец | быстрый `/check` — и агент |
-| формат — только в `/commit` | и агент, файлы задачи |
-| codegen — только владелец | агент |
-| `/check` гоняет связанные тесты | не гоняет, показывает квитанцию |
-| red — всегда | только баги (S1) |
-| подстановка правил хуком | правила в `tasks.md` |
-| порядок «финиш, тесты, контекст» | эксперимент, контекст, финиш, тесты |
+| only the owner runs checks | a fast `/check` is also run by the agent |
+| format only in `/commit` | the agent too, the task's files |
+| codegen only by the owner | the agent |
+| `/check` runs the related tests | it does not, it shows the receipt |
+| red always | only bugs (S1) |
+| rule injection by a hook | rules in `tasks.md` |
+| order "finish, tests, context" | experiment, context, finish, tests |
 
-## Отвергнуто
+## Rejected
 
-- Порог переиндексации 5 тыс. строк (вся задача была 1985).
-- Автоматическая остановка и подъём портов.
-- Удалить zvec (рекомендация автора снята).
-- Отдельная команда `/merge --force`.
-- Чинить подстановку на Bash (решение «3А»).
-- 25 вопросов бэкенду как проблема — убрано владельцем.
-- Снято владельцем: привязка к версии обвязки (п. 21), замер «без обвязки» (п. 22). `openspec`, 20 вызовов — оставляем.
+- A reindex threshold of 5 K lines (the whole task was 1985).
+- Automatic stopping and raising of ports.
+- Removing zvec (the author's recommendation is withdrawn).
+- A separate command `/merge --force`.
+- Fixing injection on Bash (the decision "3A").
+- 25 questions to the backend as a problem: removed by the owner.
+- Dropped by the owner: binding to the harness version (item 21), the "without the harness" measurement (item 22). `openspec`, 20 calls: we keep.
 
-## Предложили ревьюеры, владелец не решал
+## Proposed by reviewers, the owner did not decide
 
-- Уменьшить старт 47 тыс.: список скиллов, MCP-инструкции, коннекторы.
-- Обновлять `status.md`: при старте печаталось устаревшее.
-- Защита `harness/bin` и `hooks` от правок агента.
-- Замер «без обвязки» хотя бы на одной S1: иначе критерий отказа не с чем сравнить.
-- Квитанцию, `/commit --force`, зеркало отложить (оба); блокировка vitest отложена, квитанция оставлена простой.
+- Reduce the 47 K start: the skill list, MCP instructions, connectors.
+- Update `status.md`: stale text was printed at the start.
+- Protect `harness/bin` and `hooks` from the agent's edits.
+- A "without the harness" measurement on at least one S1: otherwise the refusal criterion has nothing to compare against.
+- Postpone the receipt, `/commit --force`, the mirror (both); the vitest block is postponed, the receipt is kept simple.
 
-## Отложено
+## Postponed
 
-- Ошибка загрузки: тост или `DataState`, где разрешён `ErrorState`.
-- 8 спорных записей каталога.
-- Причина второй перезаписи кеша (410 тыс., 19:13).
+- A load error: a toast or `DataState`, where `ErrorState` is allowed.
+- 8 disputed catalog records.
+- The cause of the second cache rewrite (410 K, 19:13).
 
-## Не проверено
+## Not checked
 
-- Смена аккаунта в 18:13 (262 тыс. перезаписи) — время; недельный лимит.
-- Поиск zvec через MCP-сервер; соседство зеркала с `.git` обвязки; фоновый процесс хука после закрытия сессии в Windows; `info/exclude` обвязки начинается с `/*` — не окажется ли индекс пустым.
-- Поля UserPromptExpansion для аргументов `/task`; порядок записи транскрипта.
-- Красный ли CI на main (нет сети, вывод по `ci.yml`).
-- Оценки экономии — по одной сессии.
+- The account switch at 18:13 (a 262 K rewrite): the time; the weekly limit.
+- zvec search through the MCP server; the mirror's neighborhood with the harness's `.git`; the hook's background process after the session closes on Windows; the harness `info/exclude` begins with `/*`: will the index be empty.
+- The UserPromptExpansion fields for `/task` arguments; the order of the transcript write.
+- Whether CI on main is red (no network, a conclusion from `ci.yml`).
+- The savings estimates are from one session.
 
-## Этапы
+## Stages
 
-| Этап | Состав | Риск |
+| Stage | Content | Risk |
 |---|---|---|
-| 0. Эксперимент | раздел 0, 13 файлов, `D:` и 120 с в законе, без кода | низкий |
-| 1. Контекст | раздел 1, 7.1 | низкий |
-| 2. Финиш | раздел 4, 7.2, 7.3 | низкий |
-| 3. Тесты | разделы 2, 5 | средний |
-| 4. `--force`, `finish.mjs` | раздел 6 | средний |
-| 5. zvec | `reindex` | низкий |
+| 0. Experiment | section 0, 13 files, `D:` and 120 s in the law, no code | low |
+| 1. Context | section 1, 7.1 | low |
+| 2. Finish | section 4, 7.2, 7.3 | low |
+| 3. Tests | sections 2, 5 | medium |
+| 4. `--force`, `finish.mjs` | section 6 | medium |
+| 5. zvec | `reindex` | low |
 
-Каждый этап: копия → проверка → шаблон → `update` в админку. Код проекта не трогаем.
+Every stage: a copy → a check → the template → `update` into the admin. We do not touch the project code.
 
-Успех: минуты и токены на 1000 строк ниже базы хотя бы на треть. Если в двух из трёх задач владелец снова обойдёт процесс (`--force` и `finish.mjs` считаются обходом), от большей части обвязки отказываемся.
+Success: minutes and tokens per 1000 lines are below the base by at least a third. If in two of three tasks the owner again bypasses the process (`--force` and `finish.mjs` count as a bypass), we give up most of the harness.
 
-## Ждёт ответа владельца
+## Waiting for the owner's answer
 
-1. Оставшиеся предложения ревьюеров из раздела выше: старт 47 тыс., `status.md`, защита `harness/bin`, замер «без обвязки».
-2. Спорный пункт 6.5 (`finish.mjs`): оставлен упрощённо.
-3. Нет: тесты рядом вместо `related` приняты, дальние поломки ловит полный набор в конце плана.
+1. The remaining reviewer proposals from the section above: the 47 K start, `status.md`, the protection of `harness/bin`, the "without the harness" measurement.
+2. The disputed item 6.5 (`finish.mjs`): left simplified.
+3. No: tests next to the code instead of `related` are accepted, distant breakages are caught by the full suite at the end of the plan.

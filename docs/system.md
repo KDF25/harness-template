@@ -1,245 +1,245 @@
-# Система harness — устройство и почему так
+# The harness system: how it is built and why
 
-Как система устроена сейчас и почему. Механика по файлам — README в `core/harness/hooks/`, `core/harness/githooks/`, `core/harness/bin/`. Как ставить — [SETUP.md](../SETUP.md). Что менялось — [история](history/README.md); открытое — [problems.md](history/problems.md); отложенное — [docs/plans/](plans/). Правка этого файла — по фактам, с записью в истории; `scripts/check-docs.mjs` на коммите шаблона сверяет доки с кодом.
+How the system is built now and why. Mechanics per file: the README in `core/harness/hooks/`, `core/harness/githooks/`, `core/harness/bin/`. How to install: [SETUP.md](../SETUP.md). What changed: [history](history/README.md); what is open: [problems.md](history/problems.md); what is postponed: [docs/plans/](plans/). Edit this file by facts, with an entry in the history; `scripts/check-docs.mjs` checks the docs against the code on a template commit.
 
-## Цель
+## Goal
 
-`D:\projects\harness\template` — личная библиотека шаблонов обвязки AI-агента для своих проектов. Основной агент — **Claude Code**; Codex — по остаточному принципу (получает только `AGENTS.md` и skills; хуков и защиты коммитов у него нет). Стеки: frontend Next.js + FSD (next-app), frontend Vite + FSD (vite-admin, vite-platform), backend Python с чистой архитектурой (next-python-app), backend Node (стек пока пустой — P-123). Репо может состоять из подпроектов разных стеков (фронт и бэк в папках) — один агент, одна обвязка (см. «Подпроекты»). Минимум своей инфраструктуры: готовые инструменты + свои правила маршрутизации + один скрипт установки.
+`D:\projects\harness\template` is a personal library of AI agent harness templates for my own projects. The main agent is **Claude Code**; Codex gets what is left (only `AGENTS.md` and skills; it has no hooks and no commit protection). Stacks: frontend Next.js + FSD (next-app), frontend Vite + FSD (vite-admin, vite-platform), backend Python with clean architecture (next-python-app), backend Node (the stack is empty for now, P-123). A repo may consist of subprojects of different stacks (frontend and backend in folders): one agent, one harness (see "Subprojects"). A minimum of own infrastructure: ready-made tools + own routing rules + one install script.
 
-**Харнес полностью приватный.** Закон, знание, спеки, доп. правила линтинга, граф знаний — всё в личном репо обвязки, проект их не видит: ни файлы, ни следы в коде и коммитах. Цель — защитить свой метод и знания, а не код проекта.
+**The harness is fully private.** The law, knowledge, specs, extra lint rules, the knowledge graph: everything lives in a personal harness repo, and the project does not see it: no files, no traces in code and commits. The goal is to protect my method and knowledge, not the project's code.
 
-## Главные выводы ресерча
+## Main research findings
 
-- Общие, сгенерированные LLM контекст-файлы снижают успешность агента и дорожают на 20%+ (ETH, AGENTbench). Помогают только конкретные неочевидные инструкции. → Закон короткий, знание подтягивается по задаче.
-- Спеки дают выигрыш на средних и крупных задачах; на багфиксах и рефакторинге — только накладные расходы (Uvik SDD Benchmark: OpenSpec 42/50 против 36/50 без спек, дрейф у OpenSpec 2.4%, у Spec Kit 12.5% — источник не перепроверен, P-118). → Процесс зависит от размера задачи (S0–S3).
-- Много пересекающихся MCP-инструментов ухудшает выбор инструмента агентом. → У каждой возможности один владелец.
-- Агент может не вызвать любой MCP/skill. Гарантию дают только проверки и хуки. → Критичное ловит охранник, а не память; знание вписывается в план, а не ждёт вызова.
-- Знание делает действующим только человек (draft → verified). Так устроены Aegis, fuwasegu/aegis, OKF v0.2.
+- Shared, LLM-generated context files lower the agent's success rate and cost 20%+ more (ETH, AGENTbench). Only concrete non-obvious instructions help. → The law is short, knowledge is pulled in per task.
+- Specs pay off on medium and large tasks; on bug fixes and refactoring they are only overhead (Uvik SDD Benchmark: OpenSpec 42/50 against 36/50 without specs, drift 2.4% for OpenSpec and 12.5% for Spec Kit; the source was not rechecked, P-118). → The process depends on the task size (S0–S3).
+- Many overlapping MCP tools worsen the agent's tool choice. → Every capability has one owner.
+- The agent may not call any MCP/skill. Only checks and hooks give a guarantee. → The guard catches what is critical, not memory; knowledge is written into the plan instead of waiting for a call.
+- Only a human makes knowledge effective (draft → verified). That is how Aegis, fuwasegu/aegis and OKF v0.2 work.
 
-## Роли
+## Roles
 
-| Роль | Что | Владелец |
+| Role | What | Owner |
 |---|---|---|
-| Закон | короткие правила, верные всегда | `AGENTS.md` (≤100 строк) + `harness/INVARIANTS.md` (≤80); оба грузятся через `@` в `CLAUDE.md` |
-| Тимлид | знание под задачу | MCP `knowledge` (`get_rules`) при планировании: правила и эталоны вписываются в `tasks.md` (см. «Правила под задачу»); zvec-grep по знанию — по запросу |
-| Навигатор | точный поиск по коду и связи | CodeGraph: символы (функции, компоненты, типы), кто вызывает, что сломается |
-| Охранник | не пропускает плохой код и утечки харнеса | `harness/bin/check.mjs` + охрана от утечек в git-хуках харнеса и по `/check`. Локально; CI проекта харнес не видит |
+| Law | short rules that are always true | `AGENTS.md` (≤100 lines) + `harness/INVARIANTS.md` (≤80); both loaded via `@` in `CLAUDE.md` |
+| Team lead | knowledge per task | MCP `knowledge` (`get_rules`) while planning: rules and references are written into `tasks.md` (see "Rules for the task"); zvec-grep over knowledge on request |
+| Navigator | exact code search and relations | CodeGraph: symbols (functions, components, types), who calls, what will break |
+| Guard | lets no bad code and no harness leaks through | `harness/bin/check.mjs` + the leak guard in the harness git hooks and on `/check`. Local; the project's CI does not see the harness |
 
-Помощники: два ревьюера-субагента — поведение и архитектура (`model: sonnet` — дешевле; качество сверить в [оценке эффекта](plans/effect-evaluation.md)); `commit-writer` (Sonnet) пишет сообщение коммита.
+Helpers: two reviewer subagents, behavior and architecture (`model: sonnet` is cheaper; compare quality in the [effect evaluation](plans/effect-evaluation.md)); `commit-writer` (Sonnet) writes the commit message.
 
-Поиск — у каждого вида свой владелец:
+Search: every kind has its own owner:
 
-| Вопрос | Инструмент |
+| Question | Tool |
 |---|---|
-| где по смыслу («есть ли грабли по оплате», «где логика лимитов») | zvec-grep |
-| где символ по имени, кто его вызывает, что сломается | CodeGraph |
-| точная строка не в символах (ключ i18n, класс CSS, текст в конфиге/md) | встроенный Grep |
+| where, by meaning ("are there pitfalls around payment", "where is the limit logic") | zvec-grep |
+| where a symbol is by name, who calls it, what will break | CodeGraph |
+| an exact string that is not a symbol (i18n key, CSS class, text in a config/md) | built-in Grep |
 
-**Проверки — один скрипт `check.mjs`** на `/check`, агента и git-хуки, по подпроектам (у каждого свои команды): быстрый набор (формат, типы, ESLint изменённых, steiger, `aegis check` при наличии правил) и полный (`--full`: ESLint всего проекта и все тесты). Только команды, которые ничего не меняют: `build`, `format`, `codegen` пишут файлы, поэтому не входят. Тесты в работе — только тесты задачи (`test.mjs`): тесты слайса вместо `vitest related` (56 файлов и 129 с против 44 с). Подробно — `core/harness/bin/README.md`.
+**Checks are one script, `check.mjs`,** for `/check`, the agent and the git hooks, per subproject (each has its own commands): a fast suite (format, types, ESLint on changed files, steiger, `aegis check` when there are rules) and a full one (`--full`: ESLint on the whole project and all tests). Only commands that change nothing: `build`, `format`, `codegen` write files, so they are not included. During work, only the task's tests (`test.mjs`): the tests of a slice instead of `vitest related` (56 files and 129 s against 44 s). Details: `core/harness/bin/README.md`.
 
-## Инструменты и их место
+## Tools and their place
 
-| Инструмент | Роль |
+| Tool | Role |
 |---|---|
-| формат OKF | формат записей знаний (`harness/knowledge/`, `catalog/`). Программа okf не нужна: шапки проверяет свой `checkRecord` на коммите обвязки и шаблона |
-| zvec-grep | поиск по смыслу в коде и в `harness/knowledge/`. Не заменяет grep. MCP — только в `.mcp.json` харнеса, не глобально. Индексация — при установке и `reindex.mjs` после мержа; запущенный из `harness/knowledge` кладёт индекс туда — он в исключениях харнеса (P-105) |
-| CodeGraph | точный поиск символов и связей; `codegraph_explore` (единственный инструмент MCP, показывает и «что сломается») перед изменениями S1–S3. Индекс обновляет сам, пока MCP запущен. Телеметрия выключена. MCP — только в `.mcp.json` харнеса; глобальный блок инструкций установщика в `~/.claude/CLAUDE.md` убрать (маршрутизация — в AGENTS.md) |
-| OpenSpec | процесс задач S2–S3 (proposal → tasks → apply → archive). S0–S1 — без него. Живёт в харнесе; skills и `config.yaml` — в `core/`, `openspec init` в проектах не нужен |
-| ESLint | код и импорты: `harness/lint/eslint.harness.js` = конфиг проекта + правила из антипаттернов. Правила харнеса — **только в своём плагине `harness/*`**, объявленном объектом прямо в `eslint.harness.js` (ставить ничего не нужно). Правила проекта (`no-restricted-syntax`, `no-restricted-imports` и др.) харнес **никогда не переопределяет**: в flat config более поздний блок целиком заменяет настройку правила с тем же именем — запреты проекта для отдельных папок молча выключились бы, `/check` был бы зелёным, а CI красным. Тёплый `eslint_d` на каждую правку задуман, но хука нет (P-122) |
-| steiger | только структура FSD (`insignificant-slice` (warn насовсем), `excessive-slicing`, `public-api`, `segments-by-purpose`, `typo-in-layer-name` (в Next-стеке выключено: слой `page`), `ambiguous-slice-names`). Импортные правила `fsd/forbidden-imports`, `fsd/no-public-api-sidestep` выключены — ими владеет ESLint boundaries. Новые правила — сначала warn, после чистки error. steiger и плагин лежат в `template/tools` (плагин из конфига иначе не находится); конфиг — `harness/lint/steiger.config.mjs`, запуск из `harness/lint` — флага конфига у steiger нет |
-| Aegis-Guardrails | только `forbid_ast`. Без `aegis_scan`, без персон. `aegis init` не запускать вслепую — пишет свои блоки в AGENTS.md/CLAUDE.md |
-| MCP `knowledge` (`harness/bin/mcp-knowledge.mjs`) | правила под файлы по запросу: `get_rules(files)`, в том числе для ещё не созданных. Без зависимостей и сети. `react-rules-mcp` каталог **не** читает: его репо на GitHub и рассчитано на веб-деплой, приватное знание рядом держать нельзя |
-| gitleaks | секреты в файлах харнеса и шаблона при их коммите. Токены MCP — только через переменные окружения, не в `.mcp.json` |
-| `scripts/metrics.mjs` | учёт стоимости сессий и сравнение прогонов: токены, время, проверки по расшифровкам → `docs/history/metrics.csv` |
+| OKF format | the format of knowledge records (`harness/knowledge/`, `catalog/`). The okf program is not needed: headers are checked by our own `checkRecord` on a harness and template commit |
+| zvec-grep | search by meaning in code and in `harness/knowledge/`. Does not replace grep. MCP only in the harness `.mcp.json`, not global. Indexing at install and `reindex.mjs` after a merge; when started from `harness/knowledge` it puts the index there, and it is in the harness excludes (P-105) |
+| CodeGraph | exact search of symbols and relations; `codegraph_explore` (the only MCP tool, it also shows "what will break") before S1–S3 changes. It updates the index itself while MCP runs. Telemetry is off. MCP only in the harness `.mcp.json`; remove the installer's global instruction block from `~/.claude/CLAUDE.md` (routing lives in AGENTS.md) |
+| OpenSpec | the process of S2–S3 tasks (proposal → tasks → apply → archive). S0–S1 go without it. It lives in the harness; skills and `config.yaml` are in `core/`, `openspec init` is not needed in projects |
+| ESLint | code and imports: `harness/lint/eslint.harness.js` = the project config + rules from antipatterns. Harness rules live **only in its own `harness/*` plugin**, declared as an object right in `eslint.harness.js` (nothing to install). The harness **never overrides** project rules (`no-restricted-syntax`, `no-restricted-imports` and others): in a flat config a later block replaces the setting of a rule with the same name entirely, so the project's bans for particular folders would be silently switched off, `/check` would be green and CI red. A warm `eslint_d` on every edit is planned, but there is no hook (P-122) |
+| steiger | only the FSD structure (`insignificant-slice` (warn for good), `excessive-slicing`, `public-api`, `segments-by-purpose`, `typo-in-layer-name` (off in the Next stack: the `page` layer), `ambiguous-slice-names`). The import rules `fsd/forbidden-imports`, `fsd/no-public-api-sidestep` are off: ESLint boundaries owns them. New rules are warn first, error after cleanup. steiger and the plugin live in `template/tools` (otherwise the plugin cannot be found from the config); the config is `harness/lint/steiger.config.mjs`, run from `harness/lint`: steiger has no config flag |
+| Aegis-Guardrails | only `forbid_ast`. No `aegis_scan`, no personas. Do not run `aegis init` blindly: it writes its own blocks into AGENTS.md/CLAUDE.md |
+| MCP `knowledge` (`harness/bin/mcp-knowledge.mjs`) | rules for files on request: `get_rules(files)`, including for files not created yet. No dependencies and no network. `react-rules-mcp` does **not** read the catalog: its repo is on GitHub and built for a web deploy, and private knowledge must not sit next to it |
+| gitleaks | secrets in harness and template files when they are committed. MCP tokens only through environment variables, not in `.mcp.json` |
+| `scripts/metrics.mjs` | accounting of session cost and comparison of runs: tokens, time, checks from transcripts → `docs/history/metrics.csv` |
 
-Все MCP-серверы харнеса объявлены **только** в `.mcp.json` харнеса: харнес самодостаточен, глобальные регистрации не нужны, а прогон «без обвязки» в [оценке эффекта](plans/effect-evaluation.md) не получит её инструменты через глобальный конфиг.
+All the harness's MCP servers are declared **only** in the harness `.mcp.json`: the harness is self-sufficient, global registrations are not needed, and a run "without the harness" in the [effect evaluation](plans/effect-evaluation.md) will not get its tools through a global config.
 
-Не берём: fuwasegu/aegis (второе хранилище знаний в SQLite, конфликт `.aegis/`), Superpowers, память CodeGraph, MCP okf, персоны Aegis, **автопамять Claude Code** (`autoMemoryEnabled: false` в `.claude/settings.json` харнеса: второе хранилище знаний в обход draft → verified, вне `$H`).
+We do not take: fuwasegu/aegis (a second knowledge store in SQLite, a `.aegis/` conflict), Superpowers, CodeGraph memory, MCP okf, Aegis personas, **Claude Code auto-memory** (`autoMemoryEnabled: false` in the harness `.claude/settings.json`: a second knowledge store bypassing draft → verified, outside `$H`).
 
-**Код харнеса** (хуки, скрипты, конфиги в `harness/`) — только `.mjs`/`.json`/`.md` (исключение — sh-входы git-хуков без расширения), имена в kebab-case, без `.ts`/`.tsx`/`*.test.*` в `harness/` и `openspec/`. Причина: `eslint .` проекта не знает про exclude и проверяет `harness/` тоже; `.ts` вне tsconfig даст parse error, а нарушения стиля проекта — красный локальный lint. Код харнеса проходит lint проекта — это проверяется на коммите харнеса.
+**Harness code** (hooks, scripts, configs in `harness/`) is only `.mjs`/`.json`/`.md` (exception: the sh entries of git hooks with no extension), names in kebab-case, no `.ts`/`.tsx`/`*.test.*` in `harness/` and `openspec/`. The reason: the project's `eslint .` does not know about the excludes and checks `harness/` too; a `.ts` outside tsconfig gives a parse error, and the project's style violations give a red local lint. Harness code passes the project's lint, which is checked on a harness commit.
 
-## Процесс задачи
+## Task process
 
-| Размер | Пример | Процесс |
+| Size | Example | Process |
 |---|---|---|
-| S0 | текст, стиль | правка → конец |
-| S1 | баг в модуле | причина → тест red → фикс green → конец |
-| S2 | фича | OpenSpec → `/clear` → реализация по `tasks.md` → конец |
-| S3 | оплата, логика прав, архитектура, миграции | полный OpenSpec + согласование владельца до кода → как S2 |
+| S0 | text, style | edit → end |
+| S1 | bug in a module | cause → test red → fix green → end |
+| S2 | feature | OpenSpec → `/clear` → implement by `tasks.md` → end |
+| S3 | payments, permission logic, architecture, migrations | full OpenSpec + owner approval before code → then as S2 |
 
-**Конец: S0, S1 — формат → `test.mjs` → `check.mjs`; S2–S3 — формат → `check.mjs --full`; затем «задача выполнена».** Слово «готово» агент не пишет: готово — когда принял владелец. Для S2–S3 «выполнена» = закрыты все пункты `tasks.md`.
+**End: S0, S1: format → `test.mjs` → `check.mjs`; S2–S3: format → `check.mjs --full`; then "task complete".** The agent does not write "done": it is done when the owner accepts. For S2–S3 "complete" means every item of `tasks.md` is closed.
 
-Почему так: план и код в одной сессии раздувают контекст (P-001), поэтому план самодостаточен и переживает `/clear`; 5–7 групп вместо 22 мелких задач (P-002). Шаги — в `core/AGENTS.md` и скилле `task` (`core/.agents/skills/task/SKILL.md`). OpenSpec: имя изменения = имя ветки проекта; в начале `proposal.md` — вывод `task-start.mjs` (sha проекта, харнеса, шаблона на старте — чтобы повторить задачу с той же обвязкой); `archive` — только после мержа, архив не удалять.
+Why: a plan and code in one session bloat the context (P-001), so the plan is self-sufficient and survives `/clear`; 5–7 groups instead of 22 small tasks (P-002). The steps are in `core/AGENTS.md` and the `task` skill (`core/.agents/skills/task/SKILL.md`). OpenSpec: change name = the project's branch name; at the top of `proposal.md` goes the output of `task-start.mjs` (the sha of project, harness and template at the start, to repeat the task with the same harness); `archive` only after the merge, do not delete the archive.
 
-Цикл: план (правила `get_rules`, эталоны, CodeGraph impact, ответы владельца — всё в `proposal.md` и `tasks.md`) → `/clear` → реализация по группам (тест до кода без запуска, red — только для бага; после группы `test.mjs`) → формат, полный набор → по желанию владельца `/review` → находки в `_drafts/` → `/commit` → мерж, архив, `reindex.mjs`.
+The cycle: plan (`get_rules` rules, references, CodeGraph impact, the owner's answers, all in `proposal.md` and `tasks.md`) → `/clear` → implementation by groups (the test before the code and not run, red only for a bug; `test.mjs` after a group) → format, full suite → `/review` if the owner wants → findings into `_drafts/` → `/commit` → merge, archive, `reindex.mjs`.
 
-**`--force` и работа без нейронки.** `/task --force` — без OpenSpec, вопросов и остановок; `/commit --force` — без черновиков, статуса и ожидания «да». Это слово владельца: `--force` без флага от набранной команды отклоняется. Не снимает: следы обвязки, секреты, соавторство, запрет пуша. Из своего терминала — `finish.mjs`. `git merge` агента — вопрос владельцу.
+**`--force` and working without the model.** `/task --force` has no OpenSpec, no questions and no stops; `/commit --force` has no drafts, no status and no waiting for "yes". This is the owner's word: `--force` without a flag from a typed command is rejected. It does not lift: harness traces, secrets, co-authorship, the push ban. From your own terminal: `finish.mjs`. An agent's `git merge` is a question to the owner.
 
-### Явные команды
+### Explicit commands
 
-Действия «по требованию» запускаются только явной командой владельца — skill с `disable-model-invocation: true` (агент сам вызвать не может). Слова в чате («сделай ревью», «проверь») командой не считаются — агент отвечает, какую команду запустить.
+"On demand" actions start only with the owner's explicit command: a skill with `disable-model-invocation: true` (the agent cannot call it itself). Words in chat ("do a review", "check this") do not count as a command: the agent answers which command to run.
 
-| Команда | Что делает |
+| Command | What it does |
 |---|---|
-| `/check` | быстрая проверка; `/check full` — полный набор |
-| `/e2e` | e2e-тесты (Playwright) — медленно, нужен сервер на фиксированном порту |
-| `/review` | два ревьюера по текущим изменениям; ревьюеры только возвращают находки, в `_drafts/` их пишет основной агент |
-| `/commit` | разбор `_drafts/` → `status.md` → формат → проверка → коммит проекта → `stage.mjs` и коммит харнеса → коммит шаблона, если изменился `catalog/` |
+| `/check` | fast check; `/check full` is the full suite |
+| `/e2e` | e2e tests (Playwright): slow, needs a server on a fixed port |
+| `/review` | two reviewers over the current changes; reviewers only return findings, the main agent writes them to `_drafts/` |
+| `/commit` | review of `_drafts/` → `status.md` → format → check → project commit → `stage.mjs` and the harness commit → the template commit if `catalog/` changed |
 
-Шаги каждой команды — в её `SKILL.md` (`core/.agents/skills/`).
+The steps of each command are in its `SKILL.md` (`core/.agents/skills/`).
 
-### Когда проверки и тесты
+### When checks and tests run
 
-| Когда | Что | Кто |
+| When | What | Who |
 |---|---|---|
-| конец группы задач | `test.mjs` (тесты рядом с изменённым) | агент |
-| конец S0, S1, `--force` | формат своих файлов → `test.mjs` → `check.mjs` | агент |
-| закрыты все группы плана S2–S3 | формат → полный набор в фоне; красный — починить и ещё один раз | агент |
-| S1, red → green | один тест на баг (`test.mjs <файл>`) | агент |
-| по требованию | быстрая / полная проверка, e2e | владелец: `/check`, `/check full`, `/e2e` |
-| коммит в main | быстрая проверка | git-хуки |
-| пуш в main | полный набор (повтор на том же коде пропускается) | git-хуки |
-| PR | полный набор проекта | CI на GitHub — последний рубеж: мерж через GitHub локальный хук не видит |
+| end of a task group | `test.mjs` (tests next to the changed code) | agent |
+| end of S0, S1, `--force` | format own files → `test.mjs` → `check.mjs` | agent |
+| all groups of an S2–S3 plan closed | format → the full suite in the background; if red, fix and run once more | agent |
+| S1, red → green | one test per bug (`test.mjs <file>`) | agent |
+| on demand | fast / full check, e2e | owner: `/check`, `/check full`, `/e2e` |
+| commit to main | fast check | git hooks |
+| push to main | full suite (a repeat on the same code is skipped) | git hooks |
+| PR | the project's full suite | CI on GitHub, the last line: a merge through GitHub does not pass the local hook |
 
-Весь набор тестов в процессе работы не гонять. Два прогона одновременно не запускать: 45 с превращаются в 265.
+Do not run the whole test suite during work. Do not start two runs at once: 45 s turn into 265.
 
-### Черновики знаний
+### Knowledge drafts
 
-Агент пишет находки (ревью, правки владельца, грабли) только в `harness/knowledge/_drafts/`, `status: draft`; `_drafts/` исключена из поиска и `get_rules`. Разбор — в `/commit`: подтвердить / поправить / удалить, проект или стек. Общее → `catalog/` **только с обезличенным примером**: catalog подставляется в другие проекты. pre-commit проекта печатает «в _drafts N черновиков». Скилл `learn` не сделан — [план](plans/skills.md).
+The agent writes findings (review, the owner's corrections, pitfalls) only to `harness/knowledge/_drafts/` with `status: draft`; `_drafts/` is excluded from search and `get_rules`. The review happens in `/commit`: confirm / fix / delete, project or stack. Common things go to `catalog/` **only with an anonymized example**: the catalog is injected into other projects. The project's pre-commit prints "N drafts in _drafts". The `learn` skill is not built: [plan](plans/skills.md).
 
-### Правила под задачу
+### Rules for the task
 
-Хук на Read убран 2026-11-24 (решение владельца): в режиме auto агент читает через Bash, и хук не срабатывал ни разу. Вместо него на этапе плана `get_rules` по файлам группы, правила и эталоны — строками в `tasks.md`: они переживают `/clear`.
+The Read hook was removed on 2026-11-24 (the owner's decision): in auto mode the agent reads through Bash, and the hook never fired. Instead, at the planning stage `get_rules` runs over the group's files, and the rules and references go as lines into `tasks.md`: they survive `/clear`.
 
-- только verified; `_drafts/` — никогда;
-- из catalog — только `scope: core` и `scope: stack:<стек подпроекта, где лежит файл>` (`harness/check.json` → `units`; без них — `git config harness.stack`), путь записи — от папки подпроекта;
-- проектная запись главнее записи стека.
+- verified only; `_drafts/` never;
+- from the catalog only `scope: core` and `scope: stack:<the stack of the subproject the file lives in>` (`harness/check.json` → `units`; without them `git config harness.stack`), the record's path is relative to the subproject folder;
+- a project record outranks a stack record.
 
-### Защита: флаги и git-хуки
+### Protection: flags and git hooks
 
-Почему на уровне git, а не разбором строки команды: разбор обходится через `node -e`, `npm run`, `sh -c`, алиасы git. Маркер агента (`CLAUDECODE=1` или `HARNESS_AGENT=1`) + флаг от набранной владельцем команды → git-хуки решают, можно ли коммитить, двигать ветки, пушить. Флаги лежат вне проекта (`~/.harness-state/`), агенту туда писать запрещено. PreToolUse остаётся только на то, что обходит git-хуки или флаги, и на команды, которые портят проект: это разбор строки, остаточный риск принят — агент не враг, задача — не дать нарушить правило случайно. Каждый отказ печатает причину и что делать: на молчаливый отказ агент в пробе стал искать обход.
+Why at the git level and not by parsing the command string: parsing is bypassed through `node -e`, `npm run`, `sh -c`, git aliases. The agent marker (`CLAUDECODE=1` or `HARNESS_AGENT=1`) + a flag from a command typed by the owner → the git hooks decide whether it may commit, move branches, push. Flags live outside the project (`~/.harness-state/`), and the agent may not write there. PreToolUse remains only for what bypasses the git hooks or the flags and for commands that damage the project: that is string parsing, the residual risk is accepted, the agent is not an enemy, and the goal is to keep a rule from being broken by accident. Every refusal prints the reason and what to do: after a silent refusal the agent in a test started looking for a bypass.
 
-Подробно: хуки Claude Code — `core/harness/hooks/README.md`; git-хуки и таблица «когда что» — `core/harness/githooks/README.md`.
+In detail: the Claude Code hooks are in `core/harness/hooks/README.md`; the git hooks and the "when what" table are in `core/harness/githooks/README.md`.
 
-## Закон
+## Law
 
-### Загрузка
+### Loading
 
 ```
 CLAUDE.md
 ├── @AGENTS.md
 └── @harness/INVARIANTS.md
 
-AGENTS.md, первая строка:
-  > Перед любой задачей прочитай harness/INVARIANTS.md
-  (напоминание для Codex и других агентов; гарантии нет)
+AGENTS.md, first line:
+  > Before any task, read harness/INVARIANTS.md
+  (a reminder for Codex and other agents; no guarantee)
 ```
 
-### Правила (уже проверены в next-app и analytics-service)
+### Rules (already tested in next-app and analytics-service)
 
-- Приоритет источников: машинные проверки → инварианты → знание → код. Внутри знания: `harness/knowledge/` проекта главнее `catalog/` стека.
-- Зависимости не ставить — писать в блокеры.
-- Коммиты только по команде владельца (`/commit`): `<тип>: …` (feat, fix, refactor, perf, style, test, docs, build, ci, chore) без scope, по-английски, ниже строка «зачем» и блоки по смыслу: `Название:` и буллеты `- что изменилось — файл`; в конце `Under the hood`. Для `fix` — строки `Where`, `Cause`, `Fix`. Пути хук сверяет с файлами коммита. Без Co-Authored-By и подписей инструментов. Сообщение пишет субагент `commit-writer`.
-- Проверки и тесты — только по таблице «Когда проверки и тесты». Не `build`, не `npm run format`, без `--fix`; `--write` — только prettier по своим файлам.
-- Ревью, полная проверка, e2e, коммит — только по явной команде, не по словам в чате.
-- «Готово» не писать: формат → проверка (S2–S3 — полная) → «задача выполнена».
-- Харнес не упоминать в коде и коммитах проекта: ни путей, ни имён правил, ни `eslint-disable` правил харнеса.
-- Проверка/аудит ничего не исправляет. Неизвестное — спросить, не угадывать. Отвечать по-русски.
+- Source priority: machine checks → invariants → knowledge → code. Within knowledge, the project's `harness/knowledge/` outranks the stack's `catalog/`.
+- Do not install dependencies: write them as blockers.
+- Commits only on the owner's command (`/commit`): `<type>: …` (feat, fix, refactor, perf, style, test, docs, build, ci, chore) without scope, in English, below it a "why" line and blocks by meaning: `Title:` and bullets `- what changed — file`; at the end `Under the hood`. For `fix`, the lines `Where`, `Cause`, `Fix`. The hook matches paths against the commit's files. No Co-Authored-By and no tool signatures. The `commit-writer` subagent writes the message.
+- Checks and tests only by the table "When checks and tests run". No `build`, no `npm run format`, no `--fix`; `--write` only prettier on own files.
+- Review, full check, e2e, commit only on an explicit command, not on words in chat.
+- Do not write "done": format → check (S2–S3: full) → "task complete".
+- Do not mention the harness in project code and commits: no paths, no rule names, no `eslint-disable` of harness rules.
+- A check/audit fixes nothing. Unknown: ask, do not guess.
 
-**Запрещено механически** — таблица в `harness/INVARIANTS.md`, её генерирует `scripts/forbidden.mjs` из правил хуков и `settings.json` при установке: руками не правится, поэтому не расходится с механизмом.
+**Mechanically forbidden** is a table in `harness/INVARIANTS.md`, generated by `scripts/forbidden.mjs` from the hook rules and `settings.json` at install: not edited by hand, so it does not drift from the mechanism.
 
-## Формат записи знания (OKF + свой ❌/✅)
+## Knowledge record format (OKF + own ❌/✅)
 
 ```yaml
 ---
 type: AntiPattern            # Pattern | AntiPattern | Decision | Gotcha
-title: Сырой <button> вместо Button
-scope: stack:frontend-next-fsd   # core | stack:<имя> | [stack:<имя>, …] | project
-paths: ["src/**/ui/**"]      # по этому get_rules и поиск подбирают запись под файлы задачи
-enforcement: eslint:no-raw-button   # none | eslint:<правило> | aegis:<id>
-status: verified             # draft — агент (лежит в _drafts/), verified — владелец
+title: Raw <button> instead of Button
+scope: stack:frontend-next-fsd   # core | stack:<name> | [stack:<name>, …] | project
+paths: ["src/**/ui/**"]      # get_rules and search use this to pick a record for the task's files
+enforcement: eslint:no-raw-button   # none | eslint:<rule> | aegis:<id>
+status: verified             # draft: the agent (lives in _drafts/), verified: the owner
 source: next-app docs/audit/stage-03-wallet.md#5
 ---
-❌ как писал агент ... ✅ как надо ... образец: <файл>
+❌ how the agent wrote it ... ✅ how it should be ... reference: <file>
 ```
 
-Шапку проверяет `checkRecord` на коммите: запись с ошибкой иначе молча не подставится агенту.
+The header is checked by `checkRecord` on commit: otherwise a record with an error would silently not reach the agent.
 
-## Структура template
+## Template structure
 
 ```
 template/
 ├── README.md  SETUP.md  CLAUDE.md  versions.json
 ├── docs/system.md  docs/plans/  docs/history/
 ├── scripts/   # manifest.json, lists.mjs, install.mjs (prepare/link/update), forbidden.mjs, check-docs.mjs, metrics.mjs
-├── tests/     # тесты правил обвязки, установки, знания, доков
-├── experiments/   # под оценку эффекта (отложена)
+├── tests/     # tests of the harness rules, install, knowledge, docs
+├── experiments/   # for the effect evaluation (postponed)
 ├── core/
 │   ├── AGENTS.md  CLAUDE.md  .ignore  .mcp.json
 │   ├── harness/{INVARIANTS.md,status.md,knowledge/,bin/,hooks/,githooks/}
-│   ├── .agents/skills/   # task, check, e2e, review, commit, openspec-*; единственный источник skills
-│   └── .claude/{settings.json,agents/}   # ревьюеры, commit-writer; .claude/skills — junction, создаёт install
-├── stacks/{frontend-next-fsd,frontend-vite-fsd,backend-python}/   # добавки стека: AGENTS/INVARIANTS.stack.md, правила линтеров, check.json; backend-node — пустой (P-123)
-├── tools/     # steiger и плагин
-└── catalog/   # межпроектное знание, только обезличенные примеры; scope stack:<имя>, где зависит от стека
+│   ├── .agents/skills/   # task, check, e2e, review, commit, openspec-*; the only source of skills
+│   └── .claude/{settings.json,agents/}   # reviewers, commit-writer; .claude/skills is a junction made by install
+├── stacks/{frontend-next-fsd,frontend-vite-fsd,backend-python}/   # stack add-ons: AGENTS/INVARIANTS.stack.md, linter rules, check.json; backend-node is empty (P-123)
+├── tools/     # steiger and the plugin
+└── catalog/   # cross-project knowledge, anonymized examples only; scope stack:<name> where it depends on the stack
 ```
 
-**Манифест** `scripts/manifest.json` — единый список корневых путей харнеса и слов-маркеров для охраны от утечек. Из него генерируются exclude проекта, белый список харнеса и проверка утечек (`scripts/lists.mjs`); руками списки не правятся. Ложное срабатывание маркера на законный код — правится в манифесте, не обходом хука. CI проекта шаблон не трогает: харнес работает только через локальные хуки.
+**The manifest** `scripts/manifest.json` is the single list of the harness's root paths and marker words for the leak guard. From it are generated the project exclude, the harness whitelist and the leak check (`scripts/lists.mjs`); the lists are not edited by hand. A false positive of a marker on legitimate code is fixed in the manifest, not by bypassing the hook. The project's CI does not touch the template: the harness works only through local hooks.
 
-## Проект после установки
+## The project after install
 
 ```
 project/
-├── src/ package.json eslint.config.js .github/                       # проект (не меняется)
-├── AGENTS.md  CLAUDE.md  .ignore                                     # корень обязателен
-├── .claude/ .agents/ .mcp.json .aegis/ openspec/                     # фиксированные пути инструментов
-├── harness/{INVARIANTS.md,status.md,knowledge/,lint/,bin/,hooks/,githooks/}   # всё остальное от AI
-└── .codegraph/ .zvec-grep/                                           # индексы
+├── src/ package.json eslint.config.js .github/                       # the project (unchanged)
+├── AGENTS.md  CLAUDE.md  .ignore                                     # root is mandatory
+├── .claude/ .agents/ .mcp.json .aegis/ openspec/                     # fixed tool paths
+├── harness/{INVARIANTS.md,status.md,knowledge/,lint/,bin/,hooks/,githooks/}   # everything else from the AI
+└── .codegraph/ .zvec-grep/                                           # indexes
 ```
 
-Состояние хуков (флаги) — вне проекта, в `~/.harness-state/`.
+The state of the hooks (flags) is outside the project, in `~/.harness-state/`.
 
-### Подпроекты
+### Subprojects
 
-Репо из нескольких подпроектов (`frontend/` на Next, `backend/` на Python) — одна обвязка в корне и один агент: `install.mjs --unit <папка>=<стек>` на каждый. `harness/check.json` — `{ "units": [{ name, dir, stack, …команды стека }] }`, пути внутри — от папки подпроекта; старый формат без `units` — один подпроект в корне, три прежних установки не меняются. `check.mjs`, `test.mjs`, `finish.mjs`, ESLint в pre-commit идут по подпроектам из их папок; быстрый набор — только тронутые. Подпроект Node — tsc, ESLint, prettier, vitest из его `node_modules`; подпроект `commands` (Python) — свои команды из `check.json` (`{lint}` — папка его правил), тесты задачи — зеркалом `tests/`. Правила линтера подпроекта — `harness/lint/<папка>/`. Команда `commands` запускается без оболочки: на Windows — только `.exe` (`uv`), не `.cmd`.
+A repo of several subprojects (`frontend/` on Next, `backend/` on Python) has one harness at the root and one agent: `install.mjs --unit <folder>=<stack>` for each. `harness/check.json` is `{ "units": [{ name, dir, stack, …stack commands }] }`, paths inside are relative to the subproject folder; the old format without `units` is a single subproject at the root, and the three earlier installs do not change. `check.mjs`, `test.mjs`, `finish.mjs` and the ESLint in pre-commit go per subproject from their folders; the fast suite covers only the touched ones. A Node subproject uses tsc, ESLint, prettier, vitest from its `node_modules`; a `commands` subproject (Python) uses its own commands from `check.json` (`{lint}` is the folder of its rules), and the task tests mirror `tests/`. A subproject's linter rules are in `harness/lint/<folder>/`. A `commands` command starts without a shell: on Windows only `.exe` (`uv`), not `.cmd`.
 
-**Видимость для поиска.** ripgrep (а значит Grep/Glob Claude Code) пропускает всё из `.git/info/exclude` — а `harness/` там. Поэтому в корне лежит `.ignore` (сам он тоже в exclude); у ripgrep `.ignore` приоритетнее `info/exclude`: `!harness/`, `harness/knowledge/_drafts/`.
+**Visibility for search.** ripgrep (and so Claude Code's Grep/Glob) skips everything from `.git/info/exclude`, and `harness/` is there. So the root has an `.ignore` (itself also in the exclude); in ripgrep `.ignore` outranks `info/exclude`: `!harness/`, `harness/knowledge/_drafts/`.
 
-## Обвязка в личном git, невидимая для проекта
+## The harness in a personal git, invisible to the project
 
-- Свой репо обвязки: `D:\projects\harness\<группа>\<проект>` (`$H`). У него `core.worktree = $P`: рабочая папка — всегда основная папка проекта, в `$H` остаётся только `.git`. Команда владельца `h` = `git --git-dir=$H/.git`.
-- **exclude проекта** (`$P/.git/info/exclude`, не `.gitignore`: он коммитится) пишется **до** того, как файлы харнеса появятся в `$P`.
-- **Белый список харнеса** (`$H/.git/info/exclude`) — чтобы код проекта не утёк в личный репо. **Одного белого списка мало:** `.gitignore` проекта сильнее него (`!.env.example` админки попал в коммит харнеса, а игнор `.claude` прятал новые файлы харнеса). Поэтому в харнес файлы добавляет только `harness/bin/stage.mjs` — строго по путям манифеста, с `-f`; `pre-commit` харнеса отклоняет пути вне манифеста.
-- **Локальный конфиг git** (команда не видит):
+- The own harness repo: `D:\projects\harness\<group>\<project>` (`$H`). It has `core.worktree = $P`: the working folder is always the project's main folder, and only `.git` is left in `$H`. The owner's command `h` = `git --git-dir=$H/.git`.
+- **The project's exclude** (`$P/.git/info/exclude`, not `.gitignore`, which is committed) is written **before** the harness files appear in `$P`.
+- **The harness whitelist** (`$H/.git/info/exclude`) keeps the project's code from leaking into the personal repo. **A whitelist alone is not enough:** the project's `.gitignore` outranks it (the admin's `!.env.example` ended up in a harness commit, and an ignore of `.claude` hid new harness files). So only `harness/bin/stage.mjs` adds files to the harness, strictly by manifest paths, with `-f`; the harness `pre-commit` rejects paths outside the manifest.
+- **Local git config** (the team does not see it):
 
-| Ключ | Где | Зачем |
+| Key | Where | Why |
 |---|---|---|
-| `core.worktree = <$P>` | `$H` | коммит харнеса всегда из основной папки — и из worktree тоже; `git -C $H status` не показывает «всё удалено» |
-| `core.hooksPath = <$P>/harness/githooks` | проект и `$H` | один набор хуков, **путь абсолютный**: с относительным хуки молча не запускаются из `.git`, при `GIT_DIR=…` извне, при `git push .` и в worktree без копии обвязки |
-| `harness.dir = <$H>` | проект | путь к репо харнеса для хуков и skills |
-| `harness.stack = <имя стека>` | проект | какие записи catalog подставлять (`core` + `stack:<имя>`); у подпроектов в папках — `harness.units = <папка>=<стек>,…`, стеки берутся из `harness/check.json` |
-| `harness.template = <$T>` | проект | путь к шаблону: catalog для знания и MCP, ключ флага `commit` для шаблона |
-| `harness.role = harness` | `$H` | хук понимает, что коммитится харнес |
-| `status.showUntrackedFiles = no` | `$H` | `h status` не показывает весь проект |
+| `core.worktree = <$P>` | `$H` | a harness commit always comes from the main folder, from a worktree too; `git -C $H status` does not show "everything deleted" |
+| `core.hooksPath = <$P>/harness/githooks` | project and `$H` | one set of hooks, **an absolute path**: with a relative one the hooks silently do not run from `.git`, with `GIT_DIR=…` from outside, with `git push .` and in a worktree without a copy of the harness |
+| `harness.dir = <$H>` | project | the path to the harness repo for hooks and skills |
+| `harness.stack = <stack name>` | project | which catalog records to inject (`core` + `stack:<name>`); for subprojects in folders `harness.units = <folder>=<stack>,…`, the stacks are taken from `harness/check.json` |
+| `harness.template = <$T>` | project | the path to the template: the catalog for knowledge and MCP, the key of the `commit` flag for the template |
+| `harness.role = harness` | `$H` | the hook understands that the harness is being committed |
+| `status.showUntrackedFiles = no` | `$H` | `h status` does not show the whole project |
 
-Шаблон `$T` — тот же набор хуков: `core.hooksPath` на `$T/core/harness/githooks`, `harness.role = template`. Команды — SETUP.md §3.3.
+The template `$T` gets the same hooks: `core.hooksPath` to `$T/core/harness/githooks`, `harness.role = template`. Commands: SETUP.md §3.3.
 
-- Уже отслеживаемые проектом файлы (AGENTS.md, CLAUDE.md, .claude, .aegis) так не спрятать: либо `git rm --cached`, либо подключать обвязку через `.claude/settings.local.json` и `AGENTS.override.md` в Codex.
-- `git clean -fdx` удаляет обвязку → `install.mjs link` с теми же параметрами.
-- Worktree через Orca — [план](plans/orca.md), скрипта пока нет.
+- Files the project already tracks (AGENTS.md, CLAUDE.md, .claude, .aegis) cannot be hidden this way: either `git rm --cached`, or connect the harness through `.claude/settings.local.json` and `AGENTS.override.md` in Codex.
+- `git clean -fdx` deletes the harness → `install.mjs link` with the same parameters.
+- A worktree through Orca: [plan](plans/orca.md), no script yet.
 
-## Принятые риски
+## Accepted risks
 
-- **В репо vite-admin есть второй автор**, а `deploy.yml` деплоит на пуш в main. Мержи через GitHub и пуши других людей локальные хуки не проходят; последний рубеж для них — CI проекта, которого харнес не видит.
-- **Содержимое харнеса в личном GitHub:** требования заказчика в `openspec/`, `status.md`, проектное `knowledge/`, `experiments/`. Белый список ограничивает файлы, а не содержимое. Репо — приватный; при NDA — рассмотреть шифрование `openspec/` (git-crypt).
-- Защита от обхода через скрипты — частичная: git-хуки по маркеру агента ловят коммиты в любой форме, кроме `-c core.hooksPath`, но PreToolUse против `--no-verify`/подмены переменной — разбор строки.
-- Общие для всех worktree `_drafts/` — `/commit` покажет черновики других веток. Коллизии имён черновиков и одновременная запись в индекс при параллельных агентах.
-- Две сессии в одной папке видят общий флаг команды.
-- Нет напоминания про `openspec archive` после мержа.
-- Codex: нет хуков и маркера агента — его коммиты проходят как коммиты владельца (охрана от утечек при этом работает).
-- «Задача выполнена» определяет агент — для S2–S3 это закрытые пункты `tasks.md`, а «готово» ставит владелец.
-- Абсолютные пути `D:\projects\...` — на другой машине сломаются (P-119).
+- **The vite-admin repo has a second author**, and `deploy.yml` deploys on a push to main. Merges through GitHub and other people's pushes do not pass the local hooks; the last line for them is the project's CI, which the harness does not see.
+- **Harness contents in a personal GitHub:** the customer's requirements in `openspec/`, `status.md`, the project `knowledge/`, `experiments/`. The whitelist limits files, not contents. The repo is private; under an NDA consider encrypting `openspec/` (git-crypt).
+- Protection against bypass through scripts is partial: the git hooks by agent marker catch commits in any form except `-c core.hooksPath`, but PreToolUse against `--no-verify`/variable spoofing is string parsing.
+- `_drafts/` is shared by all worktrees: `/commit` will show the drafts of other branches. Collisions of draft names and simultaneous writes to the index with parallel agents.
+- Two sessions in one folder see a shared command flag.
+- There is no reminder about `openspec archive` after a merge.
+- Codex: no hooks and no agent marker, so its commits pass as the owner's (the leak guard still works).
+- "Task complete" is determined by the agent: for S2–S3 it is the closed items of `tasks.md`, while "done" is set by the owner.
+- Absolute paths `D:\projects\...` break on another machine (P-119).
 
-## История
+## History
 
-Что, когда и почему менялось, проблемы и метрики — [history/README.md](history/README.md). Здесь — только как система устроена сейчас: правка этого файла сопровождается записью в истории.
+What changed, when and why, problems and metrics: [history/README.md](history/README.md). Here only how the system is built now: an edit of this file comes with an entry in the history.

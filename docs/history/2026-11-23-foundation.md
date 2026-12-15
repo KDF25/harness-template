@@ -1,69 +1,69 @@
-# 2026-11-23 · Фундамент, охранник, установка в админку
+# 2026-11-23 · Foundation, guard, install into the admin
 
 | | |
 |---|---|
-| Период | 23.11 09:34 – 14:20 МСК |
-| Версии | git ещё не было; состояние до первого коммита — в `~/.harness-state/backup/2026-11-23T10…T11` (только перезаписанные общие файлы) |
-| Задача-замер | нет |
-| Статус | принята |
-| Источники | `author/c6be2273` (06:34–11:20 UTC), пробы `probes/probe-cc`, `probes/s5-p`; [журнал](sources/journal-2026-11.md): «проба фундамента», «шаг 1», «шаг 2», «шаг 5» |
+| Period | 23.11 09:34 – 14:20 MSK |
+| Versions | there was no git yet; the state before the first commit is in `~/.harness-state/backup/2026-11-23T10…T11` (only the overwritten shared files) |
+| Measured task | none |
+| Status | accepted |
+| Sources | `author/c6be2273` (06:34–11:20 UTC), probes `probes/probe-cc`, `probes/s5-p`; the [journal](sources/journal-2026-11.md): "foundation probe", "step 1", "step 2", "step 5" |
 
-## Было
+## Was
 
-Проект системы без кода. Главный риск — держится ли фундамент: маркер агента, флаги команд, git-хуки.
+A system design without code. The main risk: does the foundation hold: the agent marker, command flags, git hooks.
 
-## Проблемы [факт]
+## Problems [fact]
 
-- `HARNESS_AGENT` из настроек проекта не доходил до хуков, пока папка недоверенная → основной маркер `CLAUDECODE`.
-- Первая версия `reference-transaction` сверялась со stdin: при `-f`, `-D`, `update-ref` git передаёт нули → сверка с настоящим значением ветки.
-- Относительный `core.hooksPath` обходился четырьмя способами → абсолютный путь.
-- Агент на молчаливый отказ предложил `--no-verify` → каждый отказ печатает причину и что делать.
-- Без отключённого attribution агент добавил `Co-Authored-By`.
-- `-c core.hooksPath=…` обходит всё (P-077, риск принят).
-- Тесты админки нестабильны (P-017, P-021); полный набор сильно зависит от загрузки машины: typecheck от 14 с до 154+ с.
-- zvec-grep не ставился при `ignore-scripts=true`; позже не завершал индекс (P-070).
+- `HARNESS_AGENT` from the project settings did not reach the hooks while the folder was untrusted → the main marker is `CLAUDECODE`.
+- The first version of `reference-transaction` compared against stdin: with `-f`, `-D`, `update-ref` git passes zeros → compare against the real branch value.
+- A relative `core.hooksPath` was bypassed four ways → an absolute path.
+- On a silent refusal the agent suggested `--no-verify` → every refusal prints the reason and what to do.
+- With attribution not switched off, the agent added `Co-Authored-By`.
+- `-c core.hooksPath=…` bypasses everything (P-077, risk accepted).
+- The admin's tests are flaky (P-017, P-021); the full suite depends strongly on machine load: typecheck from 14 s to 154+ s.
+- zvec-grep did not install with `ignore-scripts=true`; later it did not finish the index (P-070).
 
-## Решили
+## Decided
 
-- [решение владельца] `/check` гоняет связанные с правками тесты (10:51 UTC) — **отменено 24.11**: теперь тесты отдельно, полный набор в конце плана.
-- [решение владельца] прокинуть в админку, но в проект не коммитить: владелец смотрит правки (10:56).
-- [решение владельца] установочный скрипт разрешён только zvec-grep.
-- [решение автора] порядок сборки 1 → 2 → `update` → 5 → админка → 3 → 4; пачки тестов выключены: 4 пачки 286 с, 8 — 308 с против 162 с без них.
+- [owner's decision] `/check` runs the tests related to the edits (10:51 UTC): **cancelled on 24.11**: now tests are separate, the full suite at the end of the plan.
+- [owner's decision] link into the admin but do not commit to the project: the owner reviews the edits (10:56).
+- [owner's decision] the install script is allowed only for zvec-grep.
+- [author's decision] build order 1 → 2 → `update` → 5 → admin → 3 → 4; test batches are off: 4 batches 286 s, 8 batches 308 s against 162 s without them.
 
-## Сделали
+## Done
 
-- Проба на временном репо: флаги, маркер, git-хуки, junction, ESLint.
-- Шаг 1: `install.mjs` (`prepare`, `link`, позже `update`), `manifest.json`, закон, CodeGraph, каталог 53 записи.
-- Шаг 2: git-хуки, `check.mjs`, 8 правил ESLint (231 предупреждение в админке), steiger, gitleaks.
-- Шаг 5: хуки Claude Code, `/check`, `/e2e`, `/review`, `/commit`, ревьюеры. Таблица команд — 98 случаев (теперь `tests/shell-rules.test.mjs`).
-- Установка в админку через `link`, проверка `update`.
+- A probe on a temporary repo: flags, marker, git hooks, junction, ESLint.
+- Step 1: `install.mjs` (`prepare`, `link`, later `update`), `manifest.json`, the law, CodeGraph, a catalog of 53 records.
+- Step 2: git hooks, `check.mjs`, 8 ESLint rules (231 warnings in the admin), steiger, gitleaks.
+- Step 5: Claude Code hooks, `/check`, `/e2e`, `/review`, `/commit`, reviewers. A command table of 98 cases (now `tests/shell-rules.test.mjs`).
+- Install into the admin via `link`, a check of `update`.
 
-## Стало
+## Became
 
-| Проверка | Итог |
+| Check | Result |
 |---|---|
-| маркер, флаги, `/check` в терминале и по протоколу расширения | работают |
-| матрица git-хуков (агент, владелец, флаг, утечки, worktree, пуш) | пройдена |
-| полный набор на копии админки | впервые зелёный: 322 с (typecheck 14, eslint 115, steiger 45, тесты 148) |
-| коммит владельца с хуками | 0,33 с против 0,07 без |
+| marker, flags, `/check` in a terminal and over the extension protocol | work |
+| git hook matrix (agent, owner, flag, leaks, worktree, push) | passed |
+| full suite on an admin copy | green for the first time: 322 s (typecheck 14, eslint 115, steiger 45, tests 148) |
+| the owner's commit with hooks | 0.33 s against 0.07 without |
 
-## Цена изменения
+## Price of the change
 
-Активно 121 мин, вес 6,14 млн + субагенты 0,46 млн, 12 сообщений владельца; из активного времени 77 мин — прогоны (`metrics.csv`: author / 2026-11-23-foundation).
+121 min active, weight 6.14 M + subagents 0.46 M, 12 owner messages; of the active time 77 min are runs (`metrics.csv`: author / 2026-11-23-foundation).
 
-## Качество и реакция владельца
+## Quality and the owner's reaction
 
-Не мерили на задаче. Владелец просил делать самому, а не отправлять его открывать папки и терминалы (09:02).
+Not measured on a task. The owner asked to do things himself rather than send him to open folders and terminals (09:02).
 
-## Уроки автора
+## The author's lessons
 
-- Ошибки, признанные в чате: назвал нестабильный тест стабильно падающим; советовал кеш ESLint без проверки (P-096); сломал `check.json` через heredoc (слеши теряются — писать файлом).
-- Настоящим `git commit` в рабочем проекте защиту не проверять: проба сама нарушит запрет; для проверки — `git hook run pre-commit`.
+- Mistakes admitted in the chat: called a flaky test steadily failing; advised an ESLint cache without checking (P-096); broke `check.json` through a heredoc (slashes get lost: write by file).
+- Do not test the protection with a real `git commit` in a working project: the probe itself would break the ban; to check use `git hook run pre-commit`.
 
-## Не проверено
+## Not checked
 
-Терминал Orca; работа агента на живой задаче.
+The Orca terminal; the agent's work on a live task.
 
-## Дальше
+## Next
 
-Знание и правила структуры → [2026-11-23-knowledge-rules](2026-11-23-knowledge-rules.md).
+Knowledge and structure rules → [2026-11-23-knowledge-rules](2026-11-23-knowledge-rules.md).

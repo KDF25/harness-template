@@ -1,109 +1,109 @@
-# 2026-11-30 · Доки шаблона: карта вместо 521 строки, проверка доков; okf убран; `.zvec-grep` в знании
+# 2026-11-30 · Template docs: a map instead of 521 lines, doc checks; okf removed; `.zvec-grep` in knowledge
 
 | | |
 |---|---|
-| Период | 30.11 |
-| Версии | шаблон `9cf90cd` → коммит этой итерации |
-| Задача-замер | нет: правка обвязки |
-| Статус | **сделано, не закоммичено** — коммит по слову владельца |
-| Источники | `author/c6be2273`; два ревьюера-субагента (план и критика плана) |
+| Period | 30.11 |
+| Versions | template `9cf90cd` → this iteration's commit |
+| Measured task | none: a harness edit |
+| Status | **done, not committed**: commit on the owner's word |
+| Sources | `author/c6be2273`; two reviewer subagents (the plan and a critique of the plan) |
 
-## Было
+## Was
 
-- `docs/system.md` — 521 строка, грузится через `@` в каждую сессию шаблона. Смешаны устройство и план/история. Расходился с кодом: скиллы `task-triage`, `gather-context`, `learn`, `harness-init` — пустые папки; `scripts/orca-setup.mjs`, `scripts/experiment.mjs` — нет; ручная таблица «Запрещено механически» ≠ `scripts/forbidden.mjs`; дубли с SETUP. `check-docs.mjs` на старте: 17 расхождений.
-- okf не установлен с 23.11: записи знаний на коммите не проверялись (P-075).
-- В индексе обвязки next-app — 177 файлов `harness/knowledge/.zvec-grep/` (P-105).
+- `docs/system.md` was 521 lines, loaded via `@` into every template session. Design and plan/history were mixed. It diverged from the code: the skills `task-triage`, `gather-context`, `learn`, `harness-init` were empty folders; `scripts/orca-setup.mjs`, `scripts/experiment.mjs` did not exist; the manual "Mechanically forbidden" table ≠ `scripts/forbidden.mjs`; duplicates with SETUP. `check-docs.mjs` at the start: 17 mismatches.
+- okf has not been installed since 23.11: knowledge records were not checked on commit (P-075).
+- The index of the next-app harness held 177 files of `harness/knowledge/.zvec-grep/` (P-105).
 
-## Решили [решение владельца]
+## Decided [owner's decision]
 
-- okf убрать, свою проверку шапок записей — да («1а»).
-- `.zvec-grep` в знании — убрать («если не должен находиться»).
-- Доки: карта + README механики рядом с кодом + проверка на коммите шаблона; без сборщика (критика ревьюеров); сначала тест, потом перенос («все норм»).
-- «Оценка эффекта» — **отложена, не отвергнута** («не до экспериментов было»): поправка к P-080.
-- Копия для чата нужна — отдельной командой с путём в аргументе.
-- Без потери контекста: уходящее из system.md переносится.
+- Remove okf, keep our own record header check: yes ("1a").
+- Remove `.zvec-grep` from knowledge ("if it should not be found").
+- Docs: a map + the mechanics README next to the code + a check on the template commit; no generator (the reviewers' critique); first a test, then the move ("all fine").
+- "Effect evaluation" is **postponed, not rejected** ("there was no time for experiments"): a correction to P-080.
+- A copy for chat is needed, as a separate command with the path as an argument.
+- No loss of context: what leaves system.md is moved.
 
-## Отвергли
+## Rejected
 
-Сборщик `reference.md` из шапок (лишний код на одного владельца, любая правка шапки блокирует коммит до пересборки); проверки доков в общем `pre-commit` без отдельного скрипта (уехали бы во все проекты).
+A generator of `reference.md` from headers (extra code for one owner, any header edit blocks the commit until a rebuild); doc checks in the shared `pre-commit` without a separate script (they would spread to all projects).
 
-## Куда перенесено из system.md
+## Where it was moved from system.md
 
-| Раздел | Куда |
+| Section | To |
 |---|---|
-| Оценка эффекта, sha в `proposal.md` «зачем», `experiments/` | `docs/plans/effect-evaluation.md` |
+| Effect evaluation, the sha in `proposal.md` "why", `experiments/` | `docs/plans/effect-evaluation.md` |
 | Orca worktree (+ SETUP §7) | `docs/plans/orca.md` |
-| harness-init, черновики знаний, пустые скиллы | `docs/plans/skills.md`, P-120 |
-| Открытые вопросы, «Позже» | `problems.md` P-106…P-119 |
-| Полный набор проверок, тесты задачи, флаги, хуки Claude Code, таблица git-хуков | `core/harness/{bin,hooks,githooks}/README.md` |
-| Порядок сборки, источники для наполнения, ручная таблица «Запрещено механически» | ниже, дословно |
+| harness-init, knowledge drafts, empty skills | `docs/plans/skills.md`, P-120 |
+| Open questions, "Later" | `problems.md` P-106…P-119 |
+| The full suite of checks, task tests, flags, Claude Code hooks, the git hook table | `core/harness/{bin,hooks,githooks}/README.md` |
+| Build order, sources for filling, the manual "Mechanically forbidden" table | below, verbatim |
 
-### Порядок сборки (дословно из system.md)
+### Build order (verbatim from system.md)
 
-**Заморозка (с 2026-11-23):** этот файл меняется только по фактам с установки; каждый факт — в [историю](history/README.md).
+**Freeze (since 2026-11-23):** this file changes only by facts from installs; every fact goes to the [history](history/README.md).
 
-0. Проба фундамента на временном репо: флаги команд, маркер агента, `reference-transaction`, junction, ESLint flat config. **Сделано 2026-11-23**, результаты в журнале; остаток — в «Открытых вопросах».
-1. core + catalog из next-app, analytics и MCP; `scripts/manifest.json` + `scripts/install.mjs`; zvec-grep и CodeGraph — сразу, индексация при установке (поиск нужен с первой задачи).
-2. Охранник: `harness/lint/` (eslint.harness + steiger) для антипаттернов, ловимых машиной; git-хуки харнеса (проект, `$H`, `$T`) с защитой коммитов по маркеру агента и охраной от утечек.
-3. MCP отдаёт catalog по `paths`.
-4. Подстановка знания хуком PostToolUse (Read).
-5. Остальные хуки Claude Code + `settings.json` (permissions, env, autoMemory off) + skills `/check`, `/e2e`, `/review`, `/commit` + ревьюеры.
-6. OpenSpec; проверка записей знания — свой `checkRecord` (okf отменён 30.11).
-   **Порядок с 2026-11-23 (решение владельца):** 1 → 2 → `update` → 5 → прокинуть в админку → 3 → 4 → остальное. MCP и подстановку строим уже на живой админке.
-7. `scripts/orca-setup.mjs` (junction + `git clean` проверены в пробе).
-8. `scripts/experiment.mjs` + `scripts/metrics.mjs` → серия прогонов по «Оценке эффекта». Только после шагов 1–6: без них нечего сравнивать.
+0. A foundation probe on a temporary repo: command flags, the agent marker, `reference-transaction`, junction, ESLint flat config. **Done 2026-11-23**, results in the journal; the remainder is in "Open questions".
+1. core + catalog from next-app, analytics and MCP; `scripts/manifest.json` + `scripts/install.mjs`; zvec-grep and CodeGraph right away, indexing at install (search is needed from the first task).
+2. Guard: `harness/lint/` (eslint.harness + steiger) for antipatterns the machine can catch; the harness git hooks (project, `$H`, `$T`) with commit protection by the agent marker and the leak guard.
+3. MCP serves the catalog by `paths`.
+4. Knowledge injection by a PostToolUse hook (Read).
+5. The remaining Claude Code hooks + `settings.json` (permissions, env, autoMemory off) + skills `/check`, `/e2e`, `/review`, `/commit` + reviewers.
+6. OpenSpec; knowledge record checking is our own `checkRecord` (okf cancelled 30.11).
+   **Order since 2026-11-23 (owner's decision):** 1 → 2 → `update` → 5 → link into the admin → 3 → 4 → the rest. MCP and injection are built on the live admin.
+7. `scripts/orca-setup.mjs` (junction + `git clean` checked in a probe).
+8. `scripts/experiment.mjs` + `scripts/metrics.mjs` → a series of runs per "Effect evaluation". Only after steps 1–6: without them there is nothing to compare.
 
-На каждом шаге — пара реальных задач в vite-admin, чтобы шаг не ломал работу; эффект меряем на шаге 8.
+At each step, a couple of real tasks in vite-admin, so the step does not break work; the effect is measured at step 8.
 
-### Источники для наполнения (дословно из system.md)
+### Sources for filling (verbatim from system.md)
 
-- `D:\projects\main\<group>\next-app\docs\antipatterns.md` (≈60 пунктов, формат ❌/✅), `engineering.md` (таблица паттернов с образцами), `decisions.md` (D1–D55), `audit/` — главный источник catalog/frontend (в catalog — обезличивать).
-- `D:\projects\main\<group>\analytics-service` — конституция, иерархические AGENTS.md, dependency-cruiser, red→green, два ревьюера → core и backend.
-- `D:\projects\main\self-project\react-rules-mcp\src\entities\rules\config\` — 5 доменов, 12 паттернов JSON, 17 md (переносить в catalog; расхождения с <group> решает владелец, например тост ошибки в `rtk-query-pattern.md` против antipatterns §6.15). i18n зависит от стека: next-intl — Next (next-app), react-i18next — Vite (vite-admin); это не расхождение, а `scope: stack:<имя>`.
-- Не найдено: `../old-admin/.claude/CLAUDE.md` (антипаттерны эталона) и `../old-admin/docs/architecture/` (индекс эталонов).
+- `D:\projects\main\<group>\next-app\docs\antipatterns.md` (≈60 items, ❌/✅ format), `engineering.md` (a table of patterns with samples), `decisions.md` (D1–D55), `audit/`: the main source of catalog/frontend (anonymize for the catalog).
+- `D:\projects\main\<group>\analytics-service`: the constitution, hierarchical AGENTS.md, dependency-cruiser, red→green, two reviewers → core and backend.
+- `D:\projects\main\self-project\react-rules-mcp\src\entities\rules\config\`: 5 domains, 12 JSON patterns, 17 md (move into the catalog; discrepancies with the projects are decided by the owner, for example the error toast in `rtk-query-pattern.md` against antipatterns §6.15). i18n depends on the stack: next-intl for Next (next-app), react-i18next for Vite (vite-admin); this is not a discrepancy but `scope: stack:<name>`.
+- Not found: `../old-admin/.claude/CLAUDE.md` (the reference's antipatterns) and `../old-admin/docs/architecture/` (the index of references).
 
-Не использовать черновик `templatez.zip` из начала чата — устарел.
+Do not use the draft `templatez.zip` from the start of the chat: it is outdated.
 
-Расположение: шаблон — `D:\projects\harness\template`; репо обвязки проектов — `D:\projects\harness\<группа>\<проект>` (первый: `<group>\vite-admin` для `D:\projects\main\<group>\vite-admin`).
+Location: the template is `D:\projects\harness\template`; the projects' harness repos are `D:\projects\harness\<group>\<project>` (the first: `<group>\vite-admin` for `D:\projects\main\<group>\vite-admin`).
 
-### Ручная таблица «Запрещено механически» (дословно; действующая — генерирует `scripts/forbidden.mjs` в `harness/INVARIANTS.md`)
+### The manual "Mechanically forbidden" table (verbatim; the current one is generated by `scripts/forbidden.mjs` into `harness/INVARIANTS.md`)
 
-| Действие | Механизм | Где снять |
+| Action | Mechanism | Where to lift |
 |---|---|---|
 | npm/pnpm install, add | `permissions.deny` | `settings.json` → permissions |
-| коммит вне `/commit` (любая форма) | git `pre-commit`: маркер агента без флага | `harness/githooks/` |
-| сдвиг веток вне `/commit` (`rebase`, `reset`, `cherry-pick`, `branch -f`…) | PreToolUse до запуска + git `reference-transaction`: маркер агента без флага | `harness/hooks/`, `harness/githooks/` |
-| `reset --hard`, `checkout -- <пути>`, `restore`, `clean`, `stash drop/clear` | `permissions.ask` | `settings.json` → permissions |
-| пуш (любая форма) | `permissions.deny` + git `pre-push`: маркер агента | `settings.json` + `harness/githooks/` |
-| обход git-хуков (`--no-verify`, `core.hooksPath`, `CLAUDECODE`, `HARNESS_AGENT`) | хук PreToolUse | `harness/hooks/` |
-| `build`, `format`, `--fix`, `--write` чужих файлов | хук PreToolUse | `harness/hooks/` |
-| `git merge` | хук PreToolUse: вопрос владельцу | `harness/hooks/`, `harness/githooks/` |
-| `--force`, который владелец не набирал | хук PreToolUse (Skill) | `harness/hooks/` |
-| полный прогон тестов до закрытия плана и вне `/check full`, e2e вне `/e2e` | хук PreToolUse | `harness/hooks/` |
-| субагенты `reviewer-*` вне `/review` | хук PreToolUse | `harness/hooks/` |
-| подделка флагов (`.harness-state`) | хук PreToolUse | `harness/hooks/` |
-| следы харнеса в коде и коммитах проекта | git `pre-commit` + `commit-msg` проекта | `harness/githooks/` |
-| Co-Authored-By в коммите | attribution off + хук `commit-msg` | `settings.json` / `harness/githooks/` |
-| Edit/Write у ревьюеров | `tools` во frontmatter агента | `.claude/agents/reviewer-*.md` |
-| агент сам вызывает `/check`, `/e2e`, `/review`, `/commit` | `disable-model-invocation: true` | `.agents/skills/<имя>/SKILL.md` |
-| автопамять Claude Code | `autoMemoryEnabled: false` | `settings.json` |
+| a commit outside `/commit` (any form) | git `pre-commit`: agent marker without a flag | `harness/githooks/` |
+| moving branches outside `/commit` (`rebase`, `reset`, `cherry-pick`, `branch -f`…) | PreToolUse before the start + git `reference-transaction`: agent marker without a flag | `harness/hooks/`, `harness/githooks/` |
+| `reset --hard`, `checkout -- <paths>`, `restore`, `clean`, `stash drop/clear` | `permissions.ask` | `settings.json` → permissions |
+| a push (any form) | `permissions.deny` + git `pre-push`: agent marker | `settings.json` + `harness/githooks/` |
+| bypassing git hooks (`--no-verify`, `core.hooksPath`, `CLAUDECODE`, `HARNESS_AGENT`) | PreToolUse hook | `harness/hooks/` |
+| `build`, `format`, `--fix`, `--write` of other people's files | PreToolUse hook | `harness/hooks/` |
+| `git merge` | PreToolUse hook: a question to the owner | `harness/hooks/`, `harness/githooks/` |
+| a `--force` the owner did not type | PreToolUse hook (Skill) | `harness/hooks/` |
+| a full test run before the plan is closed and outside `/check full`, e2e outside `/e2e` | PreToolUse hook | `harness/hooks/` |
+| `reviewer-*` subagents outside `/review` | PreToolUse hook | `harness/hooks/` |
+| forging flags (`.harness-state`) | PreToolUse hook | `harness/hooks/` |
+| harness traces in the project's code and commits | git `pre-commit` + the project's `commit-msg` | `harness/githooks/` |
+| Co-Authored-By in a commit | attribution off + the `commit-msg` hook | `settings.json` / `harness/githooks/` |
+| Edit/Write for reviewers | `tools` in the agent's frontmatter | `.claude/agents/reviewer-*.md` |
+| the agent calls `/check`, `/e2e`, `/review`, `/commit` itself | `disable-model-invocation: true` | `.agents/skills/<name>/SKILL.md` |
+| Claude Code auto-memory | `autoMemoryEnabled: false` | `settings.json` |
 
 
-SETUP §3.1–3.2 (списки exclude) и §5.2 (реализация git-хуков) убраны: списки один в один = `scripts/manifest.json` через `scripts/lists.mjs`; реализация — дословно в `core/harness/githooks/README.md`. SETUP §7 — в `docs/plans/orca.md`.
+SETUP §3.1–3.2 (the exclude lists) and §5.2 (the git hook implementation) were removed: the lists are one to one `scripts/manifest.json` via `scripts/lists.mjs`; the implementation is verbatim in `core/harness/githooks/README.md`. SETUP §7 went to `docs/plans/orca.md`.
 
-## Сделали
+## Done
 
-- `scripts/check-docs.mjs` + `tests/docs.test.mjs`: пути в доках, ссылки «system.md → «раздел»», шапка и строка в README у каждого файла механики, `SKILL.md` у каждой папки скилла, ссылки `[…](путь)`, предел system.md 250. На коммите шаблона — из `pre-commit`, по индексу (что уходит в коммит). `--copy <папка>` — копия для чата.
-- README механики: `core/harness/{hooks,githooks,bin}/README.md`; шапки в 6 файлах.
-- Удалены пустые папки скиллов (4) и `integrations/` (8).
-- Второй круг ревью субагентами: в README механики дубли и противоречие от дословного переноса — свёрнуты по одной таблице, имена проектов убраны; неточности от старого текста — `eslint_d` (P-122), пустой `backend-node` (P-123), `forbidden.mjs` вместо `install.mjs`; проверка читала рабочую папку — теперь индекс; пропуски сужены (карта файлов стека `STACK_FILES` — в `scripts/lists.mjs`).
-- okf → `checkRecord` (P-075); `.zvec-grep` знания в `harnessExclude`, `update` пишет списки (P-105).
+- `scripts/check-docs.mjs` + `tests/docs.test.mjs`: paths in docs, the section references of the form system.md → a section name, the header and a README row for every mechanics file, `SKILL.md` in every skill folder, `[…](path)` links, the system.md limit of 250. On a template commit it runs from `pre-commit`, over the index (what goes into the commit). `--copy <folder>` is a copy for chat.
+- The mechanics README: `core/harness/{hooks,githooks,bin}/README.md`; headers in 6 files.
+- Empty skill folders (4) and `integrations/` (8) deleted.
+- A second review round by subagents: in the mechanics README, duplicates and a contradiction from the verbatim move were collapsed into one table, project names removed; inaccuracies from the old text: `eslint_d` (P-122), the empty `backend-node` (P-123), `forbidden.mjs` instead of `install.mjs`; the check read the working folder, now the index; the gaps narrowed (the stack file map `STACK_FILES` is in `scripts/lists.mjs`).
+- okf → `checkRecord` (P-075); the knowledge `.zvec-grep` goes into `harnessExclude`, `update` writes the lists (P-105).
 
-## Стало
+## Became
 
-| | До | После |
+| | Before | After |
 |---|---|---|
-| `docs/system.md` | 521 строка | 241 |
+| `docs/system.md` | 521 lines | 241 |
 | `SETUP.md` | 440 | 391 |
-| Расхождений доков с кодом (`check-docs.mjs`) | 17 | 0 |
-| Открытое | в system.md «Открытые вопросы» | `problems.md` P-106…P-123 |
+| Doc/code mismatches (`check-docs.mjs`) | 17 | 0 |
+| Open items | in system.md "Open questions" | `problems.md` P-106…P-123 |

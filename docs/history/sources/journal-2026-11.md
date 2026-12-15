@@ -1,130 +1,130 @@
-# Журнал system.md за ноябрь 2026
+# The system.md journal for November 2026
 
-Перенесён дословно 2026-11-24, не править. Смысл и числа — в файлах итераций, [README](../README.md).
+Moved verbatim on 2026-11-24, do not edit. The meaning and numbers are in the iteration files, [README](../README.md).
 
-## Журнал изменений
+## Change journal
 
-**2026-11-22, аудит:** харнес полностью приватный; Claude Code основной; `openspec/` в харнесе (изменение = ветка, archive после мержа); черновики в `_drafts/` вне поиска; закон — два файла через `@`; запреты в `settings.json` + таблица в INVARIANTS; доп. линтинг в `harness/lint/` (ESLint — код и импорты, steiger — структура); git-хуки харнеса через `core.hooksPath`; `.ignore` для видимости `harness/`; приоритет knowledge > catalog; проверка `enforcement`; путь knowledge → catalog; поиск: zvec-grep — смысл, CodeGraph — символы, Grep — строки; Aegis остаётся; `harness-init` — только проверенные факты; явные команды; харнес коммитится в `/commit`.
+**2026-11-22, audit:** the harness is fully private; Claude Code is the main one; `openspec/` is in the harness (change = branch, archive after the merge); drafts in `_drafts/` outside search; the law is two files via `@`; bans in `settings.json` + a table in INVARIANTS; extra linting in `harness/lint/` (ESLint is code and imports, steiger is structure); the harness git hooks via `core.hooksPath`; `.ignore` for the visibility of `harness/`; priority knowledge > catalog; the `enforcement` check; the path knowledge → catalog; search: zvec-grep is meaning, CodeGraph is symbols, Grep is strings; Aegis stays; `harness-init` only verified facts; explicit commands; the harness is committed in `/commit`.
 
-**2026-11-22, второй и третий проходы:** хуки и в репо харнеса; `/commit` коммитит и шаблон, обновляет `status.md`; пуш харнеса на пуш любой ветки; «Оценка эффекта» с метриками из транскрипта и записью в `experiments/`; «Позже» и «Принятые риски»; `.claude/skills` — junction; ревьюеры на sonnet; gitleaks и лимит строк закона.
+**2026-11-22, second and third passes:** hooks in the harness repo too; `/commit` also commits the template and updates `status.md`; the harness push on a push of any branch; "Effect evaluation" with metrics from the transcript and a record in `experiments/`; "Later" and "Accepted risks"; `.claude/skills` is a junction; reviewers on sonnet; gitleaks and the law's line limit.
 
-**2026-11-22, сквозная проверка по сценариям:** «готово» = зелёный `/check`; «полный набор» в одном месте; typecheck — команда проекта (`tsc -b` в админке); `/e2e` отдельно; MCP только в `.mcp.json`; порядок установки: прокидывание до инструментов.
+**2026-11-22, an end-to-end check by scenarios:** "done" = a green `/check`; the "full suite" in one place; typecheck is the project's command (`tsc -b` in the admin); `/e2e` separately; MCP only in `.mcp.json`; install order: linking before the tools.
 
-**2026-11-22, внешнее ревью (другая модель) + проверка по докам Claude Code и репо админки:**
-- Защита коммитов перенесена в git-хуки: `HARNESS_AGENT=1` из `settings.json → env` + флаг. `git commit` убран из `permissions.ask` — по докам `ask` спрашивает даже при «allow» от хука, обещание «без повторного вопроса» было невыполнимо.
-- Фильтр хуков `Bash|PowerShell` — у Claude Code на Windows отдельный инструмент PowerShell, запреты обходились через него.
-- Флаги — вне проекта (`~/.harness-state/<хеш нормализованного --show-toplevel>`); ставит `UserPromptExpansion`; `harness/.state/` больше нет.
-- `core.worktree = $P` в `$H`: коммит харнеса всегда из основной папки (в worktree `--work-tree=.` коммитил старые копии); после удаления песочницы `$H` не показывает «всё удалено».
-- Охрана от утечек в `pre-commit` и `commit-msg` проекта: пути из манифеста, маркеры харнеса, `eslint-disable` правил харнеса (иначе CI проекта падает с «Definition for rule not found» и раскрывает харнес). Единый манифест путей.
-- Stop больше ничего не проверяет (агент не видел его вывод); ESLint изменённого файла — в PostToolUse с `additionalContext`.
-- Подстановка знания хуком PostToolUse (Read) по `paths` — отдельный шаг сборки.
-- `prettier --check` в полном наборе (CI админки проверяет формат); `prettier --write` изменённых — в `/commit`; блок `build`/`format`/`codegen`/`--fix`/`--write`.
-- Автопамять Claude Code выключена (`autoMemoryEnabled: false`).
-- Код харнеса — только `.mjs`, проходит lint проекта (`eslint .` проекта проверяет `harness/`); `steiger.config.mjs`.
-- `merge.ff false`, `pull.ff only`, `pre-merge-commit` убраны: в репо второй автор, последний рубеж — `pre-push` main.
-- Флаг `/commit` снимается после последнего коммита (раньше — до коммита шаблона); хуки на шаблоне `$T`; catalog — только обезличенные примеры.
-- Оценка эффекта: sha харнеса/шаблона/MCP на старте задачи в `proposal.md`, архивы по ним; `--mcp-config .mcp.json` (одного `--strict-mcp-config` мало); `npm ci` и индексация; A/B вслепую; без вмешательств; исходная формулировка задачи; 2–3 прогона на условие; главные метрики — объективные.
-- Мелкие: `cd $P` перед `h checkout`; `pre-push` харнеса без рекурсии; `$CLAUDE_PROJECT_DIR` в командах хуков; таблица «Запрещено механически» генерируется.
-- Полный набор — один скрипт `harness/bin/check.mjs`: он же пишет хеш диффа (агенту запись в папку флагов запрещена, иначе хеш некому было бы записать).
-- Второе внешнее ревью: правила харнеса — только в своём плагине `harness/*` (в flat config одноимённое правило целиком заменяет настройку проекта); `reference-transaction` против сдвига веток в обход `pre-commit` + `ask` на разрушительные команды; подстановка знания — сброс учёта после сжатия, только основной агент, фильтр по `harness.stack`; `eslint_d` для PostToolUse; маркеры утечек — только в добавленных строках; `/check` сохраняет хеш диффа, `/commit` предупреждает об изменениях после него; скрытые тесты решения как главная метрика, слепая оценка — по выгруженному диффу; команды через `!` наследуют `HARNESS_AGENT`.
-- Сквозная проверка после правок: `prettier --write` разрешён при флаге `commit` (иначе `/commit` блокировал сам себя); флаг `commit` — под тремя ключами (worktree, основная папка, шаблон), иначе `/commit` из worktree не коммитит харнес; блок по именам npm-скриптов, а не по слову `build` (`tsc --build`); папки прогонов — из `git archive`, а не worktree (иначе видна история с будущим решением); `harness.template` в конфиге.
+**2026-11-22, external review (another model) + a check against the Claude Code docs and the admin repo:**
+- Commit protection moved to git hooks: `HARNESS_AGENT=1` from `settings.json → env` + a flag. `git commit` was removed from `permissions.ask`: per the docs `ask` asks even when the hook says "allow", and the promise "without a repeat question" was unfulfillable.
+- The hook filter `Bash|PowerShell`: Claude Code on Windows has a separate PowerShell tool, and the bans were bypassed through it.
+- Flags are outside the project (`~/.harness-state/<hash of the normalized --show-toplevel>`); set by `UserPromptExpansion`; `harness/.state/` is gone.
+- `core.worktree = $P` in `$H`: a harness commit always comes from the main folder (in a worktree `--work-tree=.` committed old copies); after deleting the sandbox `$H` does not show "everything deleted".
+- The leak guard in the project's `pre-commit` and `commit-msg`: manifest paths, harness markers, `eslint-disable` of harness rules (otherwise the project's CI fails with "Definition for rule not found" and reveals the harness). A single path manifest.
+- Stop checks nothing any more (the agent did not see its output); ESLint of the changed file goes in PostToolUse with `additionalContext`.
+- Knowledge injection by a PostToolUse (Read) hook by `paths`: a separate build step.
+- `prettier --check` in the full suite (the admin's CI checks the format); `prettier --write` of the changed files in `/commit`; a block on `build`/`format`/`codegen`/`--fix`/`--write`.
+- Claude Code auto-memory is off (`autoMemoryEnabled: false`).
+- Harness code is only `.mjs`, passes the project's lint (the project's `eslint .` checks `harness/`); `steiger.config.mjs`.
+- `merge.ff false`, `pull.ff only`, `pre-merge-commit` removed: the repo has a second author, the last line is the main `pre-push`.
+- The `/commit` flag is cleared after the last commit (earlier: before the template commit); hooks on the template `$T`; the catalog has only anonymized examples.
+- Effect evaluation: the harness/template/MCP sha at task start in `proposal.md`, archives by them; `--mcp-config .mcp.json` (`--strict-mcp-config` alone is not enough); `npm ci` and indexing; blind A/B; no interventions; the original task wording; 2–3 runs per condition; the main metrics are objective.
+- Small ones: `cd $P` before `h checkout`; the harness `pre-push` without recursion; `$CLAUDE_PROJECT_DIR` in hook commands; the "Mechanically forbidden" table is generated.
+- The full suite is one script `harness/bin/check.mjs`: it also writes the diff hash (the agent is forbidden to write to the flag folder, otherwise nobody could write the hash).
+- The second external review: harness rules only in its own `harness/*` plugin (in a flat config a same-named rule replaces the project's setting entirely); `reference-transaction` against moving branches around `pre-commit` + `ask` on destructive commands; knowledge injection: accounting reset after compaction, main agent only, a filter by `harness.stack`; `eslint_d` for PostToolUse; leak markers only in added lines; `/check` saves the diff hash, `/commit` warns about changes after it; hidden tests of the solution as the main metric, a blind assessment by the exported diff; commands through `!` inherit `HARNESS_AGENT`.
+- An end-to-end check after the edits: `prettier --write` is allowed with the `commit` flag (otherwise `/commit` blocked itself); the `commit` flag is under three keys (worktree, main folder, template), otherwise `/commit` from a worktree does not commit the harness; a block by npm script names and not by the word `build` (`tsc --build`); run folders come from `git archive` and not a worktree (otherwise the history with the future solution is visible); `harness.template` in the config.
 
-**2026-11-23, проба фундамента (временный репо, git 2.56, Claude Code 2.1.318):**
-- Флаги: `UserPromptExpansion` и `UserPromptSubmit` срабатывают на `/check` (в `claude -p`), первый даёт имя и аргументы команды; `/check` внутри обычного текста `UserPromptExpansion` не вызывает; skill с `disable-model-invocation` модель сама не вызвала.
-- Маркер: `HARNESS_AGENT` из `env` проекта в пробе не дошёл ни до хуков, ни до `pre-commit`; через `--settings` дошёл (Bash и PowerShell). `CLAUDECODE=1` есть в Bash и PowerShell сам по себе → основной маркер — он.
-- `reference-transaction`: `merge`, `reset`, `rebase`, `cherry-pick`, `revert` отклоняются; `checkout`, `fetch`, `stash`, `worktree add` проходят. Исправлено: сверка с настоящим значением ветки (при `-f`/`-D`/`update-ref` в stdin нули — первая версия их пропускала и ломала `stash`); отказ не откатывает рабочую папку → блок в PreToolUse до запуска.
-- `core.hooksPath` — абсолютный: относительный молча обходился четырьмя способами, включая коммит из worktree без копии обвязки.
-- `-c core.hooksPath=…` обходит всё — держит только PreToolUse (риск принят ранее).
-- git-хуки: sh-вход + `.mjs`; коммит владельца 0,33 с против 0,7 с с node на каждый вызов и 0,07 с без хуков.
-- junction: `git clean -fdx` и `git worktree remove --force` удаляют ссылку, содержимое цело; при exclude `git add -A` в worktree чист. `git add -f` и `add -A` без exclude проходят сквозь junction как через папку → ловит охрана от утечек.
-- ESLint 9: одноимённое правило в конфиге харнеса заменило настройку проекта целиком, свой плагин — нет. Решение подтверждено.
-- Интерактивная сессия в доверенной папке (режим auto): `UserPromptExpansion` сработал на `/check`; `HARNESS_AGENT` из `env` проекта дошёл до хуков Claude и до `pre-commit` (коммит через Bash), `CLAUDECODE=1` тоже.
-- На молчаливый отказ `pre-commit` агент стал разбирать хук и предложил `--no-verify` → отказы git-хуков печатают причину и что делать.
-- Без отключённого attribution агент сам добавил `Co-Authored-By` → настройка нужна; `commit-msg` — второй рубеж.
-- Режим auto стал режимом по умолчанию. По докам `ask` и `deny` в нём действуют («Explicit ask rules still force a prompt») — схема не меняется; широкие `allow` вроде `Bash(*)`, `PowerShell(*)` и запуск скриптов пакетного менеджера в нём сбрасываются.
+**2026-11-23, foundation probe (a temporary repo, git 2.56, Claude Code 2.1.318):**
+- Flags: `UserPromptExpansion` and `UserPromptSubmit` fire on `/check` (in `claude -p`), the first gives the command name and arguments; `/check` inside ordinary text does not trigger `UserPromptExpansion`; the model did not call a skill with `disable-model-invocation` itself.
+- Marker: `HARNESS_AGENT` from the project `env` reached neither the hooks nor `pre-commit` in the probe; through `--settings` it did (Bash and PowerShell). `CLAUDECODE=1` is present in Bash and PowerShell by itself → the main marker is it.
+- `reference-transaction`: `merge`, `reset`, `rebase`, `cherry-pick`, `revert` are rejected; `checkout`, `fetch`, `stash`, `worktree add` pass. Fixed: comparing against the real branch value (with `-f`/`-D`/`update-ref` stdin has zeros: the first version let them through and broke `stash`); a refusal does not roll back the working folder → a block in PreToolUse before the start.
+- `core.hooksPath` is absolute: a relative one was silently bypassed four ways, including a commit from a worktree without a copy of the harness.
+- `-c core.hooksPath=…` bypasses everything: only PreToolUse holds (the risk was accepted earlier).
+- git hooks: an sh entry + `.mjs`; the owner's commit 0.33 s against 0.7 s with node on every call and 0.07 s without hooks.
+- junction: `git clean -fdx` and `git worktree remove --force` remove the link, the contents are intact; with an exclude `git add -A` in a worktree is clean. `git add -f` and `add -A` without an exclude pass through the junction as through a folder → caught by the leak guard.
+- ESLint 9: a same-named rule in the harness config replaced the project's setting entirely, an own plugin did not. The decision is confirmed.
+- An interactive session in a trusted folder (auto mode): `UserPromptExpansion` fired on `/check`; `HARNESS_AGENT` from the project `env` reached the Claude hooks and `pre-commit` (a commit via Bash), `CLAUDECODE=1` too.
+- On a silent refusal of `pre-commit` the agent began to dissect the hook and proposed `--no-verify` → the refusals of git hooks print the reason and what to do.
+- With attribution not switched off the agent added `Co-Authored-By` itself → the setting is needed; `commit-msg` is the second line.
+- Auto mode became the default mode. Per the docs `ask` and `deny` apply in it ("Explicit ask rules still force a prompt"): the scheme does not change; wide `allow` rules like `Bash(*)`, `PowerShell(*)` and starting package-manager scripts are reset in it.
 
-**2026-11-23, шаг 1 (шаблон, установщик, поиск; проверено на временной копии админки, сама админка не тронута):**
-- `install.mjs` — две команды: `prepare` (копирует, существующее не трогает) и `link`. Между ними владелец смотрит и коммитит `$H`. `link` отказывает, если проект отслеживает файлы обвязки, есть чужой `core.hooksPath`, в коммите харнеса есть пути вне манифеста или в проекте лежат другие версии файлов (правки не теряются).
-- `.gitignore` проекта сильнее белого списка `$H` → `harness/bin/stage.mjs` + проверка путей в `pre-commit` харнеса.
-- `.ignore` проверен: Grep видит `harness/knowledge/`, `_drafts/` — нет; `openspec/` и `.agents/` — тоже нет.
-- CodeGraph 1.6.2: индекс админки ~20 с, 75 МБ, git проекта его не видит; новый файл в ответе через ~2 с; один инструмент `codegraph_explore`, ответ на простой вопрос ~23 тыс. символов, инструкции сервера ~6,7 тыс. — учесть в «Оценке эффекта».
-- Версии — не свежее двух недель. `--no-telemetry` в 1.6.2 нет → `CODEGRAPH_TELEMETRY=0` в `.mcp.json`.
-- zvec-grep не заработал: нужен postinstall, а на машине `ignore-scripts=true`. Решение за владельцем.
-- catalog: 53 записи, все `status: draft`, до проверки владельцем не подставляются. Документы MCP (17 файлов) переносятся на шаге 3 вместе с доработкой MCP, чтобы не было двух копий. Правила `old-admin/.claude` (на них ссылается антипаттерны v2) на машине не найдены.
-- Флаги по протоколу расширения IDE (`stream-json`, без самого окна): `UserPromptExpansion` на `/check` сработал.
-- `CLAUDECODE` у владельца: в переменных Windows нет, в настройках Cursor нет, расширение Claude кладёт в терминалы только `CLAUDE_CODE_SSE_PORT`, Cursor запущен из проводника → в терминалах Cursor маркера быть не должно (вывод по косвенным данным). IDE владельца — Cursor, не VSCode.
+**2026-11-23, step 1 (template, installer, search; checked on a temporary admin copy, the admin itself untouched):**
+- `install.mjs` has two commands: `prepare` (copies, leaves existing files alone) and `link`. Between them the owner looks and commits `$H`. `link` refuses if the project tracks harness files, there is a foreign `core.hooksPath`, the harness commit has paths outside the manifest, or the project holds other versions of the files (edits are not lost).
+- The project's `.gitignore` outranks the `$H` whitelist → `harness/bin/stage.mjs` + the path check in the harness `pre-commit`.
+- `.ignore` is checked: Grep sees `harness/knowledge/`, `_drafts/` it does not; `openspec/` and `.agents/` it does not either.
+- CodeGraph 1.6.2: the admin index ~20 s, 75 MB, the project's git does not see it; a new file in the answer after ~2 s; one tool `codegraph_explore`, an answer to a simple question ~23 K characters, the server instructions ~6.7 K: account for it in "Effect evaluation".
+- Versions are no fresher than two weeks. `--no-telemetry` does not exist in 1.6.2 → `CODEGRAPH_TELEMETRY=0` in `.mcp.json`.
+- zvec-grep did not work: it needs a postinstall, and the machine has `ignore-scripts=true`. The decision is the owner's.
+- The catalog: 53 records, all `status: draft`, not injected until the owner checks. The MCP documents (17 files) are moved at step 3 together with the MCP rework, so there are no two copies. The `old-admin/.claude` rules (referred to by antipatterns v2) were not found on the machine.
+- Flags over the IDE extension protocol (`stream-json`, without the window itself): `UserPromptExpansion` fired on `/check`.
+- `CLAUDECODE` on the owner's machine: not in the Windows variables, not in the Cursor settings, the Claude extension puts only `CLAUDE_CODE_SSE_PORT` into terminals, Cursor is started from the explorer → the marker should not exist in Cursor terminals (a conclusion from indirect data). The owner's IDE is Cursor, not VSCode.
 
-**2026-11-23, шаг 2 (охранник; проверено на временных репо и копии админки):**
-- zvec-grep 0.3.0 работает (владелец разрешил установочный скрипт только ему). Модель скачивается один раз; при переиндексации и поиске сетевых соединений не замечено (опрос раз в ~0,1 с — короткое соединение можно пропустить). Видит `harness/` и `openspec/`, `_drafts/` — нет (учитывает `.ignore`, не учитывает `info/exclude`). Обновляется при запросе с `--refresh wait`; MCP-сервер по умолчанию обновляет фоном. Инструмент — `zvec_grep_search`, параметр `root` обязателен.
-- Плагин ESLint: 8 правил, все warn. Каждое срабатывает на образце; находки проекта не потеряны (12 из 12). В админке: 231 предупреждение — `no-generated-enum-value` 177, `no-converters-reexport` 24, `no-raw-button` 22, `no-double-cast` 7, `one-inject-endpoints-per-file` 1.
-- steiger: 304 предупреждения (`insignificant-slice` 183, `segments-by-purpose` 119); с полным набором правил шёл 2 мин, с выбранными — 11 с.
-- git-хуки: матрица сценариев пройдена (агент, владелец, флаг и его срок, утечки, кириллица, частичный коммит, worktree, харнес, шаблон, пуш с сохранением харнеса).
-- Добавлено: `harness/check.json` (команды полного набора — машине нужны не из текста `AGENTS.md`), `scripts/lists.mjs`, `template/tools`, `info/attributes` харнеса (`eol=lf` для хуков: с CRLF sh их не запускает). Список id правил Aegis заменён словом `aegis` — короткие id давали бы ложные срабатывания.
-- gitleaks 8.30.1 обязателен для коммита харнеса и шаблона; `okf` пока нет (шаг 6) — хук предупреждает и пропускает. Aegis в «Порядке сборки» не назван: `check.mjs` запустит его, когда появятся правила.
-- Полный набор на копии админки: ловит ошибку типов, линтера, формата и теста (проверено нарочно внесёнными). Время сильно зависит от загрузки машины (свободно 2–4 ГБ из 15,6): typecheck 154–260 с без инкремента и 0–7 с с `--incremental` без изменений или с одним новым файлом (87 с в нагруженном прогоне); eslint 31–189 с; steiger 11–79 с; тесты 125–244 с на 4 процессах. На число процессов по умолчанию не хватает памяти → `--maxWorkers=4` в `check.json`.
-- Тесты админки на этой машине нестабильны: за три законченных полных прогона (один — через junction) падали разные тесты (4, 2 и 1 из 977), часть — по лимиту 5 с; отдельно они проходят не всегда. Код не изменён, правила харнеса на тесты не влияют. Решение по лимиту — за владельцем.
-- `check.json` и код харнеса с обратными слешами писать не через heredoc Bash: слеши теряются.
+**2026-11-23, step 2 (guard; checked on temporary repos and an admin copy):**
+- zvec-grep 0.3.0 works (the owner allowed the install script only for it). The model is downloaded once; no network connections noticed during reindexing and search (polling about every ~0.1 s: a short connection may be missed). It sees `harness/` and `openspec/`, `_drafts/` it does not (it respects `.ignore`, does not respect `info/exclude`). Updates on a query with `--refresh wait`; the MCP server updates in the background by default. The tool is `zvec_grep_search`, the `root` parameter is mandatory.
+- The ESLint plugin: 8 rules, all warn. Each fires on a sample; no project findings are lost (12 of 12). In the admin: 231 warnings: `no-generated-enum-value` 177, `no-converters-reexport` 24, `no-raw-button` 22, `no-double-cast` 7, `one-inject-endpoints-per-file` 1.
+- steiger: 304 warnings (`insignificant-slice` 183, `segments-by-purpose` 119); with the full rule set it took 2 min, with selected rules 11 s.
+- git hooks: the scenario matrix is passed (agent, owner, flag and its expiry, leaks, Cyrillic, a partial commit, worktree, harness, template, a push that carries the harness).
+- Added: `harness/check.json` (the full suite's commands: the machine needs them not from the `AGENTS.md` text), `scripts/lists.mjs`, `template/tools`, the harness `info/attributes` (`eol=lf` for hooks: with CRLF sh does not run them). The list of Aegis rule ids was replaced by the word `aegis`: short ids would give false positives.
+- gitleaks 8.30.1 is mandatory for a harness and template commit; `okf` does not exist yet (step 6): the hook warns and skips. Aegis is not named in the "Build order": `check.mjs` will run it when rules appear.
+- The full suite on an admin copy: catches a type, linter, format and test error (checked with deliberately introduced ones). The time depends strongly on machine load (2–4 GB free of 15.6): typecheck 154–260 s without incremental and 0–7 s with `--incremental` without changes or with one new file (87 s in a loaded run); eslint 31–189 s; steiger 11–79 s; tests 125–244 s on 4 processes. The default process count runs out of memory → `--maxWorkers=4` in `check.json`.
+- The admin's tests are flaky on this machine: over three finished full runs (one through a junction) different tests failed (4, 2 and 1 of 977), some on the 5 s limit; alone they do not always pass. The code is unchanged, the harness rules do not affect tests. The decision on the limit is the owner's.
+- Write `check.json` and harness code with backslashes not through a Bash heredoc: the slashes get lost.
 
-**2026-11-23, шаг 5 и установка в админку:**
-- `link` ставит из индекса `$H`, без коммита: владелец сначала ревьюит. `update` перезаписывает только общие файлы (`githooks`, `hooks`, `bin`, skills, ревьюеры, `settings.json`) и таблицу «Запрещено механически», прежние версии кладёт в `~/.harness-state/backup`; проектные файлы не трогает, показывает отличия.
-- Хуки Claude Code, команды `/check`, `/e2e`, `/review`, `/commit` и ревьюеры работают в живой сессии (проверено на тестовом репо). Разбор команд — таблица из 98 случаев.
-- Запреты и запросы PowerShell — только в хуке (шаблоны `PowerShell(...)` в правилах ломали запуск).
-- Логи падений `check.mjs` — во временной папке: папка флагов закрыта для агента.
-- В образ Docker обвязка не попадает: `COPY . /app` — в промежуточную стадию, в итоговый образ идёт только `dist`.
-- Тесты: у админки `isolate: false` — вероятная причина падений в общем прогоне (не доказано). Пачки: 4 — 286 с, 8 — 308 с против 162 с без них, падений в этих прогонах не было ни разу → пачки выключены (`batches: 1`), остался перезапуск упавших.
-- Проверять защиту настоящим `git commit`/`git branch -f` в рабочем проекте нельзя: если хук не сработает, проба сама нарушит запрет. Для проверки — `git hook run pre-commit`.
-- Полный набор (`--full`) на копии админки впервые зелёный: 322 с (typecheck 14, eslint 115, steiger 45, тесты 148); один нестабильный файл — `publish-bot-post.test.tsx`, прошёл при отдельном перезапуске.
-- `update` проверен на настоящей админке: обновил один общий файл, git проекта чистый.
-- zvec-grep в админке (диск D) не завершает индекс: `move segment directory failed`, три попытки из трёх; на копии в Temp работал. Вероятно, папку держит Cursor — не доказано.
+**2026-11-23, step 5 and the install into the admin:**
+- `link` installs from the `$H` index, without a commit: the owner reviews first. `update` overwrites only shared files (`githooks`, `hooks`, `bin`, skills, reviewers, `settings.json`) and the "Mechanically forbidden" table, putting the previous versions into `~/.harness-state/backup`; it does not touch project files, it shows differences.
+- The Claude Code hooks, the commands `/check`, `/e2e`, `/review`, `/commit` and the reviewers work in a live session (checked on a test repo). Command parsing is a table of 98 cases.
+- PowerShell bans and requests are only in the hook (the `PowerShell(...)` patterns in rules broke the start).
+- The `check.mjs` failure logs go to a temporary folder: the flag folder is closed to the agent.
+- The harness does not get into the Docker image: `COPY . /app` goes to an intermediate stage, only `dist` goes to the final image.
+- Tests: the admin has `isolate: false`, the probable cause of failures in the common run (not proven). Batches: 4 took 286 s, 8 took 308 s against 162 s without them, no failures in these runs at all → batches are off (`batches: 1`), the restart of failed ones remains.
+- Do not check the protection with a real `git commit`/`git branch -f` in a working project: if the hook does not fire, the probe itself breaks the ban. To check use `git hook run pre-commit`.
+- The full suite (`--full`) on an admin copy is green for the first time: 322 s (typecheck 14, eslint 115, steiger 45, tests 148); one flaky file, `publish-bot-post.test.tsx`, passed on a separate restart.
+- `update` is checked on the real admin: it updated one shared file, the project's git is clean.
+- zvec-grep in the admin (disk D) does not finish the index: `move segment directory failed`, three attempts of three; on a copy in Temp it worked. Probably Cursor holds the folder: not proven.
 
-**2026-11-23, шаги 3–4 (знание; проверено на копии админки и живыми сессиями, доставлено в админку через `update`):**
-- Каталог разобран владельцем: 37 `verified` (34 подходят админке), 16 `draft`: 8 спорных, 4 для Next, 4 для backend. У form-keys, auth-readiness, pure-get-snapshot Vite убран из `scope`: в админке ключи форм в camelCase, гостей нет, `useSyncExternalStore` не используется. Ошибка списка — `ErrorState` с повтором, 16 мест с тостом в админке — долг.
-- Подстановка на Read: до 3 записей и 4000 символов за чтение, каждая запись основному агенту один раз за сессию, после сжатия и `clear` заново; субагенту подставляется, но не засчитывается (`agent_id`). Хук ~0,13 с. Прочитав типичный виджет до конца, агент получает ~4,7 тыс. символов.
-- `scope` может быть списком; проектная запись заменяет каталожную с тем же именем файла.
-- Правило `no-generated-enum-value` не проверяет `mock/` и `handlers/`: 177 → 3 предупреждения, всего от харнеса 57.
+**2026-11-23, steps 3–4 (knowledge; checked on an admin copy and in live sessions, delivered into the admin through `update`):**
+- The catalog is sorted by the owner: 37 `verified` (34 fit the admin), 16 `draft`: 8 disputed, 4 for Next, 4 for backend. For form-keys, auth-readiness, pure-get-snapshot Vite was removed from `scope`: in the admin the form keys are camelCase, there are no guests, `useSyncExternalStore` is not used. A list error is an `ErrorState` with a retry, the 16 toast places in the admin are debt.
+- Injection on Read: up to 3 records and 4000 characters per read, each record once per session for the main agent, again after compaction and `clear`; it is injected for a subagent but not counted (`agent_id`). The hook takes ~0.13 s. After reading a typical widget to the end the agent gets ~4.7 K characters.
+- `scope` may be a list; a project record replaces a catalog one with the same file name.
+- The rule `no-generated-enum-value` does not check `mock/` and `handlers/`: 177 → 3 warnings, 57 from the harness in total.
 
-**2026-11-23, формат коммитов (решение владельца):**
-- Типы Conventional Commits без scope; тело — блоками по смыслу, у каждого буллета свой файл (отклонены: область в начале буллета, блоки по слоям FSD, пути в заголовке блока — непонятно, что к чему относится), обязательно в коммите проекта от агента; язык — английский, как в истории админки. Проверяет `commit-msg`.
-- Поле `model` у команды действует один ответ (проверено), а `/commit` бывает в несколько → сообщение пишет субагент `commit-writer` с `model: sonnet`; вне `/commit` он заблокирован.
-- Сообщение передаётся через `git commit -F <файл>`: текст буллетов в команде ложно срабатывал бы на правила команд.
-- Формат коммита убран из `INVARIANTS.md`: там остаётся кто коммитит и кто пушит, как писать — `commit-writer.md`, что отклоняется — `commit-msg`. Типы записаны дважды (хук и субагент), совпадение сверяет `pre-commit` шаблона.
+**2026-11-23, the commit format (the owner's decision):**
+- Conventional Commits types without scope; the body is blocks by meaning, every bullet has its own file (rejected: a scope at the start of a bullet, blocks by FSD layer, paths in a block title: unclear what refers to what), mandatory in the project commit from the agent; the language is English, as in the admin's history. Checked by `commit-msg`.
+- The `model` field of a command works for one answer (checked), while `/commit` can span several → the message is written by the subagent `commit-writer` with `model: sonnet`; outside `/commit` it is blocked.
+- The message is passed through `git commit -F <file>`: bullet text in the command would falsely trigger the command rules.
+- The commit format was removed from `INVARIANTS.md`: it keeps who commits and who pushes, how to write is in `commit-writer.md`, what is rejected is in `commit-msg`. The types are written twice (hook and subagent), the match is checked by the template's `pre-commit`.
 
-**2026-11-23, эталон для ревьюера архитектуры:**
-- Дыра: ревьюер ссылался на пустую `harness/knowledge/`, каталог не получал, `get_rules` ему был недоступен, а субагентам подстановка каждый раз давала одни и те же 3 записи. Исправлено: `get_rules` в `tools`, учёт выданного по `agent_id`, порядок источников (инварианты → записи → эталон `Pattern`), соседний код эталоном не считается, раздел «Нет эталона».
-- Проверено на копии с реальными изменениями: ревьюер вызвал `get_rules`, сослался на записи, вынес 3 места в «Нет эталона». Один раз всё же сослался на соседние виджеты как на эталон.
-- 8 эталонов админки подтверждены владельцем (`harness/knowledge/patterns/`). Брались из ранней истории (projects, orders, user-groups): свежие кандидаты, выбранные по формальным признакам, владелец отверг. Образцы из документов v2 взяты не все: `channel-tag` содержит коды бэкенда, переписанные руками, `entities/content` и `entities/channel` экспортируют конвертеры, `ban-channel` и `delete-user-group` не показывают текст ошибки бэкенда.
-- Enum бэкенда: новый код — из generated, старое не трогаем (решение владельца). В админке generated-значения берут 11 файлов из 83 с `*_BACKEND`; пример долга — `channel-status` (числа руками при `ChannelStatus` в generated).
-- Не решено владельцем: ошибка загрузки — тост или `DataState`; где разрешён `ErrorState`. Записано как открытый вопрос (`decisions/load-error-open.md`), каталожная list-error-state возвращена в `draft`.
-- Сброс страницы: в обработчике фильтра или подпиской — оба способа.
+**2026-11-23, the reference for the architecture reviewer:**
+- A hole: the reviewer referred to an empty `harness/knowledge/`, did not get the catalog, `get_rules` was unavailable to it, and injection gave subagents the same 3 records every time. Fixed: `get_rules` in `tools`, accounting of what was given by `agent_id`, the source order (invariants → records → a `Pattern` reference), neighboring code does not count as a reference, a "No reference" section.
+- Checked on a copy with real changes: the reviewer called `get_rules`, referred to records, and put 3 places into "No reference". Once it still referred to neighboring widgets as a reference.
+- The admin's 8 references are confirmed by the owner (`harness/knowledge/patterns/`). They were taken from the early history (projects, orders, user-groups): fresh candidates chosen by formal features were rejected by the owner. Not all samples from the v2 documents were taken: `channel-tag` contains backend codes rewritten by hand, `entities/content` and `entities/channel` export converters, `ban-channel` and `delete-user-group` do not show the backend's error text.
+- Backend enums: new code is from generated, old code is not touched (the owner's decision). In the admin, generated values are used by 11 files of 83 with `*_BACKEND`; an example of debt is `channel-status` (numbers by hand while `ChannelStatus` is in generated).
+- Not decided by the owner: a load error, a toast or `DataState`; where `ErrorState` is allowed. Recorded as an open question (`decisions/load-error-open.md`), the catalog's list-error-state returned to `draft`.
+- Page reset: in the filter handler or by a subscription: both ways.
 
-**2026-11-23, правила структуры (решение владельца; `stacks/frontend-vite-fsd/structure.rules.mjs`):**
-- `no-void-in-props`, `no-pass-through` (кроме `pages`), `file-size`, `jsx-complexity` — ошибка; `jsx-complexity-hint` — предупреждение. `shared` исключён из размера и JSX. Пороги — по замеру 3317 файлов админки; эталоны владельца не набирают ни одного признака.
-- Одних строк мало: нужен второй признак по виду файла; перегруженный JSX — 3 признака из 5. Условие считается, если ветка рисует JSX и оно не внутри объекта или массива (конфиг) — 309 из 567 условий админки; 4 компонента вместо 5.
-- Старые нарушения — встроенный в ESLint список (`harness/lint/suppressions.json`, ESLint ≥ 9.24): рост или новый файл — ошибка, починенное — нет. Замечание даётся за каждый шаг сверх порога, иначе рост внутри плохого файла не виден. Правит список только владелец (хук). Без файла списка ESLint с этим флагом падает с кодом 2 → флаг добавляется, только если файл есть.
-- Смысл выноса линтер не проверяет: запись decompose-by-meaning и пункт ревьюера архитектуры.
-- Проверено: 57 образцов, 12 команд, прогон по копии админки совпал с замером (16 / 11 / 4 / 14 / 0), храповик — 7 сценариев.
-- `pre-commit` обвязки ищет правило из `enforcement` во всех файлах `harness/lint/`, а не только в `eslint.harness.js`.
+**2026-11-23, structure rules (the owner's decision; `stacks/frontend-vite-fsd/structure.rules.mjs`):**
+- `no-void-in-props`, `no-pass-through` (except `pages`), `file-size`, `jsx-complexity` are errors; `jsx-complexity-hint` is a warning. `shared` is excluded from size and JSX. The thresholds are from a measurement of the admin's 3317 files; the owner's references score on no feature.
+- Lines alone are not enough: a second feature by file kind is needed; overloaded JSX is 3 features of 5. A condition counts if the branch draws JSX and it is not inside an object or array (a config): 309 of the admin's 567 conditions; 4 components instead of 5.
+- Old violations are an ESLint built-in list (`harness/lint/suppressions.json`, ESLint ≥ 9.24): growth or a new file is an error, what was fixed is not. A remark is given for every step above the threshold, otherwise growth inside a bad file is not visible. Only the owner edits the list (a hook). Without the list file ESLint with this flag fails with code 2 → the flag is added only if the file exists.
+- The meaning of an extraction is not checked by the linter: the record decompose-by-meaning and an item of the architecture reviewer.
+- Checked: 57 samples, 12 commands, a run over the admin copy matched the measurement (16 / 11 / 4 / 14 / 0), the ratchet is 7 scenarios.
+- The harness `pre-commit` looks for the `enforcement` rule in all `harness/lint/` files, not only in `eslint.harness.js`.
 
-**2026-11-23, OpenSpec и вход в задачу:**
-- Был пробел: закон ссылался на OpenSpec, а он не стоял (шаг 6). Поставлен 1.16.1 (версии 2.x моложе двух недель и тянут skills с GitHub). Skills и `config.yaml` — в `core/`, `openspec init` в проектах не нужен; на `AGENTS.md`/`CLAUDE.md` он не пишет (проверено).
-- Skill `task` — вход: размер S0–S3, `get_rules`, эталон, вопросы таблицей, план. Наши правила — в `openspec/config.yaml` (`context`, `rules`, `operations`). `task-start.mjs` пишет состояние на старте; sha MCP больше не нужен — MCP внутри харнеса.
-- Проверено на копии живой задачей «фильтр промокодов по статусу»: S2, ветка, proposal + specs + design + tasks, `validate --strict` прошёл, код не тронут. План нашёл, что API не умеет фильтр по статусу, и вынес это вопросом; эталон — `projects-list`. `get_rules` агент сам не вызвал: правила пришли подстановкой.
-- `.ignore`: `!openspec/` (Grep видит планы). Слово `openspec` — маркер утечки.
-- zvec-grep в админке: догадка про Cursor не подтвердилась — 3600 сгенерированных файлов индексируются и в папке рабочего пространства, и вне её; в админке ошибка стабильна (5 из 5). Junction вместо `.zvec-grep` не принимает. Причина неизвестна.
+**2026-11-23, OpenSpec and the task entry:**
+- There was a gap: the law referred to OpenSpec, and it was not installed (step 6). 1.16.1 is installed (the 2.x versions are younger than two weeks and pull skills from GitHub). The skills and `config.yaml` are in `core/`, `openspec init` is not needed in projects; it does not write into `AGENTS.md`/`CLAUDE.md` (checked).
+- The `task` skill is the entry: size S0–S3, `get_rules`, a reference, questions as a table, a plan. Our rules are in `openspec/config.yaml` (`context`, `rules`, `operations`). `task-start.mjs` writes the state at start; the MCP sha is no longer needed: MCP is inside the harness.
+- Checked on a copy by a live task, "promo code filter by status": S2, a branch, proposal + specs + design + tasks, `validate --strict` passed, the code untouched. The plan found that the API cannot filter by status and raised it as a question; the reference is `projects-list`. The agent did not call `get_rules` itself: the rules came by injection.
+- `.ignore`: `!openspec/` (Grep sees the plans). The word `openspec` is a leak marker.
+- zvec-grep in the admin: the guess about Cursor was not confirmed: 3600 generated files are indexed both in the workspace folder and outside it; in the admin the error is stable (5 of 5). A junction instead of `.zvec-grep` is not accepted. The cause is unknown.
 
-**2026-11-24, изменения после первой задачи (решения — decisions-2026-11-24.md; проверено на копии, доставлено в админку через `update`):**
-- Сделаны этапы 1–5 раздела «Этапы» и закон этапа 0. Не сделано сознательно: зеркало индекса, запрет прямого `vitest`, `/merge --force`.
-- Отступление: `test.mjs` гоняет тесты рядом с кодом, а не `vitest related`. Замер в админке: `related` по сущности — 56 файлов, 129 с при пределе 120 с; тесты её слайса — 44 с.
-- Из 45 с прогона одного мелкого теста 43 с — `setup.ts` (грузит все моки), `related` добавляет 30 с. Два прогона сразу — 265 с.
-- Мерж: без флага отказ; после вопроса владельцу проходят FF и обычный, `reset`, `branch -f` и коммит с тем же флагом отклонены.
-- `finish --force` не снимает ESLint в `pre-commit`: снимает только типы, формат, steiger.
-- Полный набор в конце плана запускает агент, предел прогона тестов 120 с → 3 мин (решения владельца): тесты рядом не видят дальних поломок, а CI — слишком поздно; 120 с остановил бы живой прогон под нагрузкой.
-- `reindex.mjs` в админке при закрытом vite: 7 с, 82 файла.
-- Не проверено живой сессией: вид предупреждения о контексте у владельца, работа новых скиллов целиком.
+**2026-11-24, changes after the first task (decisions: decisions-2026-11-24.md; checked on a copy, delivered into the admin through `update`):**
+- Stages 1–5 of the "Stages" section and the stage 0 law are done. Deliberately not done: the index mirror, a ban on direct `vitest`, `/merge --force`.
+- Deviation: `test.mjs` runs the tests next to the code, not `vitest related`. A measurement in the admin: `related` for an entity is 56 files, 129 s against a 120 s limit; the tests of its slice take 44 s.
+- Of the 45 s run of one small test, 43 s is `setup.ts` (it loads all mocks), `related` adds 30 s. Two runs at once take 265 s.
+- Merge: without a flag a refusal; after a question to the owner FF and an ordinary one pass, `reset`, `branch -f` and a commit with the same flag are rejected.
+- `finish --force` does not lift ESLint in `pre-commit`: it lifts only types, format, steiger.
+- The full suite at the end of the plan is run by the agent, the test run limit 120 s → 3 min (the owner's decisions): tests next to the code do not see distant breakages, and CI is too late; 120 s would have stopped a live run under load.
+- `reindex.mjs` in the admin with vite closed: 7 s, 82 files.
+- Not checked in a live session: how the context warning looks for the owner, the work of the new skills as a whole.
 
-**2026-11-24, замер: та же задача post-tracking на новой обвязке (ветка от той же базы, без подсказок):**
-- Реализация: 74 → 21 мин, вес 4,97 → 1,51 млн, запросов 84 → 30, контекст 287→431 → 48→290 тыс., проверки ~54 → ~12 мин, 37 → 9 мин на 1000 строк. Вся задача с планом 6,3 → 2,5 млн. Порог «минус треть» пройден.
-- Границы замера: одна задача; машина свободна; ответы бэкенда готовы; до 26 из 74 мин — сломанный запуск vitest (`d:`), без них 48 против 21.
-- Код: 23 файла совпали; новая версия чище по правилам, но крупнее (968 строк против 792 без тестов и моков). Владелец оставил новую.
-- Исправлено по факту: `--full` не гоняет тесты при красной статике (зря ушло 4,5 мин) и такой прогон в лимит не идёт; текст heredoc с меткой в кавычках, который cat или tee пишет в файл, командами не считается (ложный отказ на `prettier --write` в тексте плана); запись page-description (описание страницы владелец убирал в обеих сессиях).
-- Не исправлено: контекст реализации растёт до 290 тыс. — эталоны читаются целиком.
+**2026-11-24, measurement: the same post-tracking task on the new harness (a branch from the same base, without hints):**
+- Implementation: 74 → 21 min, weight 4.97 → 1.51 M, requests 84 → 30, context 287→431 → 48→290 K, checks ~54 → ~12 min, 37 → 9 min per 1000 lines. The whole task with the plan 6.3 → 2.5 M. The "minus a third" threshold is passed.
+- Measurement bounds: one task; the machine is free; the backend answers are ready; up to 26 of the 74 min were a broken vitest start (`d:`), without them 48 against 21.
+- Code: 23 files coincided; the new version is cleaner by the rules but bigger (968 lines against 792 without tests and mocks). The owner kept the new one.
+- Fixed by the facts: `--full` does not run the tests with red static checks (4.5 min were wasted) and such a run does not count against the limit; heredoc text with a quoted tag that cat or tee writes into a file does not count as commands (a false refusal on `prettier --write` in the plan text); the page-description record (the owner removed the page description in both sessions).
+- Not fixed: the implementation context grows to 290 K: references are read whole.

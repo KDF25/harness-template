@@ -1,64 +1,64 @@
-# История улучшений харнеса
+# Harness improvement history
 
-Что было, что стало, какие проблемы и цифры. Как система устроена **сейчас** — [system.md](../system.md); здесь — как пришли и что ещё не решено.
-Читать: этот файл → последняя итерация → [problems.md](problems.md). Остальное по ссылке.
+What was, what became, which problems and numbers. How the system is built **now**: [system.md](../system.md); here is how we got there and what is still unsolved.
+Read: this file → the latest iteration → [problems.md](problems.md). The rest by link.
 
-## Где мы сейчас (2026-11-30)
+## Where we are now (2026-11-30)
 
-- Обвязка стоит в трёх проектах: на стеке `frontend-vite-fsd` — `vite-admin` (обвязка `95cdc89`) и `vite-platform` (`afd4f18`), на `frontend-next-fsd` — `next-app` (`5bc662b`). Общее знание стеков — в каталоге, не в обвязках проектов.
-- В next-app старый тест починен (`811e15c`), полный набор зелёный; нестабильность `catalog.test` и `cart.test` под нагрузкой исправлена 30.11 (P-104, `6e9355b` проекта).
-- На одной задаче в админке, сделанной дважды: код 67,9 → 21,3 мин, вес 4,97 → 1,51 млн, проверки 32 → 11,5 мин. Замер один, условия второго лучше.
-- 30.11: доки шаблона ужаты до карты, механика — в README рядом с кодом, расхождения доков с кодом ловит `check-docs.mjs` на коммите шаблона; открытые вопросы — в problems.md (P-106…P-123). P-074, P-075, P-098, P-104, P-105 исправлены.
-- 30.11 (units): репо из подпроектов разных стеков — одна обвязка (`check.json` с `units`, `install.mjs --unit`), стек `backend-python` (P-124). Первый проект — next-python-app (`frontend/` Next + `backend/` Python).
-- Следующий шаг — установка в next-python-app, затем первая задача в vite-platform как замер.
-- Главное открытое (полный список — статус «открыта» в [problems.md](problems.md)): холодный кеш тестов в новом проекте (P-022), контекст реализации до 290 тыс. (P-003), `setup.ts` админки (P-016), нестабильный тест (P-017), флаг коммита автор ставит себе сам (P-037).
+- The harness stands in three projects: on the `frontend-vite-fsd` stack `vite-admin` (harness `95cdc89`) and `vite-platform` (`afd4f18`), on `frontend-next-fsd` `next-app` (`5bc662b`). The shared stack knowledge is in the catalog, not in the projects' harnesses.
+- In next-app an old test is fixed (`811e15c`), the full suite is green; the flakiness of `catalog.test` and `cart.test` under load was fixed on 30.11 (P-104, project commit `6e9355b`).
+- On one task in the admin, done twice: code 67.9 → 21.3 min, weight 4.97 → 1.51 M, checks 32 → 11.5 min. One measurement, the second run had better conditions.
+- 30.11: the template docs are squeezed to a map, the mechanics live in a README next to the code, doc/code mismatches are caught by `check-docs.mjs` on a template commit; open questions are in problems.md (P-106…P-123). P-074, P-075, P-098, P-104, P-105 are fixed.
+- 30.11 (units): a repo of subprojects of different stacks gets one harness (`check.json` with `units`, `install.mjs --unit`), the `backend-python` stack (P-124). The first project is next-python-app (`frontend/` Next + `backend/` Python).
+- Next step: install into next-python-app, then the first task in vite-platform as a measurement.
+- Main open items (the full list is the status "open" in [problems.md](problems.md)): the cold test cache in a new project (P-022), implementation context up to 290 K (P-003), the admin's `setup.ts` (P-016), a flaky test (P-017), the author sets the commit flag for himself (P-037).
 
-## Итерации
+## Iterations
 
-| Дата | Файл | Суть | Главная цифра | Статус |
+| Date | File | Gist | Main number | Status |
 |---|---|---|---|---|
-| 22.11 | [audit](2026-11-22-audit.md) | аудит, проект системы, два внешних ревью | не измерялось | принята как проект |
-| 23.11 | [foundation](2026-11-23-foundation.md) | маркер, флаги, git-хуки, охранник, установка | полный набор 322 с на копии | принята |
-| 23.11 | [knowledge-rules](2026-11-23-knowledge-rules.md) | каталог, эталоны, коммиты, правила структуры | 57 образцов правил | принята, подстановка отменена |
-| 23.11 | [openspec-first-task](2026-11-23-openspec-first-task.md) | OpenSpec и первая задача | код 67,9 мин, 4,97 млн | переделана |
-| 24.11 | [fast-finish](2026-11-24-fast-finish.md) | быстрый финиш, `test.mjs`, `--force`; повтор задачи | код 21,3 мин, 1,51 млн | **принята** |
-| 25.11 | [vite-platform-install](2026-11-25-vite-platform-install.md) | второй проект, общее знание стека в каталоге | установка ~55 мин, 5,0 млн; `--full` 176 с | принята |
-| 26.11 | [next-app-install](2026-11-26-next-app-install.md) | третий проект, стек Next в шаблоне | установка ~54 мин, 4,2 млн; `--full` 390 с, красный (старый тест) | принята |
-| 30.11 | [system-cleanup](2026-11-30-system-cleanup.md) | доки: карта, README механики, проверка доков; okf убран; `.zvec-grep` знания | system.md 521 → 241 строка, расхождений 17 → 0 | сделано, не закоммичено |
-| 30.11 | [units](2026-11-30-units.md) | подпроекты в одном репо, стек `backend-python` | тесты шаблона: 9 файлов, 0 расхождений | сделано, не закоммичено |
+| 22.11 | [audit](2026-11-22-audit.md) | audit, system design, two external reviews | not measured | accepted as a design |
+| 23.11 | [foundation](2026-11-23-foundation.md) | marker, flags, git hooks, guard, install | full suite 322 s on a copy | accepted |
+| 23.11 | [knowledge-rules](2026-11-23-knowledge-rules.md) | catalog, references, commits, structure rules | 57 rule samples | accepted, injection cancelled |
+| 23.11 | [openspec-first-task](2026-11-23-openspec-first-task.md) | OpenSpec and the first task | code 67.9 min, 4.97 M | redone |
+| 24.11 | [fast-finish](2026-11-24-fast-finish.md) | fast finish, `test.mjs`, `--force`; task repeat | code 21.3 min, 1.51 M | **accepted** |
+| 25.11 | [vite-platform-install](2026-11-25-vite-platform-install.md) | second project, shared stack knowledge in the catalog | install ~55 min, 5.0 M; `--full` 176 s | accepted |
+| 26.11 | [next-app-install](2026-11-26-next-app-install.md) | third project, the Next stack in the template | install ~54 min, 4.2 M; `--full` 390 s, red (old test) | accepted |
+| 30.11 | [system-cleanup](2026-11-30-system-cleanup.md) | docs: map, mechanics README, doc checks; okf removed; `.zvec-grep` of knowledge | system.md 521 → 241 lines, mismatches 17 → 0 | done, not committed |
+| 30.11 | [units](2026-11-30-units.md) | subprojects in one repo, the `backend-python` stack | template tests: 9 files, 0 mismatches | done, not committed |
 
-## Что где лежит
+## What lies where
 
 | | |
 |---|---|
-| `metrics.csv` | числа; пишет `scripts/metrics.mjs`, руками не править |
-| `runs/*.json` | что и в каких границах мерили, условия, ручные оценки |
-| `sources/` | журнал и решения дословно, не править |
-| `D:\projects\harness\transcripts` | расшифровки сессий, вне git, только на этой машине; список — README там |
-| `D:\projects\harness\<group>\rerun-post-tracking` | git-бандлы прежних версий админки, планы обеих задач |
-| `tests/` шаблона | таблицы тестов правил; первая строка файла — как запускать |
-| `experiments/` | место для слепых прогонов «с обвязкой / без» ([план](../plans/effect-evaluation.md), отложен), ещё не было |
+| `metrics.csv` | the numbers; written by `scripts/metrics.mjs`, do not edit by hand |
+| `runs/*.json` | what was measured and within what bounds, conditions, manual assessments |
+| `sources/` | the journal and decisions verbatim, do not edit |
+| `D:\projects\harness\transcripts` | session transcripts, outside git, only on this machine; the list is the README there |
+| `D:\projects\harness\<group>\rerun-post-tracking` | git bundles of earlier admin versions, the plans of both tasks |
+| the template's `tests/` | the rule test tables; the first line of a file says how to run it |
+| `experiments/` | the place for blind runs "with / without the harness" ([plan](../plans/effect-evaluation.md), postponed), none yet |
 
-## Как мерить
+## How to measure
 
-`node scripts/metrics.mjs docs/history/runs/<id>.json` из корня шаблона; повторный запуск обновляет строки. Правила счёта — в шапке скрипта (формула `v1`: запрос по `message.id`, активное время без ожидания владельца, проверки объединением интервалов).
-Вес токенов условный: сравнивать только между собой. Границы фаз — время сообщений в расшифровке (UTC).
+`node scripts/metrics.mjs docs/history/runs/<id>.json` from the template root; a repeat run updates the rows. The counting rules are in the script header (formula `v1`: a request by `message.id`, active time without waiting for the owner, checks as a union of intervals).
+The token weight is conditional: compare only among themselves. Phase boundaries are message times in the transcript (UTC).
 
-## Правила записи
+## Writing rules
 
-1. Число — из `metrics.csv` или с источником. Из чата без пересчёта не переносить; разошлось — писать оба и причину.
-2. Метки: [факт], [догадка], [решение владельца], [отвергнуто]. Своё предложение за решение владельца не выдавать.
-3. Опровергнутые диагнозы — в `problems.md` → «Неверные диагнозы».
-4. Итерация — до 120 строк. Старую не переписывать: строка «Поправка <дата>» внизу.
-5. Без секретов, персональных данных и кода заказчика; слова владельца — пересказом.
+1. A number comes from `metrics.csv` or with a source. Do not carry over from chat without recounting; if they differ, write both and the reason.
+2. Labels: [fact], [guess], [owner's decision], [rejected]. Do not pass off your own proposal as the owner's decision.
+3. Refuted diagnoses go to `problems.md` → "Wrong diagnoses".
+4. An iteration is up to 120 lines. Do not rewrite an old one: a line "Correction <date>" at the bottom.
+5. No secrets, personal data or customer code; the owner's words by paraphrase.
 
-## Как добавить итерацию
+## How to add an iteration
 
-Пишет чат-автор после замеренной задачи или правки обвязки; мелкая правка без замера — строка в «Сделали» последней итерации.
+Written by the chat author after a measured task or a harness edit; a small edit without a measurement is a line in "Done" of the latest iteration.
 
-1. Скопировать расшифровки задачи и автора (с папками субагентов) в `transcripts/<проект>/`, строку — в README там.
-2. Описать прогон в `runs/<id>.json` по образцу `post-tracking-2.json`: фазы с границами, база и результат, условия, правки владельца.
-3. Запустить `metrics.mjs`, сверить с ощущением владельца.
-4. Файл `ГГГГ-ММ-ДД-<суть>.md` по образцу последнего: шапка, Было, Проблемы, Решили, Отвергли, Сделали, Стало (до/после), Качество кода, Цена изменения, Оговорки, Не проверено, Уроки, Дальше.
-5. Обновить `problems.md` (новые номера, статусы) и здесь: «Где мы сейчас» и таблицу.
-6. Изменился сам механизм — поправить `system.md` или README механики (`core/harness/{hooks,githooks,bin}/`) и `tests/`; `node scripts/check-docs.mjs` — 0 ошибок; копия для чата — `node scripts/check-docs.mjs --copy <папка knowledge>`. Коммит — по слову владельца, пуш его.
+1. Copy the transcripts of the task and the author (with the subagent folders) to `transcripts/<project>/`, a line to the README there.
+2. Describe the run in `runs/<id>.json` after the sample `post-tracking-2.json`: phases with boundaries, base and result, conditions, the owner's edits.
+3. Run `metrics.mjs`, compare with the owner's feeling.
+4. A file `YYYY-MM-DD-<gist>.md` after the latest one: header, Was, Problems, Decided, Rejected, Done, Became (before/after), Code quality, Price of the change, Caveats, Not checked, Lessons, Next.
+5. Update `problems.md` (new numbers, statuses) and here: "Where we are now" and the table.
+6. If the mechanism itself changed, fix `system.md` or the mechanics README (`core/harness/{hooks,githooks,bin}/`) and `tests/`; `node scripts/check-docs.mjs` must give 0 errors; the copy for chat is `node scripts/check-docs.mjs --copy <knowledge folder>`. Commit on the owner's word, the push is his.

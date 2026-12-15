@@ -1,92 +1,92 @@
-# 2026-11-24 · Быстрый финиш, тесты задачи, `--force`; повтор post-tracking
+# 2026-11-24 · Fast finish, task tests, `--force`; the post-tracking repeat
 
 | | |
 |---|---|
-| Период | 23.11 21:22 UTC – 24.11 03:24 UTC (24.11 00:22 – 06:24 МСК) |
-| Версии | до: `eaf6969` / `88ec79c`; сборка: `c2dc1be` / `fe8fcb0`; после замера: `fa37bf5` / `ceb947e`; админка `df7c6eb` → `d3a1f11` |
-| Задача-замер | [post-tracking-2](runs/post-tracking-2.json) против [post-tracking-1](runs/post-tracking-1.json): та же задача с той же базы |
-| Статус | **принята**, владелец оставил новую версию кода |
-| Источники | `author/c6be2273`, его `subagents` (два ревьюера Opus, по два круга), **`bc85a718`** (план), **`7f42c94a`** (код); [решения](sources/decisions-2026-11-24.md), [журнал](sources/journal-2026-11.md) |
+| Period | 23.11 21:22 UTC – 24.11 03:24 UTC (24.11 00:22 – 06:24 MSK) |
+| Versions | before: `eaf6969` / `88ec79c`; build: `c2dc1be` / `fe8fcb0`; after the measurement: `fa37bf5` / `ceb947e`; admin `df7c6eb` → `d3a1f11` |
+| Measured task | [post-tracking-2](runs/post-tracking-2.json) against [post-tracking-1](runs/post-tracking-1.json): the same task from the same base |
+| Status | **accepted**, the owner kept the new version of the code |
+| Sources | `author/c6be2273`, its `subagents` (two Opus reviewers, two rounds each), **`bc85a718`** (plan), **`7f42c94a`** (code); [decisions](sources/decisions-2026-11-24.md), [journal](sources/journal-2026-11.md) |
 
-## Было
+## Was
 
-Проверки только владельца, red всегда, 22 мелкие задачи, правила подставляет хук чтения, план и код в одной сессии; `/check` гоняет связанные тесты и весь ESLint; форматирует только `/commit`.
+Checks only by the owner, red always, 22 small tasks, the rules injected by the read hook, plan and code in one session; `/check` runs the related tests and all of ESLint; only `/commit` formats.
 
-## Проблемы
+## Problems
 
-Все из [первой задачи](2026-11-23-openspec-first-task.md) плюс найденные по ходу: P-015, P-016, P-018, P-020, P-035, P-072, P-074.
+All from the [first task](2026-11-23-openspec-first-task.md) plus those found on the way: P-015, P-016, P-018, P-020, P-035, P-072, P-074.
 
-## Решили [решение владельца]
+## Decided [owner's decision]
 
-- Контекст: `/clear` между планом и кодом, план с ответами и правилами, 5–7 групп; предупреждение при 150 тыс. на старте кода.
-- Тесты — агент по ходу; `/check` быстрый, без тестов; квитанция.
-- Формат своих файлов и codegen — агент; ESLint на каждую запись убрать; red-прогон только для бага.
-- **Полный набор агент гоняет сам один раз, когда закрыт план** (01:11–01:12 UTC); предел прогона тестов 3 мин вместо 120 с.
-- `--force` — слово владельца; `git merge` через вопрос; `finish.mjs` без нейронки.
-- Правила пишет план, хук подстановки убрать; S3 — только логика прав.
-- Порядок — эксперимент, контекст, финиш, тесты; на деле собраны все этапы сразу («делай все»), эксперимент проведён после.
+- Context: `/clear` between plan and code, a plan with the answers and rules, 5–7 groups; a warning at 150 K at the start of the code.
+- Tests are run by the agent as it goes; `/check` is fast, without tests; a receipt.
+- Formatting own files and codegen are done by the agent; remove ESLint on every write; a red run only for a bug.
+- **The agent runs the full suite itself once, when the plan is closed** (01:11–01:12 UTC); the test run limit is 3 min instead of 120 s.
+- `--force` is the owner's word; `git merge` through a question; `finish.mjs` without the model.
+- The plan writes the rules, remove the injection hook; S3 is only permission logic.
+- Order: experiment, context, finish, tests; in fact all stages were built at once ("do all"), and the experiment ran afterwards.
 
-## Отвергли
+## Rejected
 
-Зеркало индекса и хук пересборки (после 2–3 реальных поисков); запрет прямого `vitest`; отдельная `/merge --force`; чинить подстановку на Bash; удалить zvec; замер «без обвязки»; автоматика портов; порог переиндексации 5 тыс. строк. [отвергнуто автором по факту, владелец согласился] `vitest related`: файлы связаны через `index.ts`, одна сущность тянет 56 файлов и 129 с; тесты её слайса с фичей — 44–57 с. Прежний довод «не влезает в 120 с» слабый: 120 с предложил сам автор (P-097).
+An index mirror and a rebuild hook (after 2–3 real searches); a ban on direct `vitest`; a separate `/merge --force`; fixing injection on Bash; removing zvec; a "without the harness" measurement; port automation; a reindex threshold of 5 K lines. [rejected by the author on the facts, the owner agreed] `vitest related`: files are linked through `index.ts`, one entity pulls 56 files and 129 s; the tests of its slice with the feature take 44–57 s. The earlier argument "does not fit in 120 s" is weak: the author himself proposed 120 s (P-097).
 
-## Сделали
+## Done
 
-- `harness/bin`: `test.mjs` (тесты рядом с кодом, предел, повтор, ошибка окружения, `.skip`), `lib.mjs`, `finish.mjs`, `reindex.mjs`; `check.mjs` — быстрый и `--full` (не больше двух за час, только когда закрыты все группы, кроме последней).
-- Хуки: `guard-skill` (`--force`, предупреждение о контексте), `plan.mjs`, правила команд; убраны `lint-edit`, `inject-knowledge`.
-- Тексты: `AGENTS.md`, `task`, `commit`, `check`, `openspec/config.yaml`.
-- После замера: красная статика останавливает `--full` до тестов; текст heredoc — не команды; запись page-description.
+- `harness/bin`: `test.mjs` (tests next to the code, a limit, a repeat, an environment error, `.skip`), `lib.mjs`, `finish.mjs`, `reindex.mjs`; `check.mjs` is fast and `--full` (no more than two per hour, only when all groups except the last are closed).
+- Hooks: `guard-skill` (`--force`, the context warning), `plan.mjs`, command rules; `lint-edit`, `inject-knowledge` removed.
+- Texts: `AGENTS.md`, `task`, `commit`, `check`, `openspec/config.yaml`.
+- After the measurement: red static checks stop `--full` before the tests; heredoc text is not commands; the page-description entry.
 
-## Стало
+## Became
 
-| | Было (1) | Стало (2) | |
+| | Was (1) | Became (2) | |
 |---|---|---|---|
-| код, активно | 67,9 мин | **21,3** | −69% |
-| код, вес | 4,97 млн | **1,51** | −70% |
-| запросов | 84 | **30** | −64% |
-| контекст старт → максимум | 287 → 431 | 48 → 290 тыс. | |
-| проверки и тесты | 32,2 мин | 11,5 (два полных набора) | −64% |
-| минут / млн на 1000 строк | 34,0 / 2,48 | **9,1 / 0,65** | −73% |
-| план, активно | 4,1 + разбор 5,1 | 5,0 | |
-| вес всей задачи с планом и доработкой | 6,30 | **2,49** | −60% |
-| строк диффа | 2000 | 2330 | +16% |
+| code, active | 67.9 min | **21.3** | −69% |
+| code, weight | 4.97 M | **1.51** | −70% |
+| requests | 84 | **30** | −64% |
+| context start → peak | 287 → 431 | 48 → 290 K | |
+| checks and tests | 32.2 min | 11.5 (two full suites) | −64% |
+| minutes / M per 1000 lines | 34.0 / 2.48 | **9.1 / 0.65** | −73% |
+| plan, active | 4.1 + reading 5.1 | 5.0 | |
+| weight of the whole task with plan and rework | 6.30 | **2.49** | −60% |
+| diff lines | 2000 | 2330 | +16% |
 
-В чате называл 74 → 21 мин (окно без вычета ожидания) и «~54 → ~12» минут проверок (P-093). Порог «минус треть на 1000 строк» ([решения](sources/decisions-2026-11-24.md), раздел 0) пройден.
+In the chat the author said 74 → 21 min (a window without subtracting waits) and "~54 → ~12" minutes of checks (P-093). The threshold "minus a third per 1000 lines" ([decisions](sources/decisions-2026-11-24.md), section 0) is passed.
 
-## Качество кода
+## Code quality
 
-- Совпали 23 файла. Новая чище: код ошибки `NOT_TELEGRAM_FORMAT` вместо «любая 400», чистые функции вместо хука в `lib`, меню «⋯» как у соседей, возврат отдельной фичей, больше тестов экранов.
-- Хуже: +22% строк (968 против 792 без тестов и моков), дата без защиты от пояса и вторая строка названия — исправлены автором при слиянии.
-- Владелец правил: описание страницы (P-054), место в меню (P-055). Экран в браузере ни один агент не открывал.
-- Полный набор на `main`: 1039 тестов, 0 ошибок ESLint.
+- 23 files coincided. The new one is cleaner: the error code `NOT_TELEGRAM_FORMAT` instead of "any 400", pure functions instead of a hook in `lib`, the "⋯" menu like the neighbors', the return as a separate feature, more screen tests.
+- Worse: +22% lines (968 against 792 without tests and mocks), a date without a timezone guard and a second line of the title: fixed by the author at the merge.
+- The owner edited: the page description (P-054), the place in the menu (P-055). No agent opened the screen in a browser.
+- The full suite on `main`: 1039 tests, 0 ESLint errors.
 
-## Цена изменения
+## Price of the change
 
-| Часть | Активно | Вес, млн |
+| Part | Active | Weight, M |
 |---|---|---|
-| разбор, два круга ревью, решения | 24 мин | 6,40 + 1,46 субагенты |
-| сборка и проверка | 105 мин (45 — прогоны) | 2,47 |
-| замер и правки после | 11 мин | 1,83 |
+| reading, two review rounds, decisions | 24 min | 6.40 + 1.46 subagents |
+| build and check | 105 min (45 of them runs) | 2.47 |
+| measurement and edits after | 11 min | 1.83 |
 
-Итого ~12 млн: в ~3 раза больше экономии одной такой задачи (3,8 млн). Окупается с четвёртой. Сборка заняла 1,5 часа из-за серии прогонов на медленной копии и двух vitest сразу — владелец недоволен.
+Total ~12 M: about 3 times more than the saving of one such task (3.8 M). Pays off from the fourth. The build took 1.5 hours because of a series of runs on a slow copy and two vitests at once: the owner is dissatisfied.
 
-## Оговорки
+## Caveats
 
-Одна задача; машина ночью свободна; ответы бэкенда готовы; до 26 мин первой — сломанный vitest (без них ~48 против 21). Повтор мог быть легче: владелец уже знал ответы. Старого кода и плана агент не видел (проверено по расшифровке).
+One task; the machine is free at night; the backend answers are ready; up to 26 min of the first one was a broken vitest (without them ~48 against 21). The repeat could have been easier: the owner already knew the answers. The agent did not see the old code and plan (checked in the transcript).
 
-## Не проверено
+## Not checked
 
-P-018 (красная статика вживую), P-076 (вид предупреждения), `/task --force`, `/commit --force`, `finish.mjs` в админке; `--full` без остатка после правок.
+P-018 (red static checks live), P-076 (the look of the warning), `/task --force`, `/commit --force`, `finish.mjs` in the admin; `--full` with no leftover after edits.
 
-## Уроки автора
+## The author's lessons
 
-- Не выдавать своё предложение за решение владельца (P-097).
-- Медленное измерение проверить на второй машине/времени, прежде чем называть причиной (P-092).
-- Спрашивать об истории `main` до возврата веток: старые коммиты пришлось переписывать.
-- Запуск от имени владельца без маркера агента защита Claude Code отклонила — не обходить.
+- Do not pass one's own proposal off as the owner's decision (P-097).
+- Check a slow measurement on a second machine/time before naming it a cause (P-092).
+- Ask about the history of `main` before returning branches: old commits had to be rewritten.
+- A start in the owner's name without the agent marker was rejected by Claude Code's protection: do not bypass it.
 
-## Дальше
+## Next
 
-P-003 (290 тыс.), P-016 (`setup.ts`), P-017, P-037, P-074, P-075; следующая задача — второй замер.
+P-003 (290 K), P-016 (`setup.ts`), P-017, P-037, P-074, P-075; the next task is the second measurement.
 
-Поправка 2026-11-25: папка истории собрана 24.11 03:18–04:40 UTC, цена — `author/2026-11-24-history` в `metrics.csv` (12,8 мин активно, 1,91 млн), коммит `2bd8c31`.
+Correction 2026-11-25: the history folder was assembled on 24.11 03:18–04:40 UTC, the price is `author/2026-11-24-history` in `metrics.csv` (12.8 min active, 1.91 M), commit `2bd8c31`.

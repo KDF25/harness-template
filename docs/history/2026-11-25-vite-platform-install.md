@@ -1,79 +1,79 @@
-# 2026-11-25 · Обвязка во втором проекте (vite-platform), общее знание стека
+# 2026-11-25 · The harness in a second project (vite-platform), shared stack knowledge
 
 | | |
 |---|---|
-| Период | 25.11 11:39–14:00 и 21:10–21:30 UTC (14:39–17:00, 00:10–00:30 МСК) |
-| Версии | шаблон `2bd8c31` → `4f4c8cb`; обвязка админки `ceb947e` → `95cdc89`; обвязка vite-platform — новый репо, `afd4f18`; проект vite-platform `bdc22407` → `47ea055b` (+ ветка `archive/agent-docs` = `bdc22407`) |
-| Задача-замер | нет: установка. Цена — фазы `2026-11-25-vite-platform-*` в [author](runs/author.json) |
-| Статус | **принята**, коммиты по «да» владельца, пуш за ним |
-| Источники | `author/c6be2273` (после третьего сжатия) |
+| Period | 25.11 11:39–14:00 and 21:10–21:30 UTC (14:39–17:00, 00:10–00:30 MSK) |
+| Versions | template `2bd8c31` → `4f4c8cb`; admin harness `ceb947e` → `95cdc89`; the vite-platform harness is a new repo, `afd4f18`; the vite-platform project `bdc22407` → `47ea055b` (+ branch `archive/agent-docs` = `bdc22407`) |
+| Measured task | none: an install. The price is the phases `2026-11-25-vite-platform-*` in [author](runs/author.json) |
+| Status | **accepted**, commits on the owner's "yes", the push is his |
+| Sources | `author/c6be2273` (after the third compaction) |
 
-## Было
+## Was
 
-Обвязка в одном проекте. Общее для стека знание лежало проектными записями в обвязке админки: `decompose-by-meaning`, `file-size`, `page-description`, `vitest-drive-letter`, `load-error-open`. В vite-platform — свои документы для агентов (`agent.md`, `PROJECT_KNOWLEDGE_BASE.md`, `docs/`, `.cursor/`) и ТЗ `fe*.md` прямо в git.
+The harness in one project. The knowledge shared by the stack lay as project records in the admin's harness: `decompose-by-meaning`, `file-size`, `page-description`, `vitest-drive-letter`, `load-error-open`. In vite-platform: its own documents for agents (`agent.md`, `PROJECT_KNOWLEDGE_BASE.md`, `docs/`, `.cursor/`) and the `fe*.md` specs right in git.
 
-## Решили [решение владельца]
+## Decided [owner's decision]
 
-- Старые нарушения правил обвязки при установке разрешены (`--suppress-all`), новые — ошибка. Пороги правил структуры — сначала замер, менять только при вопросах (вопросов не было).
-- Всё, что не код и не обвязка, — в ветку `archive/agent-docs`, из `main` убрать; полезное — в знание. ТЗ — в `data/` (в `.gitignore`), `.cursor/` удалить.
-- Эталоны предлагает автор по ранней истории, выбирает владелец («4а»).
-- Знание брать из документов vite-platform, обвязки админки и next-app (без Next), **без ссылок на админку** в общих записях.
-- zvec ставить; репо обвязки на GitHub создаёт владелец; коммиты — после просмотра.
+- Old violations of the harness rules are allowed at install (`--suppress-all`), new ones are an error. The structure rule thresholds: measure first, change only on questions (there were none).
+- Everything that is neither code nor harness goes to the branch `archive/agent-docs` and is removed from `main`; the useful parts go to knowledge. The specs go to `data/` (in `.gitignore`), `.cursor/` is deleted.
+- The author proposes references by early history, the owner chooses ("4a").
+- Knowledge comes from the vite-platform documents, the admin's harness and next-app (without Next), **with no references to the admin** in shared records.
+- Install zvec; the owner creates the harness repo on GitHub; commits after review.
 
-## Отвергли
+## Rejected
 
-Переносить 8 эталонов админки (это её файлы); `.cursor/RULE.md` в знание (общие слова или уже в законе); правила «ответы до 300 слов», SOLID/DRY без признаков (противоречат закону).
+Moving the admin's 8 references (they are its files); `.cursor/RULE.md` into knowledge (general words or already in the law); rules like "answers up to 300 words", SOLID/DRY without signs (they contradict the law).
 
-## Сделали
+## Done
 
-- Проект: ветка `archive/agent-docs`, в `main` один коммит `chore: remove agent docs from the repository`; `fe*.md` → `data/`.
-- Обвязка vite-platform (90 файлов): закон с проверенными командами (`tsc -b --incremental`, `test.mjs`, `mocks:coverage`), `check.json` (`sharedPattern` для вложенных сущностей `src/entities/.+/(mock|handlers)/`), `suppressions.json`, README с фактами проекта.
-- Знание проекта: 8 эталонов + 2 паттерна, 5 gotcha (порядок MSW-обработчиков, MSW в файле теста, два `ENUM_LANGUAGES`, тип `regenerateTourTranslations`, `sessionExpired`).
-- Каталог (`scope: stack:frontend-vite-fsd`, три — и next): 8 новых verified записей; удалён черновик `list-error-state` (противоречил открытому `load-error-open`). Из обвязки админки удалены 5 проектных копий — каталог отдаёт те же записи.
-- `sharedPattern` стека в шаблоне — под вложенные сущности.
-- Два эталона заменены запасными после проверки: `create-event-template` — выбор типа ссылками, не форма (→ `create-option`); у моков `commission` нет стора (→ `staff`, `commission` — образец «только чтение»).
+- Project: the branch `archive/agent-docs`, one commit in `main`, `chore: remove agent docs from the repository`; `fe*.md` → `data/`.
+- The vite-platform harness (90 files): the law with verified commands (`tsc -b --incremental`, `test.mjs`, `mocks:coverage`), `check.json` (`sharedPattern` for nested entities `src/entities/.+/(mock|handlers)/`), `suppressions.json`, a README with project facts.
+- Project knowledge: 8 references + 2 patterns, 5 gotchas (the order of MSW handlers, MSW in a test file, two `ENUM_LANGUAGES`, the type `regenerateTourTranslations`, `sessionExpired`).
+- The catalog (`scope: stack:frontend-vite-fsd`, three also next): 8 new verified records; the draft `list-error-state` was deleted (it contradicted the open `load-error-open`). 5 project copies were removed from the admin's harness: the catalog serves the same records.
+- The stack's `sharedPattern` in the template, for nested entities.
+- Two references replaced by spares after checking: `create-event-template` selects a type through links, it is not a form (→ `create-option`); the `commission` mocks have no store (→ `staff`, `commission` is a "read-only" sample).
 
-## Стало
+## Became
 
-| Замер в vite-platform | Итог |
+| Measurement in vite-platform | Result |
 |---|---|
-| ESLint обвязки, старые | 184 в 53 файлах: `file-size` 130, `jsx-complexity` 50, `no-void-in-props` 3, `no-pass-through` 1; предупреждений 114 |
-| ESLint проекта | 0 ошибок, 14 `exhaustive-deps`, 5 лишних `disable` |
-| steiger | 200 предупреждений |
-| индексы | CodeGraph 18 с; zvec 3541 файл за 14 с |
-| разбор команд (151 случай) | без расхождений |
-| быстрая проверка | зелёная, 56 с (typecheck 48) |
-| `test.mjs` после правки | холодный кеш — **больше 180 с**; тёплый — 35 с, повтор «гонять нечего» |
-| `pre-commit`: след обвязки / без флага | отказ / отказ |
-| `mocks:coverage` | 9 тестов, 115 с |
-| `--full` | зелёный, 176 с: ESLint 30, steiger 7, 660 тестов 139 |
-| `get_rules` админки по виджету | три перенесённые записи приходят из каталога |
+| harness ESLint, old ones | 184 in 53 files: `file-size` 130, `jsx-complexity` 50, `no-void-in-props` 3, `no-pass-through` 1; warnings 114 |
+| the project's ESLint | 0 errors, 14 `exhaustive-deps`, 5 unneeded `disable` |
+| steiger | 200 warnings |
+| indexes | CodeGraph 18 s; zvec 3541 files in 14 s |
+| command parsing (151 cases) | no mismatches |
+| fast check | green, 56 s (typecheck 48) |
+| `test.mjs` after an edit | cold cache: **over 180 s**; warm: 35 s, a repeat says "nothing to run" |
+| `pre-commit`: harness trace / no flag | refusal / refusal |
+| `mocks:coverage` | 9 tests, 115 s |
+| `--full` | green, 176 s: ESLint 30, steiger 7, 660 tests 139 |
+| the admin's `get_rules` for a widget | three moved records come from the catalog |
 
-## Цена изменения
+## Price of the change
 
-| Часть | Активно / окно, мин | Вес, млн | Проверки, мин |
+| Part | Active / window, min | Weight, M | Checks, min |
 |---|---|---|---|
-| разбор и план | 11,9 / 33,5 | 1,70 | 0,1 |
-| установка и проверка | 27,0 / 107,5 | 2,96 | 12,5 |
-| коммиты и история | 16,1 / 20 | 0,35 | 0 |
+| reading and plan | 11.9 / 33.5 | 1.70 | 0.1 |
+| install and check | 27.0 / 107.5 | 2.96 | 12.5 |
+| commits and history | 16.1 / 20 | 0.35 | 0 |
 
-Итого ~55 мин активно, ~5,0 млн; изменение 24.11 стоило ~12 млн. Окно 2,7 ч, остальное — ожидание прогонов и ответов. Последняя фаза обрезана 21:30: дописывание истории учтено не целиком.
+Total ~55 min active, ~5.0 M; the 24.11 change cost ~12 M. The window is 2.7 h, the rest is waiting for runs and answers. The last phase is cut at 21:30: the history writing is not fully counted.
 
-## Оговорки
+## Caveats
 
-Задачи на обвязке в vite-platform ещё не было: польза не измерена. Замер нарушений — на копии проекта, один прогон.
+There was no task on the harness in vite-platform yet: the benefit is not measured. The violation count is on a project copy, one run.
 
-## Не проверено
+## Not checked
 
-Живая сессия агента в vite-platform (план → код → `--full`); `finish.mjs`, `/task --force`; поведение zvec на реальных поисках (P-071); okf (P-075).
+A live agent session in vite-platform (plan → code → `--full`); `finish.mjs`, `/task --force`; zvec's behavior on real searches (P-071); okf (P-075).
 
-## Уроки автора
+## The author's lessons
 
-- Пробный вызов `test.mjs` создал в проекте лишний файл (дописал в несуществующий) — сразу удалён. Пробу — только на существующем файле или в копии.
-- Первый прогон тестов в новом проекте мерить с прогретым кешем и отдельно холодный: разница 5 раз (P-022).
-- Строку `Co-Authored-By` хук обвязки отвергает: в сообщения коммитов её не писать (P-081).
-- Ссылки на файлы владельцу — кликабельными, относительно рабочей папки.
+- A trial call of `test.mjs` created an extra file in the project (it appended to a nonexistent one): deleted at once. Probe only on an existing file or in a copy.
+- Measure the first test run in a new project with a warm cache and a cold one separately: the difference is 5 times (P-022).
+- The harness hook rejects a `Co-Authored-By` line: do not write it into commit messages (P-081).
+- Give the owner file links as clickable, relative to the working folder.
 
-## Дальше
+## Next
 
-Первая задача в vite-platform — замер; P-022 (холодный кеш), P-003, P-016, P-017, P-071, P-075.
+The first task in vite-platform as a measurement; P-022 (cold cache), P-003, P-016, P-017, P-071, P-075.

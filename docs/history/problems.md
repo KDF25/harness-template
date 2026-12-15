@@ -1,127 +1,127 @@
-# Реестр проблем
+# Problem register
 
-Статусы: **открыта**, **исправлена**, **отложена** (решено вернуться), **отвергнута** (владелец снял), **не подтвердилась** (неверный диагноз: не идти по нему снова).
-Номер не переиспользуется. Доказательство — число, файл или расшифровка; подробности — в файле итерации. Итерации: [22-audit](2026-11-22-audit.md), [23-foundation](2026-11-23-foundation.md), [23-knowledge](2026-11-23-knowledge-rules.md), [23-task](2026-11-23-openspec-first-task.md), [24-fast](2026-11-24-fast-finish.md), [25-vite-platform](2026-11-25-vite-platform-install.md), [30-cleanup](2026-11-30-system-cleanup.md), [30-units](2026-11-30-units.md).
+Statuses: **open**, **fixed**, **postponed** (decided to return), **rejected** (the owner dropped it), **not confirmed** (a wrong diagnosis: do not follow it again).
+A number is not reused. Evidence is a number, a file or a transcript; details are in the iteration file. Iterations: [22-audit](2026-11-22-audit.md), [23-foundation](2026-11-23-foundation.md), [23-knowledge](2026-11-23-knowledge-rules.md), [23-task](2026-11-23-openspec-first-task.md), [24-fast](2026-11-24-fast-finish.md), [25-vite-platform](2026-11-25-vite-platform-install.md), [30-cleanup](2026-11-30-system-cleanup.md), [30-units](2026-11-30-units.md).
 
-## Контекст и токены
+## Context and tokens
 
-| P | Найдена | Проблема | Доказательство | Статус | Где |
+| P | Found | Problem | Evidence | Status | Where |
 |---|---|---|---|---|---|
-| P-001 | 23.11 | Код пишется в той же сессии, что и план | post-tracking-1: старт кода 287 тыс., максимум 431 | исправлена: `/clear`, план самодостаточен | 24-fast, `c2dc1be` |
-| P-002 | 23.11 | 22 мелкие задачи, 84 запроса на код | `metrics.csv` | исправлена: 5–7 групп, 30 запросов | 24-fast |
-| P-003 | 24.11 | Реализация дорастает до 290 тыс. за 21 мин: эталоны читаются целиком пачками | post-tracking-2 / 3-code: 48 → 290 | **открыта** | — |
-| P-004 | 23.11 | Старт сессии 45–48 тыс.: скиллы, MCP-инструкции, коннекторы | `ctx_start_k` | открыта, владелец не решал | — |
-| P-005 | 23.11 | Кеш дважды записан заново (262 и 410 тыс.); у первой записи совпала смена аккаунта, вторая не объяснена | 432030de, 18:13 и 19:13 МСК | отложена | — |
-| P-006 | 23.11 | Лимит аккаунта делят параллельные сессии, доля автора 34% окна задачи | пересчёт по сессиям 23.11 | исправлена правилом: во время задачи автор тяжёлого не ведёт | 24-fast |
-| P-007 | 24.11 | Сессия автора сама дорогая: контекст до 966 тыс. | `author` в `metrics.csv` | открыта | — |
+| P-001 | 23.11 | Code is written in the same session as the plan | post-tracking-1: code start 287 K, peak 431 | fixed: `/clear`, the plan is self-sufficient | 24-fast, `c2dc1be` |
+| P-002 | 23.11 | 22 small tasks, 84 requests for the code | `metrics.csv` | fixed: 5–7 groups, 30 requests | 24-fast |
+| P-003 | 24.11 | Implementation grows to 290 K in 21 min: references are read whole in batches | post-tracking-2 / 3-code: 48 → 290 | **open** | none |
+| P-004 | 23.11 | Session start is 45–48 K: skills, MCP instructions, connectors | `ctx_start_k` | open, the owner did not decide | none |
+| P-005 | 23.11 | The cache was rewritten twice (262 and 410 K); the first rewrite coincided with an account switch, the second is unexplained | 432030de, 18:13 and 19:13 MSK | postponed | none |
+| P-006 | 23.11 | The account limit is shared by parallel sessions, the author's share is 34% of the task window | recount by the sessions of 23.11 | fixed by a rule: the author runs nothing heavy during a task | 24-fast |
+| P-007 | 24.11 | The author's own session is expensive: context up to 966 K | `author` in `metrics.csv` | open | none |
 
-## Тесты и проверки
+## Tests and checks
 
-| P | Найдена | Проблема | Доказательство | Статус | Где |
+| P | Found | Problem | Evidence | Status | Where |
 |---|---|---|---|---|---|
-| P-010 | 23.11 | Из Git Bash `/d/…` vitest не стартует: «failed to find the runner» (буква `d:`) | ~18 мин прогонов, два слепых по 5,9 и 6,6 мин | исправлена: `test.mjs` ставит путь, закон, gotcha | 24-fast |
-| P-011 | 23.11 | `/check` 13 мин: ESLint всего проекта 420 с и все 1014 тестов | 432030de | исправлена: быстрый `/check`, полный один раз в конце плана | 24-fast |
-| P-012 | 23.11 | Тупик формата: `/check` требует формат, форматировать агенту запрещено; `/commit` форматирует и сбивает «зелёный» | красный `/check` на 13 файлах | исправлена: агент форматирует свои файлы, порядок формат → тесты → проверка | 24-fast |
-| P-013 | 23.11 | ESLint-хук на каждую запись: медиана 17 с, 3 таймаута | 432030de | исправлена: хук убран | 24-fast |
-| P-014 | 23.11 | Слепые прогоны и повторы без правок | 432030de | исправлена: предел 3 мин, один повтор, ошибка окружения — стоп | 24-fast |
-| P-015 | 24.11 | `vitest related` по одной сущности тянет 56 файлов и 129 с | замер в админке | исправлена: тесты рядом с кодом (44–57 с), дальние ломки — полный набор | 24-fast |
-| P-016 | 24.11 | `setup.ts` админки грузит все моки: 43 из 45 с на мелкий тест (машина в тот момент медленная) | замер в админке | **открыта**, код проекта, сначала перезамерить | — |
-| P-017 | 23.11 | Нестабильный `publish-bot-post.test.tsx`: падает в общем прогоне, отдельно проходит | `--full` 23.11 и 24.11 | **открыта** | — |
-| P-018 | 24.11 | `--full` гонял тесты после красной статики: 4,5 мин зря | post-tracking-2 | исправлена, **вживую не прогнана** | `fa37bf5` |
-| P-019 | 23.11 | Red отдельной задачей на несуществующий модуль ничего не проверяет | план 432030de | исправлена: тест до кода, red-прогон только для бага | 24-fast |
-| P-020 | 24.11 | Два vitest одновременно: 45 → 265 с | замер | исправлена правилом | 24-fast |
-| P-021 | 23.11 | `isolate: false` в админке: возможная утечка между файлами | комментарий в `vitest.config.ts` | открыта, причина не доказана | — |
-| P-022 | 25.11 | Первый `test.mjs` в новом проекте не уложился в 180 с: холодный кеш vitest, один тест конвертеров импортирует модули 67 с | vite-platform: холодный > 180 с, тёплый 35 с | **открыта**: первая задача может упереться в предел | 25-vite-platform |
+| P-010 | 23.11 | From Git Bash `/d/…` vitest does not start: "failed to find the runner" (the letter `d:`) | ~18 min of runs, two blind ones of 5.9 and 6.6 min | fixed: `test.mjs` sets the path, the law, a gotcha | 24-fast |
+| P-011 | 23.11 | `/check` took 13 min: ESLint of the whole project 420 s and all 1014 tests | 432030de | fixed: a fast `/check`, the full one once at the end of the plan | 24-fast |
+| P-012 | 23.11 | A format dead end: `/check` requires formatting, the agent may not format; `/commit` formats and breaks the "green" | a red `/check` on 13 files | fixed: the agent formats its own files, the order is format → tests → check | 24-fast |
+| P-013 | 23.11 | An ESLint hook on every write: median 17 s, 3 timeouts | 432030de | fixed: the hook is removed | 24-fast |
+| P-014 | 23.11 | Blind runs and repeats without edits | 432030de | fixed: a 3 min limit, one repeat, an environment error is a stop | 24-fast |
+| P-015 | 24.11 | `vitest related` for one entity pulls 56 files and 129 s | a measurement in the admin | fixed: tests next to the code (44–57 s), distant breakages go to the full suite | 24-fast |
+| P-016 | 24.11 | The admin's `setup.ts` loads all mocks: 43 of 45 s for a small test (the machine was slow at that moment) | a measurement in the admin | **open**, project code, re-measure first | none |
+| P-017 | 23.11 | The flaky `publish-bot-post.test.tsx`: fails in the common run, passes alone | `--full` of 23.11 and 24.11 | **open** | none |
+| P-018 | 24.11 | `--full` ran the tests after red static checks: 4.5 min wasted | post-tracking-2 | fixed, **not run live** | `fa37bf5` |
+| P-019 | 23.11 | A red run as a separate task for a nonexistent module checks nothing | the plan of 432030de | fixed: test before code, a red run only for a bug | 24-fast |
+| P-020 | 24.11 | Two vitests at once: 45 → 265 s | a measurement | fixed by a rule | 24-fast |
+| P-021 | 23.11 | `isolate: false` in the admin: a possible leak between files | a comment in `vitest.config.ts` | open, the cause is not proven | none |
+| P-022 | 25.11 | The first `test.mjs` in a new project did not fit in 180 s: a cold vitest cache, one converters test imports modules for 67 s | vite-platform: cold > 180 s, warm 35 s | **open**: the first task may hit the limit | 25-vite-platform |
 
-## Финиш, коммит, ветки
+## Finish, commit, branches
 
-| P | Найдена | Проблема | Доказательство | Статус | Где |
+| P | Found | Problem | Evidence | Status | Where |
 |---|---|---|---|---|---|
-| P-030 | 23.11 | Нет быстрого пути: кончились токены, владелец закончил руками | 432030de, 19:39 | исправлена: `--force`, `finish.mjs` | 24-fast |
-| P-031 | 23.11 | Мерж через GitHub минует локальные хуки | PR #1 | принято: последний рубеж — CI | 24-fast |
-| P-032 | 23.11 | 13 файлов в main без формата | `format:check` | исправлена | админка `59a3a55`, затем `d3a1f11` |
-| P-033 | 23.11 | Мерж по прямой просьбе владельца запрещён | 432030de | исправлена: вопрос вместо запрета | 24-fast |
-| P-034 | 24.11 | Мерж агентом в main после «да» не запускает полный набор | `reference-transaction` | открыта, риск принят | — |
-| P-035 | 24.11 | Агент мог сам передать `--force` в `task` | у `task` нет `disable-model-invocation` | исправлена: `guard-skill` | 24-fast |
-| P-036 | 24.11 | `--force` не снимает ESLint в `pre-commit` | проба `finish.mjs` | открыта: решено не расширять без слова владельца | — |
-| P-037 | 24.11 | Флаг `commit` автор ставит себе сам по слову владельца в чате | коммиты 24.11, 25.11 | **открыта**: правило «только набранная команда» автором не соблюдается | — |
-| P-038 | 24.11 | Деплой админки не ждёт CI | `deploy.yml` | открыта, код проекта | — |
+| P-030 | 23.11 | There is no fast path: tokens ran out, the owner finished by hand | 432030de, 19:39 | fixed: `--force`, `finish.mjs` | 24-fast |
+| P-031 | 23.11 | A merge through GitHub bypasses the local hooks | PR #1 | accepted: the last line is CI | 24-fast |
+| P-032 | 23.11 | 13 files in main without formatting | `format:check` | fixed | admin `59a3a55`, then `d3a1f11` |
+| P-033 | 23.11 | A merge at the owner's direct request is forbidden | 432030de | fixed: a question instead of a ban | 24-fast |
+| P-034 | 24.11 | An agent merge into main after a "yes" does not run the full suite | `reference-transaction` | open, risk accepted | none |
+| P-035 | 24.11 | The agent could pass `--force` to `task` itself | `task` has no `disable-model-invocation` | fixed: `guard-skill` | 24-fast |
+| P-036 | 24.11 | `--force` does not lift ESLint in `pre-commit` | a probe of `finish.mjs` | open: decided not to widen without the owner's word | none |
+| P-037 | 24.11 | The author sets the `commit` flag for himself on the owner's word in chat | commits of 24.11, 25.11 | **open**: the rule "only a typed command" is not kept by the author | none |
+| P-038 | 24.11 | The admin's deploy does not wait for CI | `deploy.yml` | open, project code | none |
 
-## Знание, план, закон
+## Knowledge, plan, law
 
-| P | Найдена | Проблема | Доказательство | Статус | Где |
+| P | Found | Problem | Evidence | Status | Where |
 |---|---|---|---|---|---|
-| P-050 | 23.11 | Подстановка правил на Read не сработала ни разу: в auto агент читает через Bash | 0 вызовов Read | исправлена: хук убран, правила в `tasks.md` | 24-fast |
-| P-051 | 23.11 | `get_rules` вызван 4 раза, все до кода | 432030de | исправлена: 10 вызовов на плане | 24-fast |
-| P-052 | 23.11 | S3 ставилась за любое право | proposal | исправлена: только логика прав | 24-fast |
-| P-053 | 23.11 | Урок остаётся черновиком, если `/commit` не было | `_drafts` | исправлена: показать сразу, «да» владельца | 24-fast |
-| P-054 | 24.11 | Описание под заголовком страницы: владелец убирал в обеих сессиях | 432030de, 7f42c94a | исправлена: запись page-description | `ceb947e` |
-| P-055 | 24.11 | Место пункта меню агент выбрал не то, план спросил, владелец ответил «все А» | 7f42c94a, 05:49 | открыта: разовая | — |
-| P-056 | 23.11 | Ошибка загрузки: тост или `DataState`, где можно `ErrorState` | load-error-open | отложена владельцем; с 25.11 решение в каталоге, общее для двух проектов | `4f4c8cb` |
-| P-057 | 23.11 | 8 спорных записей каталога в `draft` | каталог | отложена | — |
-| P-058 | 23.11 | Эталоны, взятые из свежего кода, владелец отверг | 23-knowledge | исправлена: только ранняя история | `3c067a7` |
-| P-059 | 24.11 | `status.md` устаревает, печатается на старте | сессия 24.11 | открыта | — |
-| P-060 | 23.11 | Ревьюер архитектуры ссылался на пустую папку знания | 23-knowledge | исправлена | `3c067a7` |
-| P-061 | 23.11 | Закон ссылался на OpenSpec, а он не стоял | 23-task | исправлена | `eaf6969` |
-| P-063 | 25.11 | Комментарии кода vite-platform ссылаются на ТЗ («fe6.4 §8»), а ТЗ теперь только в `data/` (вне git) и в архивной ветке | `47ea055b` | принято: на другой машине ТЗ брать из `archive/agent-docs` | 25-vite-platform |
-| P-064 | 25.11 | Общее знание стека лежало копиями в обвязке проекта и перекрыло бы каталог для второго | 5 записей админки | исправлена: перенесены в каталог, копии удалены | `4f4c8cb`, `95cdc89` |
-| P-062 | 23.11 | 25 вопросов бэкенду, нужными агент признал ~9 | 432030de | отвергнута владельцем как проблема | — |
+| P-050 | 23.11 | Rule injection on Read never fired: in auto the agent reads through Bash | 0 Read calls | fixed: the hook is removed, the rules are in `tasks.md` | 24-fast |
+| P-051 | 23.11 | `get_rules` was called 4 times, all before the code | 432030de | fixed: 10 calls at the plan | 24-fast |
+| P-052 | 23.11 | S3 was assigned for any permission | proposal | fixed: only permission logic | 24-fast |
+| P-053 | 23.11 | A lesson stays a draft if there was no `/commit` | `_drafts` | fixed: show at once, the owner's "yes" | 24-fast |
+| P-054 | 24.11 | A description under the page title: the owner removed it in both sessions | 432030de, 7f42c94a | fixed: the page-description record | `ceb947e` |
+| P-055 | 24.11 | The agent picked the wrong place for a menu item, the plan asked, the owner answered "all A" | 7f42c94a, 05:49 | open: a one-off | none |
+| P-056 | 23.11 | A load error: a toast or `DataState`, where `ErrorState` is allowed | load-error-open | postponed by the owner; since 25.11 the decision is in the catalog, common to two projects | `4f4c8cb` |
+| P-057 | 23.11 | 8 disputed catalog records in `draft` | the catalog | postponed | none |
+| P-058 | 23.11 | References taken from fresh code were rejected by the owner | 23-knowledge | fixed: only early history | `3c067a7` |
+| P-059 | 24.11 | `status.md` goes stale, it is printed at start | the session of 24.11 | open | none |
+| P-060 | 23.11 | The architecture reviewer referred to an empty knowledge folder | 23-knowledge | fixed | `3c067a7` |
+| P-061 | 23.11 | The law referred to OpenSpec, and it was not installed | 23-task | fixed | `eaf6969` |
+| P-063 | 25.11 | The vite-platform code comments refer to the spec ("fe6.4 §8"), while the spec now lives only in `data/` (outside git) and in the archive branch | `47ea055b` | accepted: on another machine take the spec from `archive/agent-docs` | 25-vite-platform |
+| P-064 | 25.11 | The stack's shared knowledge lay as copies in a project's harness and would have overridden the catalog for a second one | 5 admin records | fixed: moved to the catalog, copies deleted | `4f4c8cb`, `95cdc89` |
+| P-062 | 23.11 | 25 questions to the backend, the agent admitted ~9 were needed | 432030de | rejected by the owner as a problem | none |
 
-## Инструменты и механика
+## Tools and mechanics
 
-| P | Найдена | Проблема | Доказательство | Статус | Где |
+| P | Found | Problem | Evidence | Status | Where |
 |---|---|---|---|---|---|
-| P-070 | 23.11 | zvec-grep не обновляет индекс при работающем vite: наблюдатель держит папки | воспроизведено | исправлена: `reindex.mjs` просит закрыть vite | 24-fast |
-| P-071 | 23.11 | Польза zvec не доказана: 1 вызов (попал на индексацию), затем 2 на плане | расшифровки | открыта: зеркало после 2–3 реальных поисков; 25.11 поставлен в vite-platform (3541 файл, 14 с), польза там не мерена | — |
-| P-072 | 24.11 | Ложный отказ: `prettier --write` в тексте плана внутри heredoc | bc85a718 | исправлена | `fa37bf5` |
-| P-073 | 23.11 | Ложный отказ на `cat harness/bin/check.mjs` | ревью | исправлена | 24-fast |
-| P-074 | 23.11 | `install.mjs update` не удаляет убранные из шаблона файлы | 24.11 удалены руками | исправлена 30.11: `update --prune` удаляет лишнее в harness/bin, hooks, githooks (с бэкапом); в скиллах и агентах только называет; тест `tests/install.test.mjs` | — |
-| P-075 | 23.11 | `okf` не установлен: база знаний при коммите не проверяется | вывод `pre-commit`, снова 25.11 в трёх репо | исправлена 30.11 по решению владельца: okf убран, шапки записей проверяет свой `checkRecord` (`knowledge.mjs`) в `pre-commit` обвязки и шаблона; 123 записи трёх проектов и каталога проходят; тест `tests/knowledge.test.mjs` | `core/harness/hooks/knowledge.mjs` |
-| P-076 | 24.11 | Предупреждение о контексте глазами в VS Code не видели | — | **открыта**: не проверено | — |
-| P-077 | 23.11 | `-c core.hooksPath=…` обходит git-хуки, держит только PreToolUse | проба | принято | 23-foundation |
-| P-078 | 24.11 | Нет защиты `harness/bin` и `hooks` от правок агента | ревьюеры | открыта, владелец не решал | — |
-| P-079 | 24.11 | Тест знания писал и удалял файлы в папке проекта | прогон 24.11, следов нет | исправлена: временная папка | `tests/` |
-| P-080 | 22.11 | Нет замера «с обвязкой / без» | system.md «Оценка эффекта» | отвергнута владельцем 23.11; слепые прогоны возможны позже. **Поправка 30.11:** **отложена**, не отвергнута («не до экспериментов было») — план в `docs/plans/effect-evaluation.md` | 30-cleanup |
-| P-081 | 25.11 | Claude Code просит дописывать `Co-Authored-By`, хук обвязки такой коммит отвергает: первая попытка в трёх репо впустую | 25.11 | открыта: строку не писать; в закон не внесено | 25-vite-platform |
-| P-098 | 26.11 | `install.mjs link` берёт файлы из индекса, застейдженного `prepare`: правки песочницы после `prepare` (знание, закон, steiger) в проект не попали | дифф песочницы и проекта: 24 файла | исправлена 30.11: link перед выкладкой подхватывает правки песочницы (`git add -A`) и печатает список; тест `tests/install.test.mjs` | 26-next-app |
-| P-099 | 26.11 | steiger не знает слой `page` (Next): слайсы `src/page` не проверяет, «опечатку» ограничить папкой нельзя (`files` не действует — правило смотрит весь `src`) | замер 26.11 | принято: в стеке Next правило выключено, импорты держит ESLint boundaries | 26-next-app |
-| P-100 | 26.11 | `next dev`, запущенный агентом, пишет свой блок в `AGENTS.md`/`CLAUDE.md` — изменил бы закон обвязки | `generate-agent-files.js`, Next 16 | исправлена: блок дословно в `AGENTS.md` обвязки (`hasCurrentAgentRules` = true); после обновления Next dev обновит блок — правка в обвязке | 26-next-app |
-| P-101 | 26.11 | Классификатор auto mode отклоняет копирование в шаблон и коммит чистки проекта, хотя план с ними утверждён | 2 отказа 26.11 | открыта: прошло после «делай сам» владельца; файлы стека — через Write | 26-next-app |
-| P-102 | 26.11 | В next-app тест `catalog-premium.test.tsx` падал ещё до обвязки: полный набор красный, pre-push не пустит `main` | `--full` 26.11, отдельный прогон — то же | исправлена: тест рисует заглушку ИИ напрямую (вкладки скрыты в `23ffd38`), `811e15c`; полный набор 741/741 | 26-next-app |
-| P-103 | 26.11 | Хук сообщения отверг коммит после зелёного полного набора — повторный коммит на том же коде снова гонял полный набор (10 мин), кеш «уже зелёный» не сработал | 3 прогона 619 / 419 с | исправлена 27.11 по «а» владельца: коммит в main — быстрая проверка (48 с), полный набор — на пуше; ключ полного — содержимое файлов, зелёный на том же коде не повторяется | 26-next-app |
-| P-104 | 26.11 | `catalog.test.tsx` (S7.8) и `documents.test.tsx` падают под нагрузкой: список не успевает за 1 с `findAllByRole` | отдельно 4/4 и зелёный; в полном — по разу | исправлена 30.11 (`6e9355b` проекта): первое ожидание после рендера в catalog.test и cart.test — 5 с, как у соседних тестов каталога; documents.test — ждёт активную кнопку (c97c836). Два прогона подряд 13/13. chat-center.test (1 раз) не разбирался | 26-next-app |
-| P-105 | 27.11 | В индексе обвязки next-app 177 файлов поискового индекса `harness/knowledge/.zvec-grep/`: zvec-grep, запущенный из `harness/knowledge`, кладёт индекс туда, исключён был только корневой `/.zvec-grep/`; следующий коммит обвязки унёс бы их. `update` не обновлял списки исключений после правки манифеста | `git status` обвязки 30.11 | исправлена 30.11: `/harness/knowledge/.zvec-grep/` в `harnessExclude`; `update` переписывает списки исключений, как `link`; файлы убраны из индекса и с диска | `scripts/manifest.json`, `scripts/install.mjs` |
-| P-106 | 22.11 | `CLAUDECODE` в терминале Orca напрямую не проверен (Orca не запущена). Ошибка безопасна: коммит владельца отклонится с объяснением | system.md «Открытые вопросы» | **открыта**: не проверено | 30-cleanup |
-| P-107 | 23.11 | Правила PowerShell с шаблоном: с разрешением `PowerShell(git commit:*)` команда в пробе упала до запуска («malformed syntax… pwsh exited with code 1»), с разрешением на весь `PowerShell` прошла. Проверить `deny`/`ask` с шаблоном; если ломаются — запреты и запросы PowerShell отдаёт PreToolUse (`deny`/`ask`) | проба 23.11 | **открыта**: не проверено | 30-cleanup |
-| P-108 | 22.11 | Как Orca удаляет worktree: `git worktree remove` содержимое junction не трогает (проверено), своё рекурсивное удаление Orca — не проверено | journal 23.11 (junction) | **открыта**: см. `docs/plans/orca.md` | 30-cleanup |
-| P-109 | 22.11 | Каким shell Orca запускает Setup Script на Windows; есть ли `ORCA_ROOT_PATH` | — | **открыта**: см. `docs/plans/orca.md` | 30-cleanup |
-| P-110 | 22.11 | Проходит ли zvec-grep по junction (в worktree); `.ignore` он учитывает | — | **открыта**: не проверено | 30-cleanup |
-| P-111 | 22.11 | Можно ли прописать zvec-grep и CodeGraph только в `.mcp.json` (без глобальной регистрации установщиками) | установки 23–26.11: оба в `.mcp.json` харнеса | **открыта**: глобальные регистрации не проверены | 30-cleanup |
-| P-112 | 22.11 | Фоновый сервер zvec-grep остаётся на `127.0.0.1:7999` без пароля после закрытия MCP: нужен ли токен (`ZVEC_GREP_SERVER_TOKEN`) | decisions 24.11 п. 5: MCP `knowledge` без сервера на 7999 | **открыта** для самого zvec-grep | 30-cleanup |
-| P-113 | 22.11 | Фоновый процесс CodeGraph живёт после закрытия MCP — не мешает ли удалению worktree | — | **открыта**: не проверено | 30-cleanup |
-| P-114 | 22.11 | Сколько длится ESLint одного файла через `eslint_d` (тёплый процесс) с type-aware правилами проекта. Если долго — свой node-сервер с загруженным ESLint; типовую информацию не отключать | journal 2026-11 | **открыта**: замера нет | 30-cleanup |
-| P-115 | 22.11 | Видит ли PostToolUse, что инструмент вызвал субагент, а не основной агент (для учёта подстановок) | — | **отложена**: хука подстановки нет с 24.11 | 30-cleanup |
-| P-116 | 22.11 | Пишет ли `openspec init` свои блоки в AGENTS.md/CLAUDE.md | journal 2026-11: «на AGENTS.md/CLAUDE.md он не пишет (проверено)»; `openspec init` в проектах не нужен | исправлена: ответ есть | 30-cleanup |
-| P-117 | 22.11 | Где старые `old-admin/.claude` и `docs/architecture` (старая структура `D:\Projects\web\...`) — источники для каталога | system.md «Источники для наполнения»: не найдено | **открыта** | 30-cleanup |
-| P-118 | 22.11 | Перепроверить источник Uvik SDD Benchmark (вывод ресерча про спеки) | system.md «Главные выводы» | **открыта** | 30-cleanup |
-| P-119 | 22.11 | Абсолютные пути `D:\projects\...` в MCP, setup Orca, хуках, подстановке catalog — на другой машине или диске сломаются. Вынести в одну переменную/конфиг | system.md «Позже» | **открыта** | 30-cleanup |
-| P-120 | 22.11 | Скиллы `task-triage`, `gather-context`, `learn`, `harness-init` описаны в system.md и SETUP, а в шаблоне — пустые папки | `check-docs.mjs` 30.11 | **отложена**: папки удалены, замысел — `docs/plans/skills.md` | 30-cleanup |
-| P-121 | 30.11 | system.md 521 строка, грузится через `@` в каждую сессию шаблона; дока расходилась с кодом (несуществующие скрипты и скиллы, ручная таблица «Запрещено механически» ≠ `forbidden.mjs`) | ревью двумя субагентами 30.11, `check-docs.mjs`: 17 расхождений | исправлена 30.11: карта + README механики + `check-docs.mjs` на коммите шаблона | 30-cleanup |
-| P-122 | 22.11 | Тёплый `eslint_d` на каждую правку (PostToolUse) описан в system.md и SETUP, а хука PostToolUse в `settings.json` нет | ревью субагентом 30.11, `settings.json` | **открыта**: в доке помечено «задумано, хука нет» | 30-cleanup |
-| P-123 | 22.11 | Стек `backend-node` описан (слои, dependency-cruiser), а в `stacks/backend-node/` только `.gitkeep` | ревью субагентом 30.11 | **открыта**: в доке помечено «пустой» | 30-cleanup |
-| P-124 | 30.11 | Обвязка знает один проект в корне git: репо из подпроектов разных стеков (Next + Python) не ставится одной обвязкой | next-python-app: обвязка встала в `frontend/` | исправлена 30.11 (не проверено на Windows): `check.json` с `units`, `install.mjs --unit`, стек `backend-python` | 30-units |
-| P-125 | 30.11 | В `tests/shell-rules.test.mjs` пропущена запятая после `[null, 'git worktree add ../x']`: следующий элемент читается как индекс, один случай не проверяется | чтение файла 30.11 | **открыта**: не чинилось без владельца | 30-units |
-| P-126 | 30.11 | Windows App Control на машине владельца блокирует неподписанные скомпилированные модули и лаунчеры: mypyc у mypy (`librt`, `ast_serialize`), Rust у grimp, `.exe` из `.venv/Scripts` — «DLL load failed» / «Failed to spawn» | установка next-python-app 30.11 | обойдено в проекте: mypy 1.18 из исходников, import-linter 1.10 + grimp 2.5 (без Rust), инструменты через `python -m` (лаунчеры `.exe` тоже блокируются); `importlinter.ini` стека совместим со старой версией | 30-units |
+| P-070 | 23.11 | zvec-grep does not update the index while vite runs: the watcher holds the folders | reproduced | fixed: `reindex.mjs` asks to close vite | 24-fast |
+| P-071 | 23.11 | The benefit of zvec is not proven: 1 call (it hit indexing), then 2 at the plan | transcripts | open: a mirror after 2–3 real searches; installed in vite-platform on 25.11 (3541 files, 14 s), the benefit there is not measured | none |
+| P-072 | 24.11 | A false refusal: `prettier --write` in the plan text inside a heredoc | bc85a718 | fixed | `fa37bf5` |
+| P-073 | 23.11 | A false refusal on `cat harness/bin/check.mjs` | review | fixed | 24-fast |
+| P-074 | 23.11 | `install.mjs update` does not delete files removed from the template | deleted by hand on 24.11 | fixed 30.11: `update --prune` deletes extras in harness/bin, hooks, githooks (with a backup); in skills and agents it only names them; the test `tests/install.test.mjs` | none |
+| P-075 | 23.11 | `okf` is not installed: the knowledge base is not checked on commit | `pre-commit` output, again on 25.11 in three repos | fixed 30.11 by the owner's decision: okf is removed, record headers are checked by our own `checkRecord` (`knowledge.mjs`) in the `pre-commit` of the harness and the template; 123 records of three projects and the catalog pass; the test `tests/knowledge.test.mjs` | `core/harness/hooks/knowledge.mjs` |
+| P-076 | 24.11 | The context warning was not seen by eye in VS Code | none | **open**: not checked | none |
+| P-077 | 23.11 | `-c core.hooksPath=…` bypasses the git hooks, only PreToolUse holds | a probe | accepted | 23-foundation |
+| P-078 | 24.11 | No protection of `harness/bin` and `hooks` from the agent's edits | reviewers | open, the owner did not decide | none |
+| P-079 | 24.11 | The knowledge test wrote and deleted files in the project folder | the run of 24.11, no traces | fixed: a temporary folder | `tests/` |
+| P-080 | 22.11 | No "with / without the harness" measurement | system.md "Effect evaluation" | rejected by the owner on 23.11; blind runs are possible later. **Correction 30.11:** **postponed**, not rejected ("there was no time for experiments"): the plan is in `docs/plans/effect-evaluation.md` | 30-cleanup |
+| P-081 | 25.11 | Claude Code asks to append `Co-Authored-By`, the harness hook rejects such a commit: the first attempt in three repos was wasted | 25.11 | open: do not write the line; not added to the law | 25-vite-platform |
+| P-098 | 26.11 | `install.mjs link` takes files from the index staged by `prepare`: sandbox edits after `prepare` (knowledge, law, steiger) did not reach the project | diff of sandbox and project: 24 files | fixed 30.11: link picks up the sandbox edits (`git add -A`) before laying out and prints the list; the test `tests/install.test.mjs` | 26-next-app |
+| P-099 | 26.11 | steiger does not know the `page` layer (Next): it does not check `src/page` slices, and a "typo" cannot be limited to a folder (`files` has no effect: the rule looks at all of `src`) | the measurement of 26.11 | accepted: the rule is off in the Next stack, imports are held by ESLint boundaries | 26-next-app |
+| P-100 | 26.11 | `next dev` started by the agent writes its own block into `AGENTS.md`/`CLAUDE.md`: it would change the harness law | `generate-agent-files.js`, Next 16 | fixed: the block verbatim in the harness `AGENTS.md` (`hasCurrentAgentRules` = true); after a Next update dev will refresh the block: an edit in the harness | 26-next-app |
+| P-101 | 26.11 | The auto mode classifier rejects copying into the template and the project cleanup commit, although the plan with them was approved | 2 refusals on 26.11 | open: it passed after the owner's "do it yourself"; stack files go through Write | 26-next-app |
+| P-102 | 26.11 | In next-app the test `catalog-premium.test.tsx` failed even before the harness: the full suite is red, pre-push will not let `main` through | `--full` of 26.11, a separate run gives the same | fixed: the test renders the AI stub directly (the tabs are hidden in `23ffd38`), `811e15c`; the full suite 741/741 | 26-next-app |
+| P-103 | 26.11 | The message hook rejected a commit after a green full suite: a repeat commit on the same code ran the full suite again (10 min), the "already green" cache did not work | 3 runs of 619 / 419 s | fixed 27.11 on the owner's "a": a commit to main is a fast check (48 s), the full suite is at the push; the key of the full one is the file contents, a green on the same code is not repeated | 26-next-app |
+| P-104 | 26.11 | `catalog.test.tsx` (S7.8) and `documents.test.tsx` fail under load: the list does not keep up with the 1 s `findAllByRole` | alone 4/4 and green; in the full run once each | fixed 30.11 (project commit `6e9355b`): the first wait after render in catalog.test and cart.test is 5 s, like the neighboring catalog tests; documents.test waits for the active button (c97c836). Two runs in a row 13/13. chat-center.test (1 time) was not examined | 26-next-app |
+| P-105 | 27.11 | The next-app harness index holds 177 files of the search index `harness/knowledge/.zvec-grep/`: zvec-grep started from `harness/knowledge` puts the index there, only the root `/.zvec-grep/` was excluded; the next harness commit would have carried them away. `update` did not refresh the exclude lists after a manifest edit | harness `git status` of 30.11 | fixed 30.11: `/harness/knowledge/.zvec-grep/` in `harnessExclude`; `update` rewrites the exclude lists like `link`; the files are removed from the index and from disk | `scripts/manifest.json`, `scripts/install.mjs` |
+| P-106 | 22.11 | `CLAUDECODE` in the Orca terminal is not checked directly (Orca was not running). The error is safe: the owner's commit would be rejected with an explanation | system.md "Open questions" | **open**: not checked | 30-cleanup |
+| P-107 | 23.11 | PowerShell rules with a pattern: with the permission `PowerShell(git commit:*)` the command in a probe failed before starting ("malformed syntax… pwsh exited with code 1"), with a permission for all of `PowerShell` it passed. Check `deny`/`ask` with a pattern; if they break, PowerShell bans and requests go through PreToolUse (`deny`/`ask`) | the probe of 23.11 | **open**: not checked | 30-cleanup |
+| P-108 | 22.11 | How Orca deletes a worktree: `git worktree remove` does not touch the junction's contents (checked), Orca's own recursive deletion is not checked | journal 23.11 (junction) | **open**: see `docs/plans/orca.md` | 30-cleanup |
+| P-109 | 22.11 | Which shell Orca uses to start the Setup Script on Windows; whether `ORCA_ROOT_PATH` exists | none | **open**: see `docs/plans/orca.md` | 30-cleanup |
+| P-110 | 22.11 | Whether zvec-grep follows a junction (in a worktree); it does respect `.ignore` | none | **open**: not checked | 30-cleanup |
+| P-111 | 22.11 | Whether zvec-grep and CodeGraph can be registered only in `.mcp.json` (without global registration by the installers) | installs of 23–26.11: both in the harness `.mcp.json` | **open**: global registrations not checked | 30-cleanup |
+| P-112 | 22.11 | The zvec-grep background server stays on `127.0.0.1:7999` without a password after MCP closes: is a token needed (`ZVEC_GREP_SERVER_TOKEN`) | decisions 24.11 item 5: the `knowledge` MCP has no server on 7999 | **open** for zvec-grep itself | 30-cleanup |
+| P-113 | 22.11 | The CodeGraph background process lives after MCP closes: does it get in the way of deleting a worktree | none | **open**: not checked | 30-cleanup |
+| P-114 | 22.11 | How long ESLint of one file takes through `eslint_d` (a warm process) with the project's type-aware rules. If long, an own node server with ESLint loaded; do not turn off type information | journal 2026-11 | **open**: no measurement | 30-cleanup |
+| P-115 | 22.11 | Does PostToolUse see that a tool was called by a subagent and not the main agent (for counting injections) | none | **postponed**: there has been no injection hook since 24.11 | 30-cleanup |
+| P-116 | 22.11 | Does `openspec init` write its own blocks into AGENTS.md/CLAUDE.md | journal 2026-11: "it does not write into AGENTS.md/CLAUDE.md (checked)"; `openspec init` is not needed in projects | fixed: the answer exists | 30-cleanup |
+| P-117 | 22.11 | Where the old `old-admin/.claude` and `docs/architecture` are (the old structure `D:\Projects\web\...`): sources for the catalog | system.md "Sources for filling": not found | **open** | 30-cleanup |
+| P-118 | 22.11 | Recheck the Uvik SDD Benchmark source (the research finding about specs) | system.md "Main research findings" | **open** | 30-cleanup |
+| P-119 | 22.11 | The absolute paths `D:\projects\...` in MCP, the Orca setup, hooks, catalog injection break on another machine or disk. Move into one variable/config | system.md "Later" | **open** | 30-cleanup |
+| P-120 | 22.11 | The skills `task-triage`, `gather-context`, `learn`, `harness-init` are described in system.md and SETUP, while in the template they are empty folders | `check-docs.mjs` 30.11 | **postponed**: the folders are deleted, the idea is in `docs/plans/skills.md` | 30-cleanup |
+| P-121 | 30.11 | system.md is 521 lines, loaded via `@` into every template session; the docs diverged from the code (nonexistent scripts and skills, the manual "Mechanically forbidden" table ≠ `forbidden.mjs`) | a review by two subagents on 30.11, `check-docs.mjs`: 17 mismatches | fixed 30.11: a map + the mechanics README + `check-docs.mjs` on the template commit | 30-cleanup |
+| P-122 | 22.11 | A warm `eslint_d` on every edit (PostToolUse) is described in system.md and SETUP, while `settings.json` has no PostToolUse hook | a subagent review on 30.11, `settings.json` | **open**: marked in the docs as "planned, no hook" | 30-cleanup |
+| P-123 | 22.11 | The `backend-node` stack is described (layers, dependency-cruiser), while `stacks/backend-node/` holds only `.gitkeep` | a subagent review on 30.11 | **open**: marked in the docs as "empty" | 30-cleanup |
+| P-124 | 30.11 | The harness knows one project at the git root: a repo of subprojects of different stacks (Next + Python) cannot be installed with one harness | next-python-app: the harness landed in `frontend/` | fixed 30.11 (not checked on Windows): `check.json` with `units`, `install.mjs --unit`, the `backend-python` stack | 30-units |
+| P-125 | 30.11 | In `tests/shell-rules.test.mjs` a comma is missing after `[null, 'git worktree add ../x']`: the next element is read as an index, one case is not checked | reading the file 30.11 | **open**: not fixed without the owner | 30-units |
+| P-126 | 30.11 | Windows App Control on the owner's machine blocks unsigned compiled modules and launchers: mypyc of mypy (`librt`, `ast_serialize`), Rust of grimp, `.exe` from `.venv/Scripts`: "DLL load failed" / "Failed to spawn" | the next-python-app install 30.11 | worked around in the project: mypy 1.18 from source, import-linter 1.10 + grimp 2.5 (no Rust), tools through `python -m` (the `.exe` launchers are blocked too); the stack's `importlinter.ini` is compatible with the old version | 30-units |
 
-## Неверные диагнозы
+## Wrong diagnoses
 
-| P | Утверждали | Чем опровергнуто |
+| P | Claimed | Refuted by |
 |---|---|---|
-| P-090 | zvec ломает Cursor | та же ошибка вне рабочей папки Cursor; дело в наблюдателе vite (P-070) |
-| P-091 | vitest падает из-за нагрузки на машину | дело в букве `d:` (P-010): тот же тест из `D:` зелёный |
-| P-092 | быстрая проверка медленная: ESLint на 13 файлов 131 с | в ту же ночь весь проект — 29 с; медленной была машина (prettier тогда 17 с вместо 1). Разброс одного и того же прогона — от 29 до 420 с (P-011: 420 с под нагрузкой автора и vite); из-за чего машина медленная, не выяснено |
-| P-093 | проверки в первой задаче заняли «~54 мин» | сумма пересекающихся интервалов; объединение — 32,2 мин |
-| P-094 | `--force` агент поставить не может | может через Skill (P-035) |
-| P-095 | подстановка работает | проверяли, прямо прося агента использовать Read |
-| P-096 | кеш ESLint ускорит | тот же прогон 31 и 189 с, разница — нагрузка |
-| P-097 | «предел 120 с задал владелец» | предложил автор, владелец согласился ответом «6а»; позже стало 3 мин |
+| P-090 | zvec breaks Cursor | the same error outside Cursor's working folder; the cause is the vite watcher (P-070) |
+| P-091 | vitest fails because of machine load | the cause is the letter `d:` (P-010): the same test from `D:` is green |
+| P-092 | the fast check is slow: ESLint on 13 files 131 s | the same night the whole project took 29 s; the machine was slow (prettier then 17 s instead of 1). The spread of the same run is from 29 to 420 s (P-011: 420 s under the author's and vite's load); why the machine was slow is not established |
+| P-093 | the checks in the first task took "~54 min" | a sum of overlapping intervals; the union is 32.2 min |
+| P-094 | the agent cannot set `--force` | it can, through Skill (P-035) |
+| P-095 | injection works | checked by asking the agent directly to use Read |
+| P-096 | the ESLint cache will speed it up | the same run 31 and 189 s, the difference is load |
+| P-097 | "the 120 s limit was set by the owner" | the author proposed it, the owner agreed with the answer "6a"; later it became 3 min |

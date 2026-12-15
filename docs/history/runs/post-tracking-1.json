@@ -1,10 +1,10 @@
 {
 	"id": "post-tracking-1",
-	"task": "post-tracking: экран сроков отслеживания постов",
+	"task": "post-tracking: the post tracking terms screen",
 	"size": "S2",
 	"project": "vite-admin",
 	"harness": {
-		"template": "eaf6969 (задача шла на состоянии до коммита)",
+		"template": "eaf6969 (the task ran on the state before the commit)",
 		"harness": "88ec79c"
 	},
 	"diff": {
@@ -13,10 +13,10 @@
 		"result": "59a3a55"
 	},
 	"restore": "git fetch D:/projects/harness/<group>/rerun-post-tracking/admin-refs.bundle refs/heads/main:refs/heads/old-post-tracking",
-	"conditions": "машина занята: автор гонял ESLint и замеры, работал vite; ответов бэкенда не было, готовились по ходу; одна сессия без /clear",
+	"conditions": "the machine was busy: the author ran ESLint and measurements, vite was running; there were no backend answers, they were prepared along the way; one session without /clear",
 	"manual": {
-		"owner_fixes": "описание страницы убрано; 13 файлов формата после коммита",
-		"quality": "владельца устроило с первого раза"
+		"owner_fixes": "the page description removed; 13 format files after the commit",
+		"quality": "the owner was satisfied the first time"
 	},
 	"phases": [
 		{
@@ -24,14 +24,14 @@
 			"session": "432030de-9612-4819-a618-783542876712",
 			"from": "2026-11-23T14:04:50Z",
 			"to": "2026-11-23T14:46:30Z",
-			"note": "разбор ТЗ и вопросы бэкенду"
+			"note": "reading the spec and questions to the backend"
 		},
 		{
 			"name": "2-plan",
 			"session": "432030de-9612-4819-a618-783542876712",
 			"from": "2026-11-23T14:58:51Z",
 			"to": "2026-11-23T15:04:05Z",
-			"note": "«делай OpenSpec» → план записан"
+			"note": "\"do OpenSpec\" → the plan is written"
 		},
 		{
 			"name": "3-code",
@@ -39,14 +39,14 @@
 			"from": "2026-11-23T15:13:50Z",
 			"to": "2026-11-23T16:27:31Z",
 			"diff": true,
-			"note": "«делай» → «задача выполнена»"
+			"note": "\"go\" → \"task complete\""
 		},
 		{
 			"name": "4-to-commit",
 			"session": "432030de-9612-4819-a618-783542876712",
 			"from": "2026-11-23T15:13:50Z",
 			"to": "2026-11-23T16:38:45Z",
-			"note": "окно прежнего замера: «делай» → коммит владельца (включает 3-code)"
+			"note": "the window of the earlier measurement: \"go\" → the owner's commit (includes 3-code)"
 		}
 	]
 }
