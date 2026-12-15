@@ -1,6 +1,6 @@
 ---
 type: Pattern
-title: "Режим окружения без значения по умолчанию"
+title: "Environment mode without a default value"
 scope: stack:backend-node
 paths: ["**/src/**/*env*.ts"]
 enforcement: none
@@ -8,6 +8,6 @@ status: draft
 source: "analytics-service AGENTS.md, apps/*/AGENTS.md"
 ---
 
-❌ `APP_ENV` по умолчанию `dev` — в проде тихо включается не тот режим.
+❌ `APP_ENV` defaults to `dev`: in production the wrong mode is silently enabled.
 
-✅ Env разбирается zod при старте; `APP_ENV` — только перечисленные значения, без него процесс не стартует.
+✅ Env is parsed by zod at startup; `APP_ENV` accepts only the listed values, and without it the process does not start.

@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Подписи, хуки и хелперы внутри UI-файла сущности"
+title: "Labels, hooks and helpers inside an entity's UI file"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/entities/*/ui/**"]
 enforcement: none
@@ -8,6 +8,6 @@ status: verified
 source: "next-app docs/antipatterns.md#8.8"
 ---
 
-❌ Константы подписей, хук и функция рядом с компонентом.
+❌ Label constants, a hook and a function next to the component.
 
-✅ Подписи — `constants`, функции — `lib` (одна на файл), хуки — `hooks`; составной UI — папка в `ui/`.
+✅ Labels go in `constants`, functions in `lib` (one per file), hooks in `hooks`; a composite UI is a folder in `ui/`.

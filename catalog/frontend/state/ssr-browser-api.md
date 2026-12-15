@@ -1,13 +1,13 @@
 ---
 type: AntiPattern
-title: "Браузерный API на уровне модуля или в initialState"
+title: "A browser API at module level or in initialState"
 scope: stack:frontend-next-fsd
 paths: ["src/**/model/**","src/**/hooks/**","src/shared/**/index.ts"]
 enforcement: none
 status: verified
-source: "документы проекта, 2026-11; подтвердил владелец 2026-11-26"
+source: "project documents, 2026-11; confirmed by the owner 2026-11-26"
 ---
 
-❌ `document`, `window`, cookie читаются при импорте модуля или в `initialState` слайса: Next пререндерит на сервере — падение или расхождение гидрации; модуль с хуками реэкспортирован из barrel `shared/*` без `"use client"` — серверный компонент тянет клиентский код
+❌ `document`, `window` and cookies are read at module import or in a slice's `initialState`: Next prerenders on the server, so it crashes or hydration mismatches; a module with hooks is re-exported from a `shared/*` barrel without `"use client"`, so a server component pulls in client code
 
-✅ браузерное — внутри эффекта, обработчика или под `typeof document !== "undefined"`; модуль с хуками, который реэкспортирует barrel, — с `"use client"` в начале
+✅ browser code goes inside an effect, a handler or under `typeof document !== "undefined"`; a module with hooks that a barrel re-exports starts with `"use client"`

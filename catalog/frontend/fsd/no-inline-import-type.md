@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Inline `import(\"pkg\").Type` в типах"
+title: "Inline `import(\"pkg\").Type` in types"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/**/*.ts", "src/**/*.tsx"]
 enforcement: eslint:harness/no-inline-import-type

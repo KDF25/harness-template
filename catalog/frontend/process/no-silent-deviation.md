@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Решения за владельца"
+title: "Decisions made for the owner"
 scope: core
 paths: ["**"]
 enforcement: none
@@ -8,6 +8,6 @@ status: verified
 source: "next-app docs/antipatterns.md#6.18"
 ---
 
-❌ Правки общего кода «заодно»; «осознанное отличие» в отчёте без вопроса; всё «OK».
+❌ Edits to shared code "while here"; a "conscious difference" in the report without a question; everything is "OK".
 
-✅ Отступление от образца → вопрос владельцу до кода.
+✅ A deviation from the reference means a question to the owner before coding.

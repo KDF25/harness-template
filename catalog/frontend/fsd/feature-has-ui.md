@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Фича — одноразовый хук без UI"
+title: "A feature that is a one-off hook without UI"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/features/**"]
 enforcement: none
@@ -8,6 +8,6 @@ status: verified
 source: "next-app docs/antipatterns.md#6.2"
 ---
 
-❌ `features/*/hooks/use-toggle-x.ts` с мутациями и тостами, вызван в одном месте.
+❌ `features/*/hooks/use-toggle-x.ts` with mutations and toasts, called in one place.
 
-✅ UI-фича в домене сущности, которую она меняет; мутация внутри компонента.
+✅ A UI feature in the domain of the entity it changes; the mutation is inside the component.

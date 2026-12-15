@@ -1,15 +1,15 @@
 ---
 type: AntiPattern
-title: "Репозиторий одного агрегата читает таблицу другого"
+title: "A repository of one aggregate reads another's table"
 scope: stack:backend-python
 paths: ["**/src/app/infrastructure/**/*.py", "**/src/app/application/**/interface.py"]
 enforcement: none
 status: draft
-source: "next-python-app antipatterns/repository-reads-foreign-table.md (обезличено)"
+source: "next-python-app antipatterns/repository-reads-foreign-table.md (anonymized)"
 ---
 
-Репозитории независимы: каждый работает только со своими таблицами.
+Repositories are independent: each works only with its own tables.
 
-❌ Репозиторий агрегата A делегирует в репозиторий агрегата B, чтобы сценарию хватило одного протокола.
+❌ The repository of aggregate A delegates to the repository of aggregate B so that one protocol is enough for the use case.
 
-✅ Сценарию нужны два агрегата — в его `interface.py` два протокола, интерактор получает оба через конструктор и сам собирает DTO; связывает `bootstrap`.
+✅ If a use case needs two aggregates, its `interface.py` has two protocols, the interactor gets both through the constructor and assembles the DTO itself; `bootstrap` connects them.

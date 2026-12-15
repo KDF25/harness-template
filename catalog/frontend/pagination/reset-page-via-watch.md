@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Сброс страницы через JSON.stringify фильтров в эффекте"
+title: "Page reset through JSON.stringify of filters in an effect"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/widgets/**/ui/**"]
 enforcement: none
@@ -15,7 +15,7 @@ const key = JSON.stringify(filter);
 useEffect(() => setValue("page", 1), [key, sort]);
 ```
 
-✅ `DEFAULT_VALUES` — в файле компонента. Сброс — в обработчике фильтра (`setValue("page", 1)`) или подпиской:
+✅ `DEFAULT_VALUES` in the component file. Reset in the filter handler (`setValue("page", 1)`) or by subscription:
 ```ts
 useEffect(() => {
 	const s = watch((_, { name }) => {

@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Тост успеха, хотя запрос не ушёл"
+title: "A success toast although no request was sent"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/features/**", "src/widgets/**"]
 enforcement: none
@@ -16,4 +16,4 @@ else if (b) await mutB().unwrap();
 toast.success(t("added"));
 ```
 
-✅ Ранний `return`, если выполнять нечего. Ошибка — `getApiErrorDetail(error) ?? t("toasts.error")`.
+✅ An early `return` if there is nothing to execute. The error is `getApiErrorDetail(error) ?? t("toasts.error")`.

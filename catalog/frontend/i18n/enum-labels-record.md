@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Подписи enum — `string` + приведение `as`"
+title: "Enum labels as `string` + an `as` cast"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/entities/*/constants/**", "src/**/ui/**"]
 enforcement: none
@@ -20,4 +20,4 @@ t(item.label as TKeys)
 ```ts
 export const X_LABELS: Record<ENUM_X_TYPE, TOptionsKeys> = { /* … */ };
 ```
-в `constants` entity; опции — общим хуком «значение → подпись».
+in the entity's `constants`; options through a shared "value → label" hook.

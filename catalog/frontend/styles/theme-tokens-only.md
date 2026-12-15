@@ -1,13 +1,13 @@
 ---
 type: AntiPattern
-title: "Цвет Tailwind мимо темы"
+title: "A Tailwind color outside the theme"
 scope: [stack:frontend-vite-fsd, stack:frontend-next-fsd]
 paths: ["src/**/*.tsx"]
 enforcement: none
 status: verified
-source: "документы проекта, 2026-11; подтвердил владелец 2026-11-25"
+source: "project documents, 2026-11; confirmed by the owner 2026-11-25"
 ---
 
-❌ `bg-slate-200`, `text-blue-500`, свой hex — не меняется при смене темы
+❌ `bg-slate-200`, `text-blue-500`, your own hex: it does not change when the theme changes
 
-✅ только переменные дизайн-системы (`bg-background`, `text-primary`, `border-border`), заданные для `:root` и `.dark` в `theme.css`; классы — через `cn`
+✅ only the design system variables (`bg-background`, `text-primary`, `border-border`), defined for `:root` and `.dark` in `theme.css`; classes go through `cn`

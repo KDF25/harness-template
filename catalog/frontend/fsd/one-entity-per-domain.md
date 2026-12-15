@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Несколько entity на один и тот же объект"
+title: "Several entities for the same object"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/entities/**"]
 enforcement: none
@@ -8,6 +8,6 @@ status: draft
 source: "next-app docs/antipatterns.md#6.1"
 ---
 
-❌ Две entity на один объект (список и избранное этого объекта); мутации одной инвалидируют теги другой.
+❌ Two entities for one object (its list and its favorites); mutations of one invalidate the tags of the other.
 
-✅ Одна entity, внутри сегментов (кроме плоского `api/`) — подпапки по контексту, общее — в корне сегмента.
+✅ One entity; inside the segments (except the flat `api/`) subfolders by context, shared things in the segment root.

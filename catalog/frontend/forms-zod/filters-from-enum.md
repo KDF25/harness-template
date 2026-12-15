@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Фильтры: строковые ключи, флаги и приведение `control`"
+title: "Filters: string keys, flags and casting `control`"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/widgets/**"]
 enforcement: none
@@ -15,4 +15,4 @@ source: "next-app docs/antipatterns.md#6.8"
 control as unknown as Control<Record<string, unknown>>
 ```
 
-✅ `ENUM_FORM_*` + `*_LIST()`; ключи формы = поля запроса (плоско); условия показа — в компоненте через `.filter`.
+✅ `ENUM_FORM_*` + `*_LIST()`; form keys = request fields (flat); display conditions live in the component via `.filter`.

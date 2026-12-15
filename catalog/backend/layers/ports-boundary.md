@@ -1,6 +1,6 @@
 ---
 type: Pattern
-title: "Библиотеки ввода-вывода — только в infrastructure"
+title: "I/O libraries only in infrastructure"
 scope: stack:backend-node
 paths: ["**/src/**/*.ts"]
 enforcement: none
@@ -8,6 +8,6 @@ status: draft
 source: "analytics-service AGENTS.md, apps/*/AGENTS.md"
 ---
 
-❌ `http/` или `application/` импортирует `infrastructure/`, клиент БД или брокера.
+❌ `http/` or `application/` imports `infrastructure/`, a DB client or a broker.
 
-✅ `application/` зависит от своих портов (и чистого `domain/`), реализации — в `infrastructure/`, сборка — в `main.ts`. Границы проверяет dependency-cruiser.
+✅ `application/` depends on its own ports (and a pure `domain/`), the implementations live in `infrastructure/`, wiring is in `main.ts`. The boundaries are checked by dependency-cruiser.

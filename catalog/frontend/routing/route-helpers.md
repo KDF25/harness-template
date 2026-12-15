@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Ссылка с query шаблонной строкой"
+title: "A link with query as a template string"
 scope: stack:frontend-next-fsd
 paths: ["src/**/*.ts", "src/**/*.tsx"]
 enforcement: none

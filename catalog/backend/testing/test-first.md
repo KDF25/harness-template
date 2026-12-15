@@ -1,13 +1,13 @@
 ---
 type: Pattern
-title: "Тест до кода"
+title: "Test before code"
 scope: stack:backend-node
 paths: ["**/*.test.ts", "**/src/**/*.ts"]
 enforcement: none
 status: draft
-source: "analytics-service AGENTS.md#правила"
+source: "analytics-service AGENTS.md#rules"
 ---
 
-❌ Тест пишется после кода или правится в фазе green.
+❌ The test is written after the code or edited in the green phase.
 
-✅ Сначала red (падение по assertion) показан, затем код; в green тест не меняется.
+✅ First the red (a failing assertion) is shown, then the code; in green the test does not change.

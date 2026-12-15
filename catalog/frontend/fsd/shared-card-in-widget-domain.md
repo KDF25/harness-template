@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Карточка для двух экранов уехала в entity"
+title: "A card for two screens moved into an entity"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/entities/*/ui/**", "src/widgets/**"]
 enforcement: none
@@ -8,6 +8,6 @@ status: draft
 source: "next-app docs/antipatterns.md#7.1"
 ---
 
-❌ Карточка с конфигами — в `entities/*/ui`, кнопка фичи — render-prop, виджеты реэкспортируют конфиг.
+❌ A card with configs sits in `entities/*/ui`, the feature button is a render-prop, widgets re-export the config.
 
-✅ Один домен виджетов: экраны — подпапками, общие `ui/` и `model/` карточки — в корне домена.
+✅ One widget domain: screens as subfolders, the card's shared `ui/` and `model/` in the domain root.

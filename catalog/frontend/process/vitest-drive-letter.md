@@ -1,13 +1,13 @@
 ---
 type: Gotcha
-title: "Vitest из Git Bash: маленькая буква диска ломает запуск"
+title: "Vitest from Git Bash: a lowercase drive letter breaks the run"
 scope: [stack:frontend-vite-fsd, stack:frontend-next-fsd]
 paths: ["src/**/*.test.ts", "src/**/*.test.tsx"]
 enforcement: none
 status: verified
-source: "владелец, 2026-11; подтвердил владелец 2026-11-25"
+source: "owner, 2026-11; confirmed by the owner 2026-11-25"
 ---
 
-❌ `cd /d/projects/...` в Git Bash: Node видит cwd как `d:\...`, vitest пишет `RUN … d:/projects/…`, и любой тест падает до запуска: «Vitest failed to find the runner» на `beforeAll` в `src/app/test/setup.ts`. `--root "D:/…"` и `--isolate` не помогают.
+❌ `cd /d/projects/...` in Git Bash: Node sees the cwd as `d:\...`, vitest prints `RUN … d:/projects/…`, and every test fails before running: "Vitest failed to find the runner" on `beforeAll` in `src/app/test/setup.ts`. `--root "D:/…"` and `--isolate` do not help.
 
-✅ `node harness/bin/test.mjs` — путь ставит сам. Прямой запуск: `cd "D:/…"` (буква диска заглавная) перед `npx vitest`: в выводе `RUN … D:/projects/…`, тесты идут. Проверка: `node -e "console.log(process.cwd())"` должен печатать `D:\`.
+✅ `node harness/bin/test.mjs` sets the path itself. A direct run: `cd "D:/…"` (uppercase drive letter) before `npx vitest`: the output shows `RUN … D:/projects/…` and the tests run. Check: `node -e "console.log(process.cwd())"` must print `D:\`.

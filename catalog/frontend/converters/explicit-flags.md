@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Признак выводится из побочного поля"
+title: "A flag derived from a side field"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/entities/*/converters/**", "src/widgets/**/ui/**"]
 enforcement: none
@@ -8,6 +8,6 @@ status: verified
 source: "next-app docs/antipatterns.md#6.12"
 ---
 
-❌ `Boolean(data.selectedOption)` как «добавлено»; `useState(initial)` не обновляется после рефетча.
+❌ `Boolean(data.selectedOption)` as "added"; `useState(initial)` is not updated after a refetch.
 
-✅ Явный `isAdded` в конвертере; значение по умолчанию — одна функция в `lib`; состояние синхронизируется по `data`.
+✅ An explicit `isAdded` in the converter; the default value is one function in `lib`; state is synchronized from `data`.

@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Форма-монолит"
+title: "A monolithic form"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/features/**/ui/**"]
 enforcement: none
@@ -8,6 +8,6 @@ status: verified
 source: "next-app docs/antipatterns.md#8.6"
 ---
 
-❌ 270 строк: шапка, вкладки, поля, подвал в одном файле.
+❌ 270 lines: header, tabs, fields, footer in one file.
 
-✅ Форма — `useForm`, сабмит, раскладка; блоки — соседние файлы в `ui/`, получают `control` пропсами; URL и классы — `model/config`.
+✅ The form is `useForm`, submit and layout; blocks are neighboring files in `ui/` that get `control` through props; URLs and classes go in `model/config`.

@@ -1,6 +1,6 @@
 ---
 type: Pattern
-title: "Интеграционные тесты — отдельно от быстрого гейта"
+title: "Integration tests separate from the fast gate"
 scope: stack:backend-node
 paths: ["**/vitest.config.ts", "**/package.json"]
 enforcement: none
@@ -8,6 +8,6 @@ status: draft
 source: "analytics-service AGENTS.md"
 ---
 
-❌ Тесты с Docker входят в основной гейт.
+❌ Tests that need Docker are part of the main gate.
 
-✅ Гейт (typecheck, lint, unit, contract) работает без Docker; integration — отдельной командой.
+✅ The gate (typecheck, lint, unit, contract) runs without Docker; integration runs as a separate command.

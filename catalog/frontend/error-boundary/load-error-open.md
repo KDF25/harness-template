@@ -1,17 +1,17 @@
 ---
 type: Decision
-title: "Ошибка загрузки: тост или DataState — не решено"
+title: "Load error: toast or DataState, undecided"
 scope: [stack:frontend-vite-fsd]
 paths: ["src/widgets/**/ui/**", "src/features/**/ui/**"]
 enforcement: none
 status: verified
-source: "владелец, 2026-11; подтвердил владелец 2026-11-25"
+source: "owner, 2026-11; confirmed by the owner 2026-11-25"
 ---
 
-**Открытый вопрос владельца.** В проектах встречаются тост по `isError`, `DataState` и `ErrorState` прямо в виджете.
+**An open question for the owner.** Projects have a toast on `isError`, `DataState`, and `ErrorState` right in the widget.
 
-❌ новый `ErrorState` в виджете или фиче: использовать его можно только внутри `DataState`. Список разрешённых мест владелец ещё не назвал
+❌ a new `ErrorState` in a widget or feature: it may be used only inside `DataState`. The owner has not yet named the list of allowed places
 
-❌ выбирать между тостом и `DataState` самому или переделывать существующие места «заодно»
+❌ choosing between a toast and `DataState` yourself, or redoing existing places "while here"
 
-✅ в существующем файле — как там уже сделано; в новом — спросить владельца до кода
+✅ in an existing file, as it is already done there; in a new one, ask the owner before coding

@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Размер страницы, которого нет в селекте таблицы"
+title: "A page size that is not in the table's select"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/widgets/**", "src/shared/config/**"]
 enforcement: none
@@ -8,6 +8,6 @@ status: verified
 source: "next-app docs/antipatterns.md#6.16"
 ---
 
-❌ `limit: 30` при вариантах `[5, 10, 25, 50, 100]` → селект пустой.
+❌ `limit: 30` with options `[5, 10, 25, 50, 100]` → the select is empty.
 
-✅ Значение из списка вариантов таблицы.
+✅ A value from the table's list of options.

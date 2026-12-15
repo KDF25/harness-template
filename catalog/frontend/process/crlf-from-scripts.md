@@ -1,13 +1,13 @@
 ---
 type: Gotcha
-title: "Скрипт на Windows записал CRLF"
+title: "A script on Windows wrote CRLF"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/**"]
 enforcement: none
 status: verified
-source: "документы проекта, 2026-11; подтвердил владелец 2026-11-26"
+source: "project documents, 2026-11; confirmed by the owner 2026-11-26"
 ---
 
-❌ правка файлов скриптом (Python в текстовом режиме, `>` в PowerShell) на Windows: переводы строк становятся CRLF, prettier ругается на весь файл, дифф показывает его целиком
+❌ editing files with a script (Python in text mode, `>` in PowerShell) on Windows: line endings become CRLF, prettier complains about the whole file, and the diff shows all of it
 
-✅ правки — инструментом редактирования; скрипт — с явным `\n` (Python: `newline="\n"`); после — `prettier --check` по изменённым файлам
+✅ edit with the editing tool; a script uses an explicit `\n` (Python: `newline="\n"`); afterwards `prettier --check` on the changed files

@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Конфиг меню — обёртка `map` без данных"
+title: "A menu config that is a `map` wrapper without data"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/**/model/**config*"]
 enforcement: none
@@ -14,4 +14,4 @@ source: "next-app docs/antipatterns.md#1.3"
 export const MENU_ITEMS = TAB_IDS.map((tab) => ({ tab }));
 ```
 
-✅ Явный статический список: `label`, `path`, `icon`. Конфиг без своих данных не создаётся.
+✅ An explicit static list: `label`, `path`, `icon`. A config without data of its own is not created.

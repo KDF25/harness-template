@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "`CustomField` без `<Form>`"
+title: "`CustomField` without `<Form>`"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/features/**/ui/**", "src/widgets/**/ui/**"]
 enforcement: none
@@ -8,6 +8,6 @@ status: verified
 source: "next-app docs/antipatterns.md#9.4"
 ---
 
-❌ `useFormContext()` = `null` → страница падает.
+❌ `useFormContext()` = `null` → the page crashes.
 
-✅ Любой `CustomField` — внутри `<Form {...form}>`. Экран без компонентного теста не проверен.
+✅ Any `CustomField` goes inside `<Form {...form}>`. A screen without a component test is not verified.

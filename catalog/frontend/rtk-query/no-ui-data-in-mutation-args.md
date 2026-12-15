@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "UI-данные в аргументах мутации"
+title: "UI data in mutation arguments"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/entities/*/api/**"]
 enforcement: none
@@ -8,6 +8,6 @@ status: verified
 source: "next-app docs/antipatterns.md#7.5"
 ---
 
-❌ В мутацию передаются id, которые не уходят на бэкенд, — ради правки кэша.
+❌ Ids that do not go to the backend are passed into a mutation to fix up the cache.
 
-✅ Редкая операция — `invalidatesTags`, без лишних аргументов.
+✅ For a rare operation use `invalidatesTags`, with no extra arguments.

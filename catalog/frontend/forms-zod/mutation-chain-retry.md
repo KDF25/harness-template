@@ -1,13 +1,13 @@
 ---
 type: AntiPattern
-title: "Повтор цепочки мутаций заново выполняет уже прошедшие шаги"
+title: "Retrying a mutation chain runs the already completed steps again"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/features/**/model/**"]
 enforcement: none
 status: verified
-source: "ревью фронтенд-проекта, 2026-11-26; подтвердил владелец 2026-11-26"
+source: "frontend project review, 2026-11-26; confirmed by the owner 2026-11-26"
 ---
 
-❌ Цепочка «создать → донастроить» упала на втором шаге, повтор снова зовёт первый. Бэк отвечает «уже существует», пользователь застревает.
+❌ A "create → configure" chain failed on the second step, and the retry calls the first again. The backend answers "already exists" and the user is stuck.
 
-✅ Пройденные необратимые шаги запоминаются (`useRef`), при повторе выполняются только оставшиеся. Либо частичный успех считается успехом, дальше — с подсказкой.
+✅ Completed irreversible steps are remembered (`useRef`), and on retry only the remaining ones run. Or a partial success counts as success, and the rest continues with a hint.

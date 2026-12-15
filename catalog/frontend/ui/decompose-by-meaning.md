@@ -1,15 +1,15 @@
 ---
 type: AntiPattern
-title: "Разбить файл ради строк"
+title: "Splitting a file just for line count"
 scope: [stack:frontend-vite-fsd, stack:frontend-next-fsd]
 paths: ["src/widgets/**/ui/**", "src/features/**/ui/**", "src/pages/**"]
 enforcement: eslint:harness/jsx-complexity
 status: verified
-source: "владелец, 2026-11; подтвердил владелец 2026-11-25"
+source: "owner, 2026-11; confirmed by the owner 2026-11-25"
 ---
 
-❌ вынести кусок JSX в `Content`, `Wrapper`, `Part`, чтобы уложиться в порог; одинаковая логика в двух половинах файла
+❌ extracting a piece of JSX into `Content`, `Wrapper`, `Part` to fit under a threshold; identical logic in two halves of a file
 
-✅ вынести, если есть хотя бы одно: свои данные, состояние или условия; использование в двух и более местах; законченный блок экрана с именем из интерфейса (шапка, фильтры, подвал). Нет ничего — не выносить, даже если компонент длинный: написать владельцу.
+✅ extract if at least one holds: its own data, state or conditions; use in two or more places; a finished screen block with a name from the interface (header, filters, footer). If none holds, do not extract even if the component is long: write to the owner.
 
-✅ перегружен — три признака из пяти: >150 строк, >20 JSX-элементов, >4 условий отрисовки, >7 уровней, >3 `useState`. Условие внутри объекта или массива — конфиг, в значении пропса — не отрисовка. Старое перегруженное не переделывать без задачи.
+✅ overloaded means three signs out of five: >150 lines, >20 JSX elements, >4 render conditions, >7 levels, >3 `useState`. A condition inside an object or array is config, in a prop value is not rendering. Do not rework old overloaded code without a task.

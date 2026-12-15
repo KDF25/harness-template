@@ -1,13 +1,13 @@
 ---
 type: Gotcha
-title: "Сброс формы из асинхронного источника затирает уже синхронизированные данные"
+title: "A form reset from an async source overwrites data that is already synchronized"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/widgets/**/model/hooks/**", "src/features/**/model/**"]
 enforcement: none
 status: verified
-source: "ревью фронтенд-проекта, 2026-11-26; подтвердил владелец 2026-11-26"
+source: "frontend project review, 2026-11-26; confirmed by the owner 2026-11-26"
 ---
 
-❌ Основные данные формы и зависимый список грузятся параллельно. `form.reset` основных данных пришёл позже и затёр уже подставленный список, флаг «синхронизировано» остался `true`.
+❌ The form's main data and a dependent list load in parallel. The `form.reset` of the main data arrived later and overwrote the already applied list, while the "synchronized" flag stayed `true`.
 
-✅ Зависимая синхронизация ждёт, пока основные данные применены: флаг в state или `skip` до готовности. После `reset` флаг синхронизации сбрасывается.
+✅ The dependent synchronization waits until the main data is applied: a flag in state or `skip` until ready. After `reset` the synchronization flag is cleared.

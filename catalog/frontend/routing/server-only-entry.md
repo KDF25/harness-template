@@ -1,13 +1,13 @@
 ---
 type: Pattern
-title: "Серверная загрузка: свой файл и отдельная точка входа entity"
+title: "Server loading: its own file and a separate entity entry point"
 scope: stack:frontend-next-fsd
 paths: ["src/entities/**/server.ts","src/entities/**/api/*.server.ts","src/app/**/page.tsx"]
 enforcement: none
 status: verified
-source: "документы проекта, 2026-11; подтвердил владелец 2026-11-26"
+source: "project documents, 2026-11; confirmed by the owner 2026-11-26"
 ---
 
-❌ серверный `fetch` экспортирован из `index.ts` entity: `index.ts` тянет клиентский код, а `server-only` падает в клиентском бандле; своя копия пути и разбора ответа рядом с RTK Query
+❌ a server `fetch` exported from the entity's `index.ts`: `index.ts` pulls in client code and `server-only` fails in the client bundle; its own copy of the path and response parsing next to RTK Query
 
-✅ функция в `entities/<e>/api/<x>.server.ts` с `import "server-only"`, те же путь и конвертеры, что у эндпоинта RTK Query; экспорт — из `entities/<e>/server.ts`, импорт только из серверных компонентов `app`. Кеш — `fetch(…, { next: { revalidate } })`. В vitest `server-only` — заглушка через alias (в jsdom нет условия `react-server`)
+✅ a function in `entities/<e>/api/<x>.server.ts` with `import "server-only"`, the same path and converters as the RTK Query endpoint; exported from `entities/<e>/server.ts`, imported only from `app` server components. Cache: `fetch(…, { next: { revalidate } })`. In vitest `server-only` is a stub through an alias (jsdom has no `react-server` condition)

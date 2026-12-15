@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Значения enum бэкенда угаданы по порядку Value1/2/3"
+title: "Backend enum values guessed by the Value1/2/3 order"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/entities/*/types/**", "src/entities/*/converters/**"]
 enforcement: none
@@ -8,6 +8,6 @@ status: verified
 source: "next-app docs/antipatterns.md#6.20"
 ---
 
-❌ Подписи расставлены по порядку generated-значений.
+❌ Labels assigned in the order of the generated values.
 
-✅ Соответствие подтверждается источником (действующий код, бэкенд). Нет источника — спросить. Имена `ValueN` ничего не значат.
+✅ The mapping is confirmed by a source (working code, the backend). With no source, ask. The `ValueN` names mean nothing.

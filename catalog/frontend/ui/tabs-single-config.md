@@ -1,6 +1,6 @@
 ---
 type: AntiPattern
-title: "Табы: подписи в странице, контент — отдельным if/switch"
+title: "Tabs: labels in the page, content as a separate if/switch"
 scope: [stack:frontend-next-fsd, stack:frontend-vite-fsd]
 paths: ["src/widgets/**", "src/features/**"]
 enforcement: none
@@ -8,9 +8,9 @@ status: draft
 source: "next-app docs/antipatterns.md#1.2"
 ---
 
-❌ `Record` подписей в компоненте + перечисление триггеров и контента руками.
+❌ A `Record` of labels in the component + triggers and content listed by hand.
 
-✅ Один массив в `model/config`, UI только мапит:
+✅ One array in `model/config`, the UI only maps it:
 ```ts
 export const TABS: TTab[] = [{ value: ENUM_TAB.MAIN, labelKey: "tabs.main", Content: MainTab }];
 ```

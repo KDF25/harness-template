@@ -1,13 +1,13 @@
 ---
 type: AntiPattern
-title: "Сегмент `model` разросся без папок"
+title: "The `model` segment grew without folders"
 scope: [stack:frontend-vite-fsd, stack:frontend-next-fsd]
 paths: ["src/**/model/**"]
 enforcement: none
 status: verified
-source: "документы проекта, 2026-11; подтвердил владелец 2026-11-25"
+source: "project documents, 2026-11; confirmed by the owner 2026-11-25"
 ---
 
-❌ пятый файл в корне `model` или папка `config/` ради одного файла
+❌ a fifth file in the root of `model`, or a `config/` folder for a single file
 
-✅ до трёх файлов — в корне `model` (`config.ts`, `schemes.ts`, `types.ts`); четыре и больше — папки `config/`, `schemes/`, `types/`, файлы в них `<смысл>.<тип>.ts` (`user.config.ts`)
+✅ up to three files stay in the root of `model` (`config.ts`, `schemes.ts`, `types.ts`); four or more get folders `config/`, `schemes/`, `types/`, with files named `<meaning>.<type>.ts` (`user.config.ts`)

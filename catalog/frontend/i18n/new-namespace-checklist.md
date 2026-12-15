@@ -1,13 +1,13 @@
 ---
 type: Pattern
-title: "Новый namespace переводов"
+title: "A new translation namespace"
 scope: [stack:frontend-vite-fsd, stack:frontend-next-fsd]
 paths: ["src/shared/config/i18n/**","public/locales/**"]
 enforcement: none
 status: verified
-source: "документы проекта, 2026-11; подтвердил владелец 2026-11-25"
+source: "project documents, 2026-11; confirmed by the owner 2026-11-25"
 ---
 
-❌ JSON только на одном языке или без регистрации: ключи не типизированы, на другом языке пусто
+❌ JSON in only one language or without registration: the keys are not typed, and in the other language it is empty
 
-✅ файл во всех языках `public/locales/<язык>/…`, namespace — в блок `i18n.blocks.ts`, тип и ресурс — в `i18n.config.ts` (`TNestedKeyOf`), проверка ключей — `i18n.checker.ts`
+✅ a file in all languages `public/locales/<language>/…`, the namespace in the `i18n.blocks.ts` block, the type and resource in `i18n.config.ts` (`TNestedKeyOf`), the key check in `i18n.checker.ts`
