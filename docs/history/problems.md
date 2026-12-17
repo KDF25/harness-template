@@ -38,7 +38,7 @@ A number is not reused. Evidence is a number, a file or a transcript; details ar
 | P | Found | Problem | Evidence | Status | Where |
 |---|---|---|---|---|---|
 | P-030 | 23.11 | There is no fast path: tokens ran out, the owner finished by hand | 432030de, 19:39 | fixed: `--force`, `finish.mjs` | 24-fast |
-| P-031 | 23.11 | A merge through GitHub bypasses the local hooks | PR #1 | accepted: the last line is CI | 24-fast |
+| P-031 | 23.11 | A merge through GitHub bypasses the local hooks | PR #1 | accepted: the last line is CI. **Idea 16.12** (a reader's comment under Part 0): before approving a PR the owner runs `gh pr checkout <n>` and the full check on his machine; nothing lands in the repo, Codex output passes the same rules. Not tried | 24-fast |
 | P-032 | 23.11 | 13 files in main without formatting | `format:check` | fixed | admin `59a3a55`, then `d3a1f11` |
 | P-033 | 23.11 | A merge at the owner's direct request is forbidden | 432030de | fixed: a question instead of a ban | 24-fast |
 | P-034 | 24.11 | An agent merge into main after a "yes" does not run the full suite | `reference-transaction` | open, risk accepted | none |
