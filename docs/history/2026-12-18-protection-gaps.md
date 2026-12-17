@@ -5,7 +5,7 @@
 | Period | 17.12 – 18.12 |
 | Versions | template `0f9afc6` → this iteration's commit |
 | Measured task | none: a harness edit |
-| Status | done; the live check on Windows is pending (see Not checked) |
+| Status | done |
 | Sources | reading the code for the article series (17.12); an independent review by a subagent (18.12); the transcript `author/c6be2273` for P-037 |
 
 ## Was
@@ -32,10 +32,10 @@
 ## Checked
 
 - Template tests: 11 files, 0 mismatches (`structure-rules` needs a project folder).
-- Live check on Windows (`D:\projects\harness\tmp\live-check\run.ps1`, 18.12): the install into a sandbox passed, the project git does not see the harness, `SessionStart` ran in all 13 runs; no run reached a tool call, because Claude Code did not start an agent session on the owner's machine. The guards themselves are not checked live yet.
+- Live check on Windows (`D:\projects\harness\tmp\live-check\run.ps1`, 18.12, Claude Code 2.1.318, `claude -p` in a sandbox): the install passed, the project git does not see the harness; all 10 cases through Bash and Edit were refused by the harness hooks with the expected reason (`.git/config` by Edit and `sed`, the marker in `node -e`, `set-flag.mjs`, `-c core.hooksPath`, harness code, `verified`, rebase, the `core.hooksPath` check), the control read passed. The 3 PowerShell cases did not run: that session had no PowerShell tool. The first run did not reach the agent (Claude Code did not start a session for that login).
 
 ## Not checked
 
 - Codex `shell_environment_policy.set`: from the config reference; the live check is pending (P-134).
 - Whether Claude Code itself refuses an Edit of `.git/config` without the harness.
-- The guards in a live Claude Code session on Windows: rerun `run.ps1` when Claude Code works on this machine.
+- The guards through the PowerShell tool of Claude Code: the live session had none; covered by the test tables only.

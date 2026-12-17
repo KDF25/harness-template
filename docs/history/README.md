@@ -28,7 +28,7 @@ Read: this file → the latest iteration → [problems.md](problems.md). The res
 | 30.11 | [system-cleanup](2026-11-30-system-cleanup.md) | docs: map, mechanics README, doc checks; okf removed; `.zvec-grep` of knowledge | system.md 521 → 241 lines, mismatches 17 → 0 | done |
 | 30.11 | [units](2026-11-30-units.md) | subprojects in one repo, the `backend-python` stack | template tests: 9 files, 0 mismatches | done |
 | 15.12 | [audit-fixes](2026-12-15-audit-fixes.md) | audit fixes, English, neutral project names, frontend README | template tests: 11 files, 0 mismatches | done |
-| 18.12 | [protection-gaps](2026-12-18-protection-gaps.md) | `.git`, the agent marker, hook modules from a command, Codex marker | template tests: 11 files, 0 mismatches; 198 hook cases | done, live check pending |
+| 18.12 | [protection-gaps](2026-12-18-protection-gaps.md) | `.git`, the agent marker, hook modules from a command, Codex marker | template tests: 11 files, 0 mismatches; 198 hook cases | done, checked live on Windows (Bash, Edit) |
 
 ## What lies where
 
