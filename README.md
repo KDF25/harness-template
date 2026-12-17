@@ -247,7 +247,7 @@ Protection rests on git hooks, because parsing a command string is bypassed with
 | **Agent marker** | `CLAUDECODE=1` or `HARNESS_AGENT=1`. Your own terminal has neither, so your commits take the normal path |
 | **Command flags** | a typed `/commit`, `/check`, `/review`, `/e2e` sets a flag in `~/.harness-state/`, outside the project and closed to the agent |
 | **Git hooks** | refuse an agent commit without the flag, harness paths and markers in the project, a malformed message, branch moves past `pre-commit`, any agent push |
-| **Claude Code hooks** | refuse bypasses (`--no-verify`, `core.hooksPath`, marker spoofing), whole-project writes, full test runs out of turn |
+| **Claude Code hooks** | refuse bypasses named in the command: `--no-verify`, `core.hooksPath`, the agent marker outside a pure read, a `.git` path outside a pure read, a hook module run from a command; plus whole-project writes and full test runs out of turn. Before every command they check that `core.hooksPath` still points at the harness hooks, and while it does not, only reads go through. String parsing: see Limitations |
 | **Read-only harness code** | hooks, scripts, lint, `.claude/settings*.json`, agents and skills act without a commit, so the agent may not write them; session start names any that differ from the harness commit |
 | **Verified gate** | only `/commit` turns a record into `status: verified` |
 | **Project settings** | `update` overwrites `.claude/settings.json`; project permissions go to `.claude/settings.local.json` |
@@ -285,7 +285,7 @@ Template self-checks: each test runs with `node tests/<file>` (the first line of
 
 - **Measured once.** One admin-panel task done twice: 67.9 → 21.3 minutes of code time, 4.97 → 1.51 M conditional token weight, with better conditions on the second run. A blind with/without series is planned, not done.
 - **Local only.** The project's CI never sees the harness. Merges through GitHub and other people's pushes skip the local hooks; CI stays the last line.
-- **Accidents, not adversaries.** `git -c core.hooksPath=…` skips every git hook, and a write through a script (`node -e`) into harness code is not parsed. The aim is to stop mistakes.
+- **Accidents, not adversaries.** The git hooks trust the agent marker, and the Claude Code hooks parse the command string. What one command names is caught (`core.hooksPath` and the marker even with quotes or backslashes inside the word, a `.git` path outside a pure read, a hook module, `node -e` one-liners included), and a changed `core.hooksPath` stops every later command. What only exists at run time is not: a script from a file, a string assembled in code (`'core.hooks' + 'Path'`), a child process started with a rebuilt environment. Such a script can drop the marker or switch the hooks off and commit in the same run; the next command is then refused. The aim is to stop mistakes.
 - **OpenSpec only.** Another spec tool would need its own adapter.
 - **Aegis is wired but idle.** `check.mjs` runs it once `.aegis/rules/` has rules; there are none yet.
 - **Absolute paths.** `D:\projects\...` appears in places and breaks on another machine.

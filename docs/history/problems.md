@@ -1,7 +1,7 @@
 # Problem register
 
 Statuses: **open**, **fixed**, **postponed** (decided to return), **rejected** (the owner dropped it), **not confirmed** (a wrong diagnosis: do not follow it again).
-A number is not reused. Evidence is a number, a file or a transcript; details are in the iteration file. Iterations: [22-audit](2026-11-22-audit.md), [23-foundation](2026-11-23-foundation.md), [23-knowledge](2026-11-23-knowledge-rules.md), [23-task](2026-11-23-openspec-first-task.md), [24-fast](2026-11-24-fast-finish.md), [25-vite-platform](2026-11-25-vite-platform-install.md), [30-cleanup](2026-11-30-system-cleanup.md), [30-units](2026-11-30-units.md), [15-audit-fixes](2026-12-15-audit-fixes.md).
+A number is not reused. Evidence is a number, a file or a transcript; details are in the iteration file. Iterations: [22-audit](2026-11-22-audit.md), [23-foundation](2026-11-23-foundation.md), [23-knowledge](2026-11-23-knowledge-rules.md), [23-task](2026-11-23-openspec-first-task.md), [24-fast](2026-11-24-fast-finish.md), [25-vite-platform](2026-11-25-vite-platform-install.md), [30-cleanup](2026-11-30-system-cleanup.md), [30-units](2026-11-30-units.md), [15-audit-fixes](2026-12-15-audit-fixes.md), [18-gaps](2026-12-18-protection-gaps.md).
 
 ## Context and tokens
 
@@ -44,7 +44,7 @@ A number is not reused. Evidence is a number, a file or a transcript; details ar
 | P-034 | 24.11 | An agent merge into main after a "yes" does not run the full suite | `reference-transaction` | open, risk accepted | none |
 | P-035 | 24.11 | The agent could pass `--force` to `task` itself | `task` has no `disable-model-invocation` | fixed: `guard-skill` | 24-fast |
 | P-036 | 24.11 | `--force` does not lift ESLint in `pre-commit` | a probe of `finish.mjs` | open: decided not to widen without the owner's word | none |
-| P-037 | 24.11 | The author sets the `commit` flag for himself on the owner's word in chat | commits of 24.11, 25.11 | **open**: the rule "only a typed command" is not kept by the author | none |
+| P-037 | 24.11 | The author sets the `commit` flag for himself on the owner's word in chat | commits of 24.11, 25.11 | fixed 18.12: the cause is in the transcript `author/c6be2273` (24.11 01:18, 03:06, 03:33; 25.11 12:41): the author piped a made-up `{"command_name":"commit"}` into `node harness/hooks/set-flag.mjs` and called `clearFlag` through `node -e import(lib.mjs)`. Running a hook module from a command is now refused: a runtime and a hook path in one command, a copy of a module, `cd` into the hook folders, `setFlag`/`clearFlag`/`set-flag` outside a pure read; a script from a file that imports them still passes (P-077 class) | 18-gaps |
 | P-038 | 24.11 | The admin's deploy does not wait for CI | `deploy.yml` | open, project code | none |
 
 ## Knowledge, plan, law
@@ -78,7 +78,7 @@ A number is not reused. Evidence is a number, a file or a transcript; details ar
 | P-074 | 23.11 | `install.mjs update` does not delete files removed from the template | deleted by hand on 24.11 | fixed 30.11: `update --prune` deletes extras in harness/bin, hooks, githooks (with a backup); in skills and agents it only names them; the test `tests/install.test.mjs` | none |
 | P-075 | 23.11 | `okf` is not installed: the knowledge base is not checked on commit | `pre-commit` output, again on 25.11 in three repos | fixed 30.11 by the owner's decision: okf is removed, record headers are checked by our own `checkRecord` (`knowledge.mjs`) in the `pre-commit` of the harness and the template; 123 records of three projects and the catalog pass; the test `tests/knowledge.test.mjs` | `core/harness/hooks/knowledge.mjs` |
 | P-076 | 24.11 | The context warning was not seen by eye in VS Code | none | **open**: not checked | none |
-| P-077 | 23.11 | `-c core.hooksPath=…` bypasses the git hooks, only PreToolUse holds | a probe | accepted | 23-foundation |
+| P-077 | 23.11 | `-c core.hooksPath=…` bypasses the git hooks, only PreToolUse holds | a probe | accepted. 18.12: PreToolUse catches the word anywhere in the command, `node -e` included; a split string and a script from a file pass, recorded in `tests/shell-rules2.test.mjs` | 23-foundation, 18-gaps |
 | P-078 | 24.11 | No protection of `harness/bin` and `hooks` from the agent's edits | reviewers | fixed 15.12: `guard-edit` and the shell rules refuse writes to harness code, session start names files that differ from the harness commit | 15-audit-fixes |
 | P-079 | 24.11 | The knowledge test wrote and deleted files in the project folder | the run of 24.11, no traces | fixed: a temporary folder | `tests/` |
 | P-080 | 22.11 | No "with / without the harness" measurement | system.md "Effect evaluation" | rejected by the owner on 23.11; blind runs are possible later. **Correction 30.11:** **postponed**, not rejected ("there was no time for experiments"): the plan is in `docs/plans/effect-evaluation.md` | 30-cleanup |
@@ -117,6 +117,10 @@ A number is not reused. Evidence is a number, a file or a transcript; details ar
 | P-129 | 15.12 | `update` overwrites `.claude/settings.json`: project permissions are lost | audit 15.12 | fixed 15.12: project permissions and `env` go to `.claude/settings.local.json`, which `update` never touches | 15-audit-fixes |
 | P-130 | 15.12 | The upstream `openspec-*` skills point to `/opsx:*` commands that are not installed | audit 15.12 | fixed 15.12: a line in `AGENTS.md` says to name the skill; the upstream texts are not edited | 15-audit-fixes |
 | P-131 | 15.12 | The 8 harness ESLint rules are `warn`, while records say `enforcement: eslint:` | audit 15.12 | accepted 15.12, the owner's decision: `warn` on purpose for convenience; README and system.md say that `enforcement` means "a rule exists", not "blocks" | 15-audit-fixes |
+| P-132 | 18.12 | `.git` is open to the agent: `core.hooksPath` lives in `.git/config`, and neither `guard-edit` (Edit/Write) nor the shell rules (`sed -i`, `>>`, `git config --remove-section core`) refused writing it | reading the code 17.12, an independent review 18.12 | fixed 18.12: `guard-edit` refuses any `.git` path (any repo, any case); the shell refuses a `.git` path in any command that is not a pure read (excludes like `find -not -path` do not count), `cd` into it, `git config --edit`, removing or renaming the `core` section; and `guard-shell` checks `core.hooksPath` before every command, letting only reads through while it is off. A script from a file can still change `.git` and commit in the same run; the next command is refused (P-077 class) | 18-gaps |
+| P-133 | 18.12 | The agent marker could be removed inside `node -e` (`delete process.env.CLAUDECODE`, `os.environ.pop`): the rule checked the forms `VAR=`, `unset`, `env -u` | `judge()` on a copy, 17.12 | fixed 18.12 for what the command names: a mention of the marker in a command that is not a pure read is refused. A script from a file, a computed name or a child process with a rebuilt environment still drops the marker (accepted, P-077 class) | 18-gaps |
+| P-134 | 18.12 | Codex has no agent marker: its commits pass as the owner's | system.md, accepted risks | **open** until a live check: `HARNESS_AGENT=1` through `shell_environment_policy.set` in `~/.codex/config.toml`, SETUP.md 5.5 | 18-gaps |
+| P-135 | 18.12 | Codex has lifecycle hooks now (`features.hooks`, `hooks.json` or inline `[hooks]`): a guard like `guard-shell` for Codex may be possible | Codex config reference, 18.12 | **open**: not evaluated | none |
 
 ## Wrong diagnoses
 

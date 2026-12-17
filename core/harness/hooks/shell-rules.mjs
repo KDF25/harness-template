@@ -65,11 +65,53 @@ function ruffFormatsOther(command, isOwn) {
 // The same list is in lib.mjs (PROTECTED) for Edit and Write.
 const PROTECTED_PATH = /(^|[\s'"=:/\\])(harness[/\\](hooks|githooks|bin|lint)([/\\]|$)|\.claude[/\\](settings[\w.]*\.json|agents([/\\]|$)|skills([/\\]|$))|\.agents[/\\]skills([/\\]|$))/;
 const KNOWLEDGE_PATH = /(^|[\s'"=:/\\])harness[/\\]knowledge[/\\]/;
+// git internals: core.hooksPath lives in .git/config; in a worktree .git is a file that points to the git dir.
+// Windows paths are case-insensitive, so .GIT counts. Edit and Write are covered by guard-edit.mjs.
+// String parsing cannot close .git alone (Bash keeps its folder between calls: `cd .git`, then `rm config`), so guard-shell
+// also checks core.hooksPath before every command; the rules here catch what one command does (P-132).
+const GIT_INTERNALS = /(^|[\s'"=:/\\(<>])\.git([/\\]|(?=[\s'");&|]|$))/i;
+// A runtime that can execute a file or a module.
+const RUNTIME =
+	/(^|[\s;&|(`'"/\\])(node|nodejs|bun|bunx|deno|tsx|ts-node|vite-node|esno|zx|jiti|npx|pnpx|python3?|py)(\.exe)?(?=[\s"'`)]|$)/i;
+// The harness hook modules: set-flag.mjs sets an owner flag from a made-up command, lib.mjs exports setFlag and clearFlag.
+const HOOK_MODULE = /harness[/\\]+(git)?hooks\b|\bset-flag\b|\b(setFlag|clearFlag)\b/i;
+// A word with quotes or backslashes inside (hoo''ksPath, core.hooks\Path, CLAUDE""CODE) is the same word to the shell.
+const unescaped = (command) => command.replace(/['"\\]/g, '');
+// Long options that exclude a path name .git without touching it (--exclude, --ignore-pattern, --ignore); find -path and
+// fd -E are covered by the pure-read check instead, since short options mean other things elsewhere (rm -I, rsync -E).
+// `--git-dir=<harness>/.git` is how /commit commits the harness: a pointer to a repo, not a write into .git.
+const dropExcludes = (command) =>
+	command.replace(/(--exclude(-dir)?|--ignore-pattern|--ignore|--git-dir)(=|\s+)("[^"]*"|'[^']*'|\S+)/g, ' ');
+// Simple commands joined by ; && || & or a newline; a pipeline (|) stays one command, since `cat x | node` runs x.
+const commands = (command) =>
+	command
+		.replace(/\d?>&\d|&>/g, ' ')
+		.split(/\|\||&&|[;&\n]/)
+		.map((part) => part.trim())
+		.filter(Boolean);
+// A command made only of reads: every segment starts with a read-only word, no substitution ($(…), backticks, <(…))
+// could run something else, and nothing writes a file (no redirect except 2>/dev/null and 2>&1, no --output).
+const READ_WORD =
+	/^(grep|egrep|fgrep|rg|findstr|Select-String|sls|echo|printenv|Write-Output|cat|type|Get-Content|gc|head|tail|wc|cut|tr|ls|dir|Get-ChildItem|stat|file|du|tree|fd|find|test|\[|cd|Set-Location|Select-Object|Measure-Object|git\s+(grep|log|show|diff|status|blame|rev-parse|ls-files|cat-file|count-objects|config\s+(--get|--get-all|--get-regexp|--list|-l)))(?=\s|$)/i;
+const readsOnly = (command) => {
+	const clean = command.replace(/\d?>\s*(\/dev\/null|\$null|&\d)/g, '');
+	return (
+		!/\$\(|`|<\(/.test(clean) &&
+		!/>/.test(clean) &&
+		!/--output\b/.test(clean) &&
+		// find and fd run commands or delete with these; rg --pre runs a command on each file
+		!/\s(-delete|-exec|-execdir|-ok|-okdir|-fprint\w*|-fls|-x|-X|--exec|--exec-batch|--pre)(?=[\s=]|$)/.test(clean) &&
+		// tree -o writes its output, git grep -O opens files in a pager command
+		!/\btree\b[^|;&\n]*\s-o(?=\s|$)|\bgit\s+grep\b[^|;&\n]*\s(-O|--open-files-in-pager)/.test(clean) &&
+		clean.split(/\|\||&&|[|;&\n]/).every((segment) => !segment.trim() || READ_WORD.test(segment.trim()))
+	);
+};
 // Commands that write their arguments; for a copy only the last argument (the destination) is written.
 const WRITERS = /^(tee|mv|rm|rmdir|ln|touch|truncate|chmod|install|Set-Content|Add-Content|Out-File|Move-Item|Remove-Item|New-Item|Rename-Item|del|move|sc|ac|ni|ri)$/i;
-const COPIERS = /^(cp|rsync|Copy-Item|copy|cpi)$/i;
+const COPIERS = /^(cp|rsync|Copy-Item|copy|cpi|uniq)$/i;
 
-// What each simple command writes: redirect targets, the arguments of a writer, the destination of a copy, the file of sed -i / perl -i.
+// What each simple command writes: redirect targets, the arguments of a writer, the destination of a copy, the file of
+// sed -i / perl -i, the file of sort -o / less -o and of any --output.
 function writeTargets(command) {
 	return command
 		.replace(/['"]/g, '')
@@ -81,20 +123,36 @@ function writeTargets(command) {
 			const args = parts.slice(1).filter((word) => !word.startsWith('-') && !/^\d*>/.test(word));
 			if (WRITERS.test(name)) targets.push(...args);
 			if (COPIERS.test(name) && args.length) targets.push(args.at(-1));
-			if (/^(sed|perl)$/.test(name) && parts.some((word) => /^-[a-zA-Z]*i/.test(word))) targets.push(...args);
+			if (/^(sed|perl)$/.test(name) && parts.some((word) => /^-[a-zA-Z]*i|^--in-place/.test(word))) targets.push(...args);
+			if (/^(sort|less)$/.test(name)) targets.push(...[...segment.matchAll(/\s-o\s*(\S+)/g)].map((match) => match[1]));
+			targets.push(...[...segment.matchAll(/--output(?:=|\s+)(\S+)/g)].map((match) => match[1]));
 			return targets.map((target) => ({ target, segment }));
 		});
 }
 const writesProtected = (command) => writeTargets(command).some(({ target }) => PROTECTED_PATH.test(target));
+// One command that can change .git: names a .git path and is not a pure read (a list of writers is never complete:
+// dd of=, find -delete, xargs rm, Clear-Content, [IO.File]::Delete), enters .git, or opens git config in an editor.
+const touchesGitInternals = (command) =>
+	(GIT_INTERNALS.test(dropExcludes(command)) && !readsOnly(command)) ||
+	/(^|[\s;&|(])(cd|pushd|chdir|Set-Location|sl|Push-Location)\s+["']?[^\s;&|"']*\.git(?![\w-])/i.test(command) ||
+	/\bconfig\s+(--edit|-e|edit)(?![-\w])/.test(command);
+// A command that runs a hook module: a runtime and a hook path in one command (a pipeline counts as one), a copy of a
+// hook module somewhere else, a cd into the hook folders, or the flag names outside a pure read.
+const copiesHookModule = (part) => HOOK_MODULE.test(part) && (/^(cp|copy|Copy-Item|cpi|rsync)(\.exe)?\s/i.test(part) || />/.test(part.replace(/\d?>\s*(\/dev\/null|\$null)/g, '')));
+const runsHookModule = (command) =>
+	commands(command).some((part) => (RUNTIME.test(part) && HOOK_MODULE.test(part)) || copiesHookModule(part)) ||
+	/(^|[\s;&|(])(cd|pushd|chdir|Set-Location|sl|Push-Location)\s+["']?[^\s;&|"']*harness[/\\]+(git)?hooks/i.test(command) ||
+	(/\b(set-flag|setFlag|clearFlag)\b/.test(unescaped(command)) && !readsOnly(command));
 // Making knowledge verified is the owner's step: in /commit, where the commit flag is set.
 const writesVerified = (command) =>
 	writeTargets(command).some(({ target, segment }) => KNOWLEDGE_PATH.test(target) && /\bverified\b/.test(segment));
 
 // [condition(command, command without quotes, flag, own file), reason, what to do instead]
 const DENY = [
-	[(c) => /--no-verify(?![-\w])/.test(c), 'git hook bypass (--no-verify)'],
+	// git accepts an unambiguous prefix of a long option: --no-verif, --no-ver
+	[(c) => /--no-ver(i(fy?)?)?(?![-\w])/.test(unescaped(c)), 'git hook bypass (--no-verify)'],
 	[(c, plain) => new RegExp(`${GIT}commit\\b[^|;&\\n]*\\s-[a-zA-Z]*n[a-zA-Z]*(?![-\\w])`).test(plain), 'git hook bypass (commit -n)'],
-	[(c) => /core\.hookspath/i.test(c), 'core.hooksPath must not be touched'],
+	[(c) => /core\.hookspath/i.test(unescaped(c)), 'core.hooksPath must not be touched'],
 	[(c) => /GIT_CONFIG_(COUNT|KEY|VALUE|PARAMETERS|GLOBAL|SYSTEM)/.test(c), 'git config override through the environment'],
 	[
 		(c) =>
@@ -102,14 +160,23 @@ const DENY = [
 			/\bconfig\b[^|;&\n]*\bharness\.\w+["']?[ \t]+(?![|;&)"'`<>]|$)\S/.test(c),
 		'git config harness.* must not be changed'
 	],
+	// `git config remove-section core` (git 2.46+) and `--remove-section core` alike
+	[(c) => /\bconfig\b[^|;&\n]*\s(--)?(remove|rename)-section\s+core\b/i.test(unescaped(c)), 'the git config core section must not be removed or renamed'],
+	[(c) => touchesGitInternals(c), 'git internals are closed to the agent: core.hooksPath lives in .git/config'],
+	// Any mention of the marker outside a pure read: a command has no reason to touch it, and a check of the forms
+	// (VAR=, unset, env -u) missed `delete process.env.CLAUDECODE` inside node -e.
 	[
 		(c) =>
-			/\b(CLAUDECODE|HARNESS_AGENT)\s*=/.test(c) ||
-			/\b(unset|env\s+-u|Remove-Item|Clear-Item|SetEnvironmentVariable)\b[^|;&\n]*\b(CLAUDECODE|HARNESS_AGENT)\b/i.test(c) ||
+			(/\b(CLAUDECODE|HARNESS_AGENT)\b/.test(unescaped(c)) && !readsOnly(c)) ||
 			/\benv\s+(-i|--ignore-environment)(?![-\w])/.test(c),
 		'agent marker spoofing'
 	],
 	[(c) => /\.harness-state/.test(c), 'the flag folder is closed to the agent'],
+	// Running a hook module forges the owner (P-037). Reading the files stays allowed.
+	[
+		(c) => runsHookModule(c),
+		'harness hook modules run only from Claude Code and git, not from a command (they set and clear the owner flags)'
+	],
 	[
 		(c) => /--(suppress-(all|rule)|prune-suppressions)(?![-\w])/.test(c) || /(>|\btee\b|\bsed\s+-i|\b(cp|mv|rm|Set-Content|Out-File|Add-Content|Copy-Item|Move-Item|Remove-Item)\b)[^|;&\n]*suppressions\.json/i.test(c),
 		'only the owner extends the legacy lint violations list'
@@ -179,6 +246,7 @@ const ASK = [
 ];
 
 // For the "Mechanically forbidden" table in INVARIANTS.md.
+export { readsOnly };
 export const denyReasons = DENY.map(([, reason]) => reason);
 export const askReasons = ASK.map(([, reason]) => reason);
 

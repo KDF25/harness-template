@@ -236,7 +236,7 @@ The template `$T` gets the same hooks: `core.hooksPath` to `$T/core/harness/gith
 - `_drafts/` is shared by all worktrees: `/commit` will show the drafts of other branches. Collisions of draft names and simultaneous writes to the index with parallel agents.
 - Two sessions in one folder see a shared command flag.
 - There is no reminder about `openspec archive` after a merge.
-- Codex: no hooks and no agent marker, so its commits pass as the owner's (the leak guard still works).
+- Codex: the harness gives it no hooks; without the marker its commits pass as the owner's (the leak guard still works). SETUP.md 5.5 sets `HARNESS_AGENT=1` in the user-level `~/.codex/config.toml`; if that works (not yet checked live, P-134), the git hooks treat Codex as the agent, and since only Claude Code sets the `commit` flag, the owner commits its work. Codex's own lifecycle hooks (`features.hooks`) are not evaluated (P-135).
 - "Task complete" is determined by the agent: for S2–S3 it is the closed items of `tasks.md`, while "done" is set by the owner.
 - Absolute paths `D:\projects\...` break on another machine (P-119).
 

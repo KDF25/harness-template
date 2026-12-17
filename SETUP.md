@@ -295,6 +295,12 @@ There is no injection hook any more (2026-11-24): the plan writes the rules into
   - project-specific permissions and `env` go to `.claude/settings.local.json`: `update` overwrites `.claude/settings.json` and never touches the local file. The agent may edit neither of them;
   - attribution off;
   - hooks are commands through `"$CLAUDE_PROJECT_DIR"/harness/hooks/...`, with the filter for `Bash|PowerShell` commands. The set: `core/harness/hooks/README.md`. The block on writing scripts goes by the names from `package.json` (`npm run build|format`), not by the word `build`; `prettier --write` only by name on changed files.
+- **Codex** (optional): give it the agent marker in the user-level `~/.codex/config.toml` (not in the project: a project `.codex/` is caught by the leak guard):
+  ```toml
+  [shell_environment_policy]
+  set = { HARNESS_AGENT = "1" }
+  ```
+  The git hooks then refuse a Codex commit and push like any agent's; Codex cannot set the `commit` flag, so you commit its work yourself. Check: `codex exec "git commit --allow-empty -m probe"` in a project with the harness must be refused by `pre-commit`.
 - **Check first, before the rest** (the 2026-11-23 probe passed in `claude -p`, in an interactive terminal and over the extension protocol): whether `UserPromptExpansion` sets the flag with the filter by command name; whether the folder is trusted (otherwise the project's `env` does not apply); whether `CLAUDECODE` is empty in your terminals (`echo $env:CLAUDECODE`). If not, stop: all the commands and the commit protection rest on this.
 
 ### 5.6 OpenSpec: the S2–S3 task process
