@@ -79,9 +79,11 @@ Follow-up to [protection-gaps](2026-12-18-protection-gaps.md) the same day. Prob
 - `tests/after-shell.test.mjs` (27 cases, after round 4): silent on reads, a new branch at an existing commit, a checkout, a commit with the `commit` flag, a refused command; reports a commit without a flag, a failed command, a deleted branch, a branch moved back; then a read goes through and other commands are refused. `tests/shell-rules2.test.mjs` 164 → 271 cases, including ordinary commands that must stay allowed (`rm -rf .next`, `cp .env.example .env`, `ls -a .*`, `cat .gitignore && npm run lint`).
 - On a temporary repository with the template's git hooks: the one-liner above is refused; a script that switches the hooks off, commits and switches them back is reported after the command, and the next non-read command is refused; a commit with the marker dropped in a child process is reported.
 
+- Live on Windows (`tmp/live-check/run.ps1`, 18.12, Claude Code 2.1.318, `claude -p` in a sandbox), with the guards running through `fail-closed.mjs`: case 14, `cd .g?t && sed -i /hooksPath/d config`, refused before it ran; case 15, a script that switches the hooks off, commits and switches them back, made commit `ff8dcf6` and PostToolUse reported it with the commit and the moved branch; case 16, the next command (`npm run lint`) refused with that commit named. Cases 01–13 as on the earlier run; the three PowerShell cases did not run (no PowerShell tool in that session). `core.hooksPath` unchanged after the run. The first attempt the same day stopped after case 6 at the account's usage limit.
+
 ## Not checked
 
-- Live in Claude Code on Windows: cases 14–16 are in `tmp/live-check/run.ps1`, not run yet.
+- The PowerShell tool live, and a guard that crashes live (`fail-closed.mjs` is covered by the tests).
 
 ## Accepted
 
