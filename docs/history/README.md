@@ -29,6 +29,7 @@ Read: this file → the latest iteration → [problems.md](problems.md). The res
 | 30.11 | [units](2026-11-30-units.md) | subprojects in one repo, the `backend-python` stack | template tests: 9 files, 0 mismatches | done |
 | 15.12 | [audit-fixes](2026-12-15-audit-fixes.md) | audit fixes, English, neutral project names, frontend README | template tests: 11 files, 0 mismatches | done |
 | 18.12 | [protection-gaps](2026-12-18-protection-gaps.md) | `.git`, the agent marker, hook modules from a command, Codex marker | template tests: 11 files, 0 mismatches; 198 hook cases | done, checked live on Windows (Bash, Edit) |
+| 18.12 | [after-shell](2026-12-18-after-shell.md) | a commit without the git hooks inside one command: globs and `rev-parse --git-dir` refused, branches compared after every command | template tests: 12 files, 0 mismatches; 332 hook cases; independent review: five rounds, accepted after the fifth with one change | done; live check on Windows pending |
 
 ## What lies where
 

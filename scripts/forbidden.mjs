@@ -13,6 +13,8 @@ async function table(template) {
 	const rows = [
 		...rules.denyReasons.map((reason) => [reason, 'refuse', 'harness/hooks/shell-rules.mjs']),
 		...rules.askReasons.map((reason) => [reason, 'ask the owner', 'harness/hooks/shell-rules.mjs']),
+		['any command except reads while core.hooksPath does not point at the harness hooks', 'refuse', 'harness/hooks/guard-shell.mjs'],
+		['a commit or branch move inside a command without the commit or merge flag', 'reported after the command; only reads until the owner checks it', 'harness/hooks/after-shell.mjs'],
 		['a commit outside /commit, moving branches, push', 'git hook refuses', 'harness/githooks/'],
 		['harness traces in code and messages, Co-Authored-By', 'git hook refuses', 'harness/githooks/'],
 		['reviewer-* subagents outside /review', 'refuse', 'harness/hooks/guard-agent.mjs'],

@@ -16,19 +16,31 @@
 		"PreToolUse": [
 			{
 				"matcher": "Bash|PowerShell",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/guard-shell.mjs" }]
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-shell.mjs" }]
 			},
 			{
 				"matcher": "Agent",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/guard-agent.mjs" }]
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-agent.mjs" }]
 			},
 			{
 				"matcher": "Skill",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/guard-skill.mjs" }]
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-skill.mjs" }]
 			},
 			{
 				"matcher": "Edit|Write|NotebookEdit",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/guard-edit.mjs" }]
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-edit.mjs" }]
+			}
+		],
+		"PostToolUse": [
+			{
+				"matcher": "Bash|PowerShell",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs after-shell.mjs PostToolUse" }]
+			}
+		],
+		"PostToolUseFailure": [
+			{
+				"matcher": "Bash|PowerShell",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs after-shell.mjs PostToolUseFailure" }]
 			}
 		],
 		"Stop": [

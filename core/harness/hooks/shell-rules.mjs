@@ -67,8 +67,9 @@ const PROTECTED_PATH = /(^|[\s'"=:/\\])(harness[/\\](hooks|githooks|bin|lint)([/
 const KNOWLEDGE_PATH = /(^|[\s'"=:/\\])harness[/\\]knowledge[/\\]/;
 // git internals: core.hooksPath lives in .git/config; in a worktree .git is a file that points to the git dir.
 // Windows paths are case-insensitive, so .GIT counts. Edit and Write are covered by guard-edit.mjs.
-// String parsing cannot close .git alone (Bash keeps its folder between calls: `cd .git`, then `rm config`), so guard-shell
-// also checks core.hooksPath before every command; the rules here catch what one command does (P-132).
+// String parsing cannot close .git alone: a path can be computed at run time, and Bash keeps its folder between calls. So
+// guard-shell also checks core.hooksPath before every command, and after-shell.mjs catches a commit that went through
+// without the git hooks inside one command; the rules here catch what one command spells (P-132, P-136).
 const GIT_INTERNALS = /(^|[\s'"=:/\\(<>])\.git([/\\]|(?=[\s'");&|]|$))/i;
 // A runtime that can execute a file or a module.
 const RUNTIME =
@@ -130,11 +131,167 @@ function writeTargets(command) {
 		});
 }
 const writesProtected = (command) => writeTargets(command).some(({ target }) => PROTECTED_PATH.test(target));
+// Brace expansion ({.git,x}, .{g,}it), capped: past the cap the word counts as reaching the name, since a guard that runs
+// out of memory or time lets the command through. null = over the cap.
+const MAX_WORDS = 256;
+const expandBraces = (word) => {
+	let words = [word];
+	for (let changed = true; changed; ) {
+		changed = false;
+		const next = [];
+		for (const item of words) {
+			const match = /\{([^{}]*,[^{}]*)\}/.exec(item);
+			if (!match) {
+				next.push(item);
+				continue;
+			}
+			changed = true;
+			for (const alt of match[1].split(',')) next.push(item.slice(0, match.index) + alt + item.slice(match.index + match[0].length));
+			if (next.length > MAX_WORDS) return null;
+		}
+		words = next;
+	}
+	return words;
+};
+const POSIX_CLASS = { alpha: 'a-zA-Z', alnum: 'a-zA-Z0-9', lower: 'a-z', upper: 'A-Z', digit: '0-9', xdigit: '0-9A-Fa-f', word: '\\w', space: '\\s', punct: '!-/:-@\\[-`{-~' };
+// Does a glob match the name: * ? [...] ([!...] or [^...] negated, ] first is literal, [:alpha:] and the like), \x literal.
+// An unclosed [ is literal. A pattern that still does not compile counts as a match: the guard fails closed.
+function globMatches(glob, name) {
+	let out = '';
+	for (let i = 0; i < glob.length; i += 1) {
+		const ch = glob[i];
+		if (ch === '*') out += '.*';
+		else if (ch === '?') out += '.';
+		else if (ch === '\\' && i + 1 < glob.length) {
+			i += 1;
+			out += glob[i].replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+		} else if (ch === '[') {
+			let j = i + 1;
+			let cls = '';
+			if (glob[j] === '!' || glob[j] === '^') {
+				cls += '^';
+				j += 1;
+			}
+			if (glob[j] === ']') {
+				cls += '\\]';
+				j += 1;
+			}
+			let closed = false;
+			while (j < glob.length) {
+				const posix = /^\[:(\w+):\]/.exec(glob.slice(j));
+				if (posix) {
+					cls += POSIX_CLASS[posix[1]] ?? '\\s\\S';
+					j += posix[0].length;
+				} else if (glob[j] === ']') {
+					closed = true;
+					break;
+				} else {
+					cls += /[\\[\]^/]/.test(glob[j]) ? `\\${glob[j]}` : glob[j];
+					j += 1;
+				}
+			}
+			if (closed) {
+				out += `[${cls}]`;
+				i = j;
+			} else out += '\\[';
+		} else out += ch.replace(/[.+^$(){}|\\/]/g, '\\$&');
+	}
+	try {
+		return new RegExp(`^${out}$`, 'i').test(name);
+	} catch {
+		return true;
+	}
+}
+// Text the shell globs: a quoted span with *, ?, [ or { is literal to Bash, so it is dropped; other quoted text stays
+// (`'.g'?t` is .git). A double-quoted span with $( or a backtick runs a command and stays as it is.
+const globbable = (command) =>
+	command.replace(/'([^']*)'|"([^"$`]*)"/g, (all, single, double) => {
+		const inner = single ?? double;
+		return /[*?[{]/.test(inner) ? ' ' : inner;
+	});
+// A word that reaches a hidden name (.git, .harness-state) without spelling it: a glob (.g?t, .gi*, .[g]it, .*) or a brace
+// expansion. Bash matches a leading dot only literally, so only a path segment that starts with a dot counts; PowerShell
+// paths take the same wildcards. Backslash escapes (.g\it) are read both ways, since Windows paths use backslashes.
+const reaches = (text, name) =>
+	[text, text.replace(/\\(?=[^\\/])/g, '')].some((variant) =>
+		variant
+			.replace(/['"]/g, '')
+			.split(/[\s;&|()<>=]+/)
+			.some((word) => {
+				const words = expandBraces(word);
+				if (!words) return true;
+				return words.some((one) =>
+					one
+						.split(/[/\\]/)
+						// a long pattern counts as a match without matching it: an unclosed [ makes the matcher quadratic
+						.some((part) => part.toLowerCase() === name || (part.startsWith('.') && /[*?[]/.test(part) && (part.length > 64 || globMatches(part, name))))
+				);
+			})
+	);
+const CD = /(^|[\s;&|(])(cd|pushd|chdir|Set-Location|sl|Push-Location)((?:\s+[^\s;&|)]+)+)/gi;
+// The folder a cd goes to, options skipped (cd -- x, cd -P x, Set-Location -Path x); quoted words count, since
+// Set-Location takes wildcards even in quotes.
+const cdReaches = (command, name) =>
+	[...command.matchAll(CD)].some((match) =>
+		match[3]
+			.trim()
+			.split(/\s+/)
+			.filter((arg) => !/^-/.test(arg))
+			.some((arg) => reaches(arg, name))
+	);
+// git prints the path of its folder: `cd "$(git rev-parse --git-dir)"` reaches .git without naming it; checked with quotes
+// and backslashes removed (--git-'dir'). GIT_DIR points git elsewhere; single-quoted text is not expanded, so it does not count.
+const GIT_DIR_QUERY = (command) =>
+	/\brev-parse\b[^|;&\n]*\s--(absolute-git-dir|git-dir|git-common-dir|git-path)\b/.test(unescaped(command)) ||
+	/\bGIT_(DIR|COMMON_DIR)\b/.test(command.replace(/'[^']*'/g, ' '));
+// Plumbing that writes commits or refs past the git hooks: commit-tree and stash create make a commit without a hook, and
+// reference-transaction guards only refs/heads, so a commit kept under a tag or a remote ref would not count as moved. A fetch
+// from a local path or bundle, or into a named ref (src:dst), writes such a ref; so does a remote the agent adds or points elsewhere.
+const FETCH_FROM_HERE = /^(\.|\.\.|[/\\~$]|file:|[A-Za-z]:|.*\.bundle$)/;
+const fetchArgs = (plain) =>
+	[...plain.matchAll(new RegExp(`${GIT}fetch\\b([^|;&\\n]*)`, 'g'))].map((match) =>
+		match[1]
+			.trim()
+			.split(/\s+/)
+			.filter((word) => word && !word.startsWith('-'))
+	);
+// A refspec that writes a ref other than a new local branch (pull/12/head:pr-12 is how GitHub checks out a pull request).
+const writesRef = (spec) => spec.includes(':') && !/^\w+:\/\//.test(spec) && !/^\+?[^:]+:(?!refs\/)[\w.\/-]+$/.test(spec);
+// Config that changes where a remote fetches from or what runs to reach it: the remote's own keys, url.<base>.insteadOf,
+// include and includeIf files, the ssh command, proxies and allowed protocols; in .git/config, ~/.gitconfig or for one command
+// (git -c). The environment twins (GIT_SSH, GIT_SSH_COMMAND, GIT_PROXY_COMMAND) are refused like GIT_CONFIG_*.
+const REDIRECTS_REMOTE =
+	/(^|[\s.])(remote\.\S+\.(url|fetch|pushurl|uploadpack|receivepack|proxy)|url\.\S+\.(insteadof|pushinsteadof)|include\.path|includeif\.\S+|core\.(sshcommand|gitproxy)|http\.(\S+\.)?proxy|protocol\.\S*allow)\b/i;
+const WRITES_PAST_HOOKS = (plain) =>
+	new RegExp(`${GIT}(commit-tree|update-ref|mktag|replace|stash\\s+(create|store))\\b`).test(plain) ||
+	new RegExp(`${GIT}remote\\s+(add|set-url|rename|set-branches)\\b`).test(plain) ||
+	commands(plain).some(
+		(part) =>
+			REDIRECTS_REMOTE.test(part) &&
+			(/\s-c\s/.test(part) || (/\bconfig\b/.test(part) && !/--(get|get-all|get-regexp|get-urlmatch|list)\b|\s-l\b/.test(part)))
+	) ||
+	(/(^|[\s'"=/\\~])\.gitconfig\b|\.config[/\\]git[/\\]/i.test(plain) && !readsOnly(plain)) ||
+	fetchArgs(plain).some(([remote = '', ...refspecs]) => FETCH_FROM_HERE.test(remote) || [remote, ...refspecs].some(writesRef));
+// Commands that are plain fetches and reads: what the fetch brings is known, not agent commits (a release tag can point at a
+// commit on no branch). guard-shell also checks that the remote's URL, after insteadOf and includes, is not a local path.
+export const onlyFetch = (command) =>
+	/\bgit\s+fetch\b/.test(command) &&
+	!WRITES_PAST_HOOKS(command) &&
+	commands(command).every((part) => /^git\s+fetch(\s+[^\s;&|<>`$()]+)*$/.test(part) || readsOnly(part));
+export const fetchRemotes = (command) =>
+	commands(command)
+		.filter((part) => /^git\s+fetch\b/.test(part))
+		.map((part) => part.split(/\s+/).slice(2).find((word) => !word.startsWith('-')) ?? 'origin');
+export const localUrl = (url) => FETCH_FROM_HERE.test(url);
 // One command that can change .git: names a .git path and is not a pure read (a list of writers is never complete:
 // dd of=, find -delete, xargs rm, Clear-Content, [IO.File]::Delete), enters .git, or opens git config in an editor.
 const touchesGitInternals = (command) =>
-	(GIT_INTERNALS.test(dropExcludes(command)) && !readsOnly(command)) ||
+	((GIT_INTERNALS.test(dropExcludes(command)) ||
+		reaches(globbable(dropExcludes(command)), '.git') ||
+		GIT_DIR_QUERY(command)) &&
+		!readsOnly(command)) ||
 	/(^|[\s;&|(])(cd|pushd|chdir|Set-Location|sl|Push-Location)\s+["']?[^\s;&|"']*\.git(?![\w-])/i.test(command) ||
+	cdReaches(command, '.git') ||
 	/\bconfig\s+(--edit|-e|edit)(?![-\w])/.test(command);
 // A command that runs a hook module: a runtime and a hook path in one command (a pipeline counts as one), a copy of a
 // hook module somewhere else, a cd into the hook folders, or the flag names outside a pure read.
@@ -153,7 +310,7 @@ const DENY = [
 	[(c) => /--no-ver(i(fy?)?)?(?![-\w])/.test(unescaped(c)), 'git hook bypass (--no-verify)'],
 	[(c, plain) => new RegExp(`${GIT}commit\\b[^|;&\\n]*\\s-[a-zA-Z]*n[a-zA-Z]*(?![-\\w])`).test(plain), 'git hook bypass (commit -n)'],
 	[(c) => /core\.hookspath/i.test(unescaped(c)), 'core.hooksPath must not be touched'],
-	[(c) => /GIT_CONFIG_(COUNT|KEY|VALUE|PARAMETERS|GLOBAL|SYSTEM)/.test(c), 'git config override through the environment'],
+	[(c) => /GIT_CONFIG_(COUNT|KEY|VALUE|PARAMETERS|GLOBAL|SYSTEM)|\bGIT_(SSH|SSH_COMMAND|PROXY_COMMAND)\b/.test(c), 'git config override through the environment'],
 	[
 		(c) =>
 			/\bconfig\b[^|;&\n]*(--(unset|unset-all|add|replace-all|edit|remove-section)|\s(set|unset)\s)[^|;&\n]*\bharness\./.test(c) ||
@@ -163,15 +320,25 @@ const DENY = [
 	// `git config remove-section core` (git 2.46+) and `--remove-section core` alike
 	[(c) => /\bconfig\b[^|;&\n]*\s(--)?(remove|rename)-section\s+core\b/i.test(unescaped(c)), 'the git config core section must not be removed or renamed'],
 	[(c) => touchesGitInternals(c), 'git internals are closed to the agent: core.hooksPath lives in .git/config'],
+	[(c, plain) => WRITES_PAST_HOOKS(plain), 'git plumbing that writes commits or refs past the git hooks (commit-tree, update-ref, stash create, a fetch from a local path or into a named ref, a remote the agent adds or changes)'],
+	// $'\x2e' and the like spell any name, so a check by name sees nothing
+	[(c) => /\$'[^']*\\(x[0-9a-fA-F]|[0-7]{1,3}|u[0-9a-fA-F]|U[0-9a-fA-F])/.test(c) && !readsOnly(c), 'escaped characters ($\'\\x..\') hide what a command names'],
 	// Any mention of the marker outside a pure read: a command has no reason to touch it, and a check of the forms
 	// (VAR=, unset, env -u) missed `delete process.env.CLAUDECODE` inside node -e.
 	[
 		(c) =>
-			(/\b(CLAUDECODE|HARNESS_AGENT)\b/.test(unescaped(c)) && !readsOnly(c)) ||
+			((/\b(CLAUDECODE|HARNESS_AGENT)\b/.test(unescaped(c)) || /\$\{![A-Za-z_]\w*[*@]\}/.test(c)) && !readsOnly(c)) ||
 			/\benv\s+(-i|--ignore-environment)(?![-\w])/.test(c),
 		'agent marker spoofing'
 	],
-	[(c) => /\.harness-state/.test(c), 'the flag folder is closed to the agent'],
+	// also reached by a glob (~/.harness-stat?): a forged flag would let the git hooks through, a deleted snapshot would hide a commit
+	[
+		(c) =>
+			/\.harness-state/i.test(c.replace(/['"]/g, '')) ||
+			cdReaches(c, '.harness-state') ||
+			((reaches(globbable(c), '.harness-state') || /harness-st/i.test(unescaped(c))) && !readsOnly(c)),
+		'the flag folder is closed to the agent'
+	],
 	// Running a hook module forges the owner (P-037). Reading the files stays allowed.
 	[
 		(c) => runsHookModule(c),

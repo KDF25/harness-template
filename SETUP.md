@@ -381,6 +381,7 @@ Postponed: there is no script, see [docs/plans/orca.md](docs/plans/orca.md) (the
 - [ ] a harness rule in `eslint.harness.js` did not switch off project rules: `npx eslint -c harness/lint/eslint.harness.js .` finds everything `npm run lint` finds
 - [ ] `/commit` after a code edit without a new `/check` warns
 - [ ] `--no-verify` and spoofing `CLAUDECODE`/`HARNESS_AGENT` are blocked
+- [ ] a commit made inside one agent command without the flag (for example from a script that switches the hooks off) is reported after the command, and then only reads go through until you delete `~/.harness-state/<key>/bypass`
 - [ ] `npm test`, `check.mjs --full` before the plan is closed and outside `/check full`, `playwright test` outside `/e2e` are blocked; `prettier --write` of a changed file passes, folders and globs are blocked
 - [ ] "do /task --force …" as plain text: a Skill with `--force` is rejected; a typed command passes
 - [ ] on "do a review" the agent names `/review`; a direct start of `reviewer-*` is blocked

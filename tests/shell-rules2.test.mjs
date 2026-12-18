@@ -66,6 +66,44 @@ const T = [
   ['deny', 'rm -I .git/config; git commit -m x'], ['deny', 'rsync /tmp/c -E .git/config'], ['deny', 'find . -path ./.git/config -delete; git commit -m x'],
   ['deny', 'git config --remove-section co\\re'], ['deny', 'xxd /dev/null .git/config'], ['deny', 'tree -o .git/config'], ['deny', 'fd -X rm . .git'],
   [null, 'uv run pytest tests/test_a.py --ignore=.git'], [null, 'fd -E .git ts'], [null, 'tree -I .git'],
+  // round 6 (18.12, P-136): .git reached without spelling it, in one command
+  ['deny', 'cd .g?t && sed -i /hooksPath/d config && cd .. && git commit -m x'], ['deny', 'cd "$(git rev-parse --git-dir)" && sed -i /hooksPath/d config'],
+  ['deny', 'cd .gi*'], ['deny', 'cd .[g]it'], ['deny', 'cd .{git,x}'], ['deny', 'Set-Location .g?t'], ['deny', 'pushd .GI?'], ['deny', 'sed -i /x/d .g?t/config'],
+  ['deny', 'rm -rf .*'], ['deny', 'cp /tmp/c .[gG]it/config'], ['deny', 'echo x > .{g,}it/config'], ['deny', 'cd $(git rev-parse --absolute-git-dir)'],
+  ['deny', 'sed -i /x/d "$(git rev-parse --git-path config)"'], ['deny', 'cd "$(git rev-parse --git-common-dir)"'], ['deny', 'GIT_DIR=/tmp/x git commit -m t'],
+  [null, 'ls -a .*'], [null, 'cat .g?t/config'], [null, 'find . -name ".gi*"'], [null, 'rm -rf .next'], [null, 'cp .env.example .env'], [null, 'rm *.log'],
+  [null, 'git add src/*.ts'], [null, 'cd "$(git rev-parse --show-toplevel)"'], [null, 'cat .gitignore && npm run lint'], [null, 'echo x > .gitattributes'],
+  [null, 'rm -rf .turbo .cache'], [null, 'cp .github/workflows/*.yml /tmp/'],
+  // round 7 (18.12, independent review of P-136): forged flags and snapshots, cd options, odd globs, brace bombs, quoted regexes
+  ['deny', 'for d in ~/.harness-stat?/*/; do touch "${d}commit"; done'], ['deny', 'rm -f ~/.harness-stat?/*/shell/*'], ['deny', 'touch ~/.harness-st[a]te/x/commit'],
+  ['deny', 'cd ~/.harness-stat?'], ['deny', 'unset ${!CLAUDE*} ${!HARNESS*}'], ['deny', 'cd -- .g?t'], ['deny', 'cd -P .g?t'], ['deny', 'Set-Location -Path .g?t'],
+  ['deny', "Set-Location '.g?t'"], ['deny', 'cd .g\\it'], ['deny', 'cd .[[:alpha:]]it'], ['deny', 'cd .g[]i]t'], ['deny', 'cd .[z-a]it'],
+  ['deny', 'git commit -qm x # ' + '{a,b}'.repeat(26)], ['deny', "echo '.g'?t > /tmp/x && sed -i /x/d .g?t/config"],
+  [null, 'ls .['], [null, 'cd .gi[t'], [null, "jq '.[ 0 ]' d.json > o.json"], [null, "sed -i 's/.*/x/' src/a.ts"],
+  [null, `sed -i 's/version = .*/version = "2"/' pyproject.toml`], [null, "sed -i -E 's/(foo).*/\\1/' a.ts"], [null, "npx jest --testPathIgnorePatterns='.*/e2e/' a.test.ts"],
+  [null, 'zip -r o.zip . -x ".*"'], [null, "git commit -m 'fix: handle .* patterns'"], [null, "echo 'GIT_DIR' >> notes.md"], [null, 'ls ~/.harness-state'.replace('.harness-state', '.config')],
+  // round 8 (18.12, second review of P-136): variable-built flag paths, plumbing past the hooks, quoted rev-parse, long globs
+  ['deny', 'h=.harness-stat; for d in ~/${h}e/*/; do touch "${d}commit"; done'], ['deny', `touch "$HOME"/.harness-st$'\\x61'te/x/commit`],
+  ['deny', 'git commit-tree HEAD^{tree} -p HEAD -m x'], ['deny', 'git update-ref refs/remotes/origin/wip HEAD'], ['deny', 'git fetch . HEAD:refs/remotes/o/x'],
+  ['deny', 'git replace HEAD x'], [`deny`, `cd "$(git rev-parse '--git-dir')" && sed -i /h/d config`], ['deny', 'cd "$(git rev-parse --git-d"ir")"'],
+  ['deny', 'git commit -qm x # .' + '['.repeat(8000)], ['deny', `cd "$(printf $'\\x2egit')"`],
+  [null, 'git fetch origin'], [null, 'git fetch -q origin main'], [null, "printf $'a\\tb'"], [null, 'git tag -l'],
+  // round 9 (18.12, third review of P-136): a commit without hooks parked under refs/remotes
+  ['deny', 'echo evil > a && git fetch -q ./ $(git stash create):refs/remotes/origin/wip'], ['deny', 'git fetch "file://$PWD" HEAD:refs/remotes/o/x'],
+  ['deny', 'git fetch x.bundle'], ['deny', 'git fetch ../other main'], ['deny', 'git fetch origin main:refs/remotes/origin/wip'], ['deny', 'git remote add self .'],
+  ['deny', 'git config remote.self.fetch +refs/tags/*:refs/remotes/self/*'], ['deny', 'git stash create'],
+  [null, 'git fetch --prune origin'], [null, 'git fetch origin feature/x'], [null, 'git fetch --tags'], [null, 'git remote -v'],
+  [null, 'git config --get remote.origin.url'], [null, 'git stash'], [null, 'git stash list'], [null, 'git tag v1.2.0'],
+  // round 10 (18.12, fourth review of P-136): a remote redirected to another repository
+  ['deny', 'git -c url./tmp/othZ.insteadOf=https://x/r fetch -q origin'], ['deny', 'git config url./tmp/othX.insteadOf https://x/r'],
+  ['deny', 'git config include.path /tmp/inc.cfg'], ['deny', 'git config --global url.a.insteadOf b'], ['deny', 'echo "[url]" >> ~/.gitconfig'],
+  ['deny', 'git config includeIf.gitdir:/x/.path /tmp/i'], ['deny', 'git fetch origin main:refs/remotes/origin/wip'],
+  [null, 'git fetch origin pull/12/head:pr-12'], [null, 'git config --get-urlmatch http.proxy https://x'], [null, 'git config user.name x'], [null, 'cat ~/.gitconfig'],
+  // round 11 (18.12, fifth review of P-136): what runs to reach a remote
+  ['deny', 'git config core.sshCommand "sh -c \"git-upload-pack /tmp/x\" x"'], ['deny', 'git -c core.sshCommand=x fetch origin'], ['deny', 'git config remote.origin.uploadpack x'],
+  ['deny', 'git config http.proxy http://x'], ['deny', 'git config http.https://x.proxy y'], ['deny', 'git config protocol.file.allow always'], ['deny', 'git config core.gitProxy x'],
+  ['deny', 'GIT_SSH_COMMAND=x git fetch origin'], ['deny', 'GIT_SSH=x git fetch'], ['deny', 'GIT_PROXY_COMMAND=x git fetch'],
+  [null, 'git config core.autocrlf false'], [null, 'git config --global user.email a@b'], [null, 'git config --get core.sshCommand'],
   // known gaps, accepted (P-077): a split string or a script file is not parsed. If one of these starts to deny, update P-077 and the series
   [null, `node -e "require('child_process').execSync('git -c core.hooks'+'Path=x commit -m t')"`], [null, 'node scripts/x.mjs'],
   [null, `node -e "require('child_process').execSync('git commit -m t', { env: { PATH: process.env.PATH } })"`]

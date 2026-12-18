@@ -1,5 +1,5 @@
 // Shared by the Claude Code hooks.
-import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hasFlag, stateDir, tryGitClean } from '../githooks/lib.mjs';
 
@@ -34,6 +34,39 @@ export function setFlag(name, top) {
 export function clearFlag(name, top) {
 	for (const key of flagKeys(name, top)) rmSync(join(stateDir(key), name), { force: true });
 }
+
+// Branches and HEAD before and after an agent command (after-shell.mjs): a commit or a branch move by the agent without the
+// commit or merge flag means the git hooks did not run inside that command (P-136).
+export function refState(top) {
+	const refs = {};
+	for (const line of (tryGitClean(top, ['for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads']) ?? '').split('\n')) {
+		const [ref, sha] = line.trim().split(' ');
+		if (ref && sha) refs[ref] = sha;
+	}
+	const head = tryGitClean(top, ['rev-parse', '-q', '--verify', 'HEAD']);
+	if (head) refs.HEAD = head;
+	return refs;
+}
+// The commits that refs under these prefixes point at.
+export const tipsOf = (top, ...prefixes) =>
+	[...new Set((tryGitClean(top, ['for-each-ref', '--format=%(objectname)', ...prefixes]) ?? '').split('\n').map((line) => line.trim()).filter(Boolean))];
+// When the commit and merge flags were last written: the owner sets them before a tool call, so one written during a
+// command is forged.
+export function flagTimes(top) {
+	const times = {};
+	for (const name of ['commit', 'merge']) {
+		try {
+			times[name] = statSync(join(stateDir(top), name)).mtimeMs;
+		} catch {
+			times[name] = null;
+		}
+	}
+	return times;
+}
+// One file per tool call, keyed by tool_use_id, which PreToolUse and PostToolUse both receive.
+export const snapshotFile = (top, id) => join(stateDir(top), 'shell', `${String(id).replace(/[^\w-]/g, '_')}.json`);
+// Written by after-shell.mjs; while it exists guard-shell lets only reads through. Only the owner removes it.
+export const bypassFile = (top) => join(stateDir(top), 'bypass');
 
 export const flagged = (name) => {
 	const top = root();

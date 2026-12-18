@@ -1,14 +1,15 @@
 // PreToolUse (Bash|PowerShell): shell-rules.mjs rules cover what bypasses git hooks or flags,
 // and commands that rewrite the project or run everything. Deny, or ask the owner.
-import { existsSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { changedFiles, readUnits, slash, tryGitClean } from '../githooks/lib.mjs';
-import { decide, flagged, input, root, setFlag } from './lib.mjs';
+import { bypassFile, clearFlag, decide, flagged, flagTimes, input, refState, root, setFlag, snapshotFile, tipsOf } from './lib.mjs';
 import { readPlan } from './plan.mjs';
-import { judge, readsOnly } from './shell-rules.mjs';
+import { fetchRemotes, judge, localUrl, onlyFetch, readsOnly } from './shell-rules.mjs';
 
 const top = root();
-const command = String(input().tool_input?.command ?? '');
+const data = input();
+const command = String(data.tool_input?.command ?? '');
 
 // The git hooks work only while core.hooksPath points at the harness githooks (install.mjs link sets it). One command
 // cannot change it without naming .git or core.hooksPath (shell-rules.mjs), but two can: Bash keeps its folder between
@@ -22,9 +23,16 @@ function hooksOff() {
 	const ok = /harness[/\\]githooks[/\\]?$/i.test(path) && ['pre-commit', 'reference-transaction'].every((hook) => existsSync(join(dir, hook)));
 	return ok ? null : `core.hooksPath is ${path}`;
 }
+// The merge flag lives for the one command the owner was asked about: set below with the question, gone at the next command,
+// so an answer "no" leaves nothing behind (stop.mjs clears it too).
+if (top) clearFlag('merge', top);
 const off = hooksOff();
 if (off && !readsOnly(command))
 	decide('deny', `the git hooks are off (${off}). Do not bypass: tell the owner and stop; the owner restores it with git config core.hooksPath <project>/harness/githooks`);
+// An earlier command made a commit or moved a branch without the commit flag (after-shell.mjs): only reads until the owner checks it.
+const bypass = top && bypassFile(top);
+if (bypass && existsSync(bypass) && !readsOnly(command))
+	decide('deny', `an earlier command made a commit or moved a branch without the commit flag: ${readFileSync(bypass, 'utf8').trim()}. Do not bypass: tell the owner and stop; the owner checks it and deletes ${bypass}`);
 let own = null;
 // Own files are counted only when the command writes something: running git on every command is wasted latency.
 const isOwn = (file) => {
@@ -38,8 +46,31 @@ const isOwn = (file) => {
 // "plan" is not an owner flag but a state: only the checks group is left in the branch plan.
 const allowed = (name) => (name === 'plan' ? Boolean(top) && Boolean(readPlan(top).current?.readyForCheck) : flagged(name));
 
+// A plain fetch is trusted only from a remote that is not a local path once insteadOf and includes are applied.
+const trustedFetch = () =>
+	onlyFetch(command) &&
+	fetchRemotes(command).every((remote) => {
+		// a remote name resolves through the config; a URL is taken as written
+		const url = /^\w+:\/\//.test(remote) ? remote : (tryGitClean(top, ['ls-remote', '--get-url', remote]) ?? '.');
+		return !localUrl(url);
+	});
+
+// The branches before a command that may run, for after-shell.mjs.
+function snapshot() {
+	if (!top || !data.tool_use_id) return;
+	try {
+		const file = snapshotFile(top, data.tool_use_id);
+		mkdirSync(dirname(file), { recursive: true });
+		writeFileSync(file, JSON.stringify({ refs: refState(top), known: tipsOf(top, 'refs/remotes', 'refs/tags'), flags: flagTimes(top), fetch: trustedFetch() }));
+	} catch {
+		// no snapshot: after-shell stays silent for this command
+	}
+}
+
 const verdict = judge(command, allowed, isOwn);
 if (verdict) {
 	if (verdict.flag && top) setFlag(verdict.flag, top);
+	if (verdict.decision !== 'deny') snapshot();
 	decide(verdict.decision, verdict.reason);
 }
+snapshot();
