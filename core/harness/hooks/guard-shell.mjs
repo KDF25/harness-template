@@ -11,10 +11,11 @@ const top = root();
 const data = input();
 const command = String(data.tool_input?.command ?? '');
 
-// The git hooks work only while core.hooksPath points at the harness githooks (install.mjs link sets it). One command
-// cannot change it without naming .git or core.hooksPath (shell-rules.mjs), but two can: Bash keeps its folder between
-// calls (`cd .git`, then `rm config`), and a script from a file is not parsed. So every command checks it first and,
-// when the hooks are off, only reads go through until the owner restores it (P-132).
+// The git hooks work only while core.hooksPath points at the harness githooks (install.mjs link sets it). shell-rules.mjs refuses
+// a command that names .git or core.hooksPath, but a path can be computed at run time, Bash keeps its folder between calls (one
+// call steps into the git folder, the next edits config), and a script from a file is not parsed. So every command checks it
+// first and, when the hooks are off, only reads go through until the owner restores it (P-132); a commit made inside the same
+// command is caught afterwards by after-shell.mjs (P-136).
 function hooksOff() {
 	if (!top) return null;
 	const path = tryGitClean(top, ['config', '--get', 'core.hooksPath']);
