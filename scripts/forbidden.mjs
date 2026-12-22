@@ -19,8 +19,8 @@ async function table(template) {
 		['harness traces in code and messages, Co-Authored-By', 'git hook refuses', 'harness/githooks/'],
 		['reviewer-* subagents outside /review', 'refuse', 'harness/hooks/guard-agent.mjs'],
 		['--force that the owner did not type', 'refuse', 'harness/hooks/guard-skill.mjs'],
-		['a tool of an MCP server outside the harness', 'ask the owner, unless allowed in .claude/settings.local.json', 'harness/hooks/guard-mcp.mjs'],
-		['Edit/Write of git internals (.git), harness code, flags, the legacy list; knowledge verified outside /commit', 'refuse', 'harness/hooks/guard-edit.mjs']
+		['a tool of an MCP server outside the harness, or one that only has the name of a harness server', 'ask the owner, unless allowed in .claude/settings.local.json', 'harness/hooks/guard-mcp.mjs'],
+		['Edit/Write of git internals (.git), harness code, .mcp.json, flags, the legacy list; knowledge verified outside /commit', 'refuse', 'harness/hooks/guard-edit.mjs']
 	];
 	if (settings.autoMemoryEnabled === false) rows.push(['Claude Code auto-memory', 'turned off', '.claude/settings.json']);
 	return ['| Action | Result | Where |', '|---|---|---|', ...rows.map((row) => `| ${row.join(' | ')} |`)].join('\n');

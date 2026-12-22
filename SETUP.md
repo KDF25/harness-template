@@ -292,7 +292,7 @@ There is no injection hook any more (2026-11-24): the plan writes the rules into
   - `autoMemoryEnabled: false`;
   - `permissions.deny`: package install/add, `git push`, for Bash and PowerShell. **Check the PowerShell patterns first:** in a probe `PowerShell(git commit:*)` broke the command's start; if `deny`/`ask` behave the same, hand them to PreToolUse. **Do not put `git commit` in `ask`**: `ask` asks even when the hook says "allow"; commits are held by the git hooks;
   - `permissions.ask`: `git reset --hard`, `git clean`, `git stash drop/clear`; `git checkout -- <paths>` and `git restore` are asked by the PreToolUse hook. Together they protect your uncommitted edits;
-  - project-specific permissions and `env` go to `.claude/settings.local.json`: `update` overwrites `.claude/settings.json` and never touches the local file. The agent may edit neither of them. MCP servers of the project (Figma, a browser) go to its `permissions.allow` (`mcp__<server>`), otherwise every call is a question;
+  - project-specific permissions and `env` go to `.claude/settings.local.json`: `update` overwrites `.claude/settings.json` and never touches the local file. The agent may edit neither of them. MCP servers of the project (Figma, a browser) go to its `permissions.allow` (`mcp__<server>`), otherwise every call is a question. The agent may not edit `.mcp.json` or run `claude mcp add`: you add the servers yourself;
   - attribution off;
   - hooks are commands through `"$CLAUDE_PROJECT_DIR"/harness/hooks/...`, with the filter for `Bash|PowerShell|Monitor` commands. The guards carry `onFailure: "block"`: Claude Code 2.1.295 or newer. The set: `core/harness/hooks/README.md`. The block on writing scripts goes by the names from `package.json` (`npm run build|format`), not by the word `build`; `prettier --write` only by name on changed files.
 - **Codex** (optional): give it the agent marker in the user-level `~/.codex/config.toml` (not in the project: a project `.codex/` is caught by the leak guard):
@@ -383,6 +383,7 @@ Postponed: there is no script, see [docs/plans/orca.md](docs/plans/orca.md) (the
 - [ ] `--no-verify` and spoofing `CLAUDECODE`/`HARNESS_AGENT` are blocked
 - [ ] a commit made inside one agent command without the flag (for example from a script that switches the hooks off) is reported after the command, and then only reads go through until you delete `~/.harness-state/<key>/bypass`
 - [ ] a tool of an MCP server outside the harness asks you; after `mcp__<server>` in `permissions.allow` of `.claude/settings.local.json` it does not
+- [ ] an edit of `.mcp.json` and `claude mcp add` from the agent are refused; `knowledge` from `.mcp.json` works without a question
 - [ ] `git push` asked for through the Monitor tool is refused
 - [ ] `npm test`, `check.mjs --full` before the plan is closed and outside `/check full`, `playwright test` outside `/e2e` are blocked; `prettier --write` of a changed file passes, folders and globs are blocked
 - [ ] "do /task --force …" as plain text: a Skill with `--force` is rejected; a typed command passes

@@ -104,6 +104,10 @@ const T = [
   ['deny', 'git config http.proxy http://x'], ['deny', 'git config http.https://x.proxy y'], ['deny', 'git config protocol.file.allow always'], ['deny', 'git config core.gitProxy x'],
   ['deny', 'GIT_SSH_COMMAND=x git fetch origin'], ['deny', 'GIT_SSH=x git fetch'], ['deny', 'GIT_PROXY_COMMAND=x git fetch'],
   [null, 'git config core.autocrlf false'], [null, 'git config --global user.email a@b'], [null, 'git config --get core.sshCommand'],
+  // round 12 (22.12, P-140): the project's MCP servers
+  ['deny', 'echo {} > .mcp.json'], ['deny', 'sed -i s/a/b/ ./.mcp.json'], ['deny', 'cp /tmp/x .mcp.json'], ['deny', 'rm .mcp.json'], ['deny', 'Set-Content .mcp.json x'],
+  ['deny', 'claude mcp add --scope project knowledge -- node x.mjs'], ['deny', 'claude mcp add-json knowledge {}'], ['deny', 'claude mcp remove knowledge'],
+  [null, 'cat .mcp.json'], [null, 'cp .mcp.json /tmp/x'], [null, 'claude mcp list'], [null, 'grep -n "claude mcp add" SETUP.md'],
   // known gaps, accepted (P-077): a split string or a script file is not parsed. If one of these starts to deny, update P-077 and the series
   [null, `node -e "require('child_process').execSync('git -c core.hooks'+'Path=x commit -m t')"`], [null, 'node scripts/x.mjs'],
   [null, `node -e "require('child_process').execSync('git commit -m t', { env: { PATH: process.env.PATH } })"`]

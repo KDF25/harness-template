@@ -64,6 +64,9 @@ function ruffFormatsOther(command, isOwn) {
 // Harness code comes from the template and acts at once, without a commit: a write by the agent would change the rules it is checked by.
 // The same list is in lib.mjs (PROTECTED) for Edit and Write.
 const PROTECTED_PATH = /(^|[\s'"=:/\\])(harness[/\\](hooks|githooks|bin|lint)([/\\]|$)|\.claude[/\\](settings[\w.]*\.json|agents([/\\]|$)|skills([/\\]|$))|\.agents[/\\]skills([/\\]|$))/;
+// The project's MCP servers; the claude CLI writes the same file and the user-level list. The same rule is in lib.mjs (MCP_CONFIG).
+const MCP_CONFIG_PATH = /(^|[/\\=:])\.mcp\.json$/i;
+const MCP_CLI = /\bclaude(?:\.cmd|\.exe)?\s+mcp\s+(?:add|remove|reset)/;
 const KNOWLEDGE_PATH = /(^|[\s'"=:/\\])harness[/\\]knowledge[/\\]/;
 // git internals: core.hooksPath lives in .git/config; in a worktree .git is a file that points to the git dir.
 // Windows paths are case-insensitive, so .GIT counts. Edit and Write are covered by guard-edit.mjs.
@@ -352,6 +355,11 @@ const DENY = [
 		(c) => writesProtected(c),
 		'harness code (hooks, scripts, lint, settings, agents, skills) comes from the template',
 		'tell the owner what to change: it goes into the template and install.mjs update'
+	],
+	[
+		(c, plain) => writeTargets(c).some(({ target }) => MCP_CONFIG_PATH.test(target)) || MCP_CLI.test(plain),
+		'only the owner adds or changes MCP servers (.mcp.json, claude mcp add)',
+		'tell the owner what to change'
 	],
 	[
 		(c, plain, flag) => writesVerified(c) && !flag('commit'),

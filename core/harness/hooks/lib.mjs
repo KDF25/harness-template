@@ -7,6 +7,8 @@ export const input = () => JSON.parse(readFileSync(0, 'utf8'));
 // Harness code the agent does not edit: it comes from the template (install.mjs update) and acts at once, without a commit.
 // Paths relative to the project root. The same list is in shell-rules.mjs (PROTECTED_PATH) for shell commands.
 export const PROTECTED = /^(harness\/(hooks|githooks|bin|lint)\/|\.claude\/(settings[\w.]*\.json|agents\/|skills\/)|\.agents\/skills\/)/;
+// The project's MCP servers: a server the agent adds here would pass guard-mcp.mjs as a harness one. Same rule in shell-rules.mjs.
+export const MCP_CONFIG = /^\.mcp\.json$/i;
 export const projectDir = () => process.env.CLAUDE_PROJECT_DIR || process.cwd();
 // Flags are tied to the session root, not the agent's current folder: it may have run cd.
 export const root = () => tryGitClean(projectDir(), ['rev-parse', '--show-toplevel']);

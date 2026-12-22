@@ -47,5 +47,13 @@
 
 - What an MCP server allowed by the owner does is not checked. If it switches the git hooks off, the next shell command is refused by the `core.hooksPath` check.
 - A Monitor command is compared once, when the tool returns; what it does later in the background is not seen, as with a background Bash command.
-- `.mcp.json` is not read-only for the agent: a server under a harness name would pass.
+- A script from a file can still write `.mcp.json` (P-077 class).
 - `onFailure` needs Claude Code 2.1.295 or newer.
+
+## Follow-up the same day: trust by source (P-140)
+
+- Found by a review of Part 2: `guard-mcp` knew the harness servers by name only. Claude Code passes `mcp_server.source` (2.1.274+) and its reference advises to trust that, not the name.
+- Done: a harness name passes only with the source `project`; `guard-edit` and the shell rules close `.mcp.json`, `claude mcp add|remove|reset` included. Both are needed: a server the agent writes into `.mcp.json` has the source `project` too.
+- Tests: `guard-mcp` 31 → 37 cases, `guard-edit` 26 → 29, `shell-rules2` 271 → 283.
+- Live (`tmp/live-check-mcp-source/run.ps1`, Claude Code 2.1.318, Windows, `claude -p`), 4 cases: `knowledge` from `.mcp.json` has the source `project` and passes; the same name through `--mcp-config` has `dynamic` and is stopped; an Edit of `.mcp.json` and `claude mcp add` are refused, the file is unchanged.
+- Price: the owner adds MCP servers to a project himself.

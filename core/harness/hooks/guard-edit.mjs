@@ -1,11 +1,11 @@
 // PreToolUse (Edit|Write|NotebookEdit): the agent does not write to git internals (.git: core.hooksPath lives there),
 // to the .harness-state flag folder (it would forge a command),
 // to the legacy-violations list suppressions.json (only the owner extends it), to harness code (it comes from the template
-// and acts at once) and does not turn a knowledge record into verified outside /commit (only the owner confirms knowledge).
+// and acts at once), to .mcp.json (a server added there would pass as a harness one) and does not turn a knowledge record into verified outside /commit (only the owner confirms knowledge).
 import { existsSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { slash } from '../githooks/lib.mjs';
-import { decide, flagged, input, PROTECTED, projectDir, root } from './lib.mjs';
+import { decide, flagged, input, MCP_CONFIG, PROTECTED, projectDir, root } from './lib.mjs';
 
 const args = input().tool_input ?? {};
 const path = args.file_path ?? args.notebook_path ?? '';
@@ -19,6 +19,7 @@ if (top && path) {
 	// git internals of any repo (the project, the main folder of a worktree, the harness, the template): core.hooksPath
 	// lives in .git/config. Windows paths are case-insensitive. The same rule is in shell-rules.mjs.
 	if (/(^|\/)\.git(\/|$)/i.test(slash(absolute))) decide('deny', 'git internals are closed to the agent: core.hooksPath lives in .git/config');
+	if (MCP_CONFIG.test(file)) decide('deny', 'only the owner adds or changes MCP servers (.mcp.json): tell the owner what to change');
 	if (PROTECTED.test(file))
 		decide('deny', 'harness code (hooks, scripts, lint, settings, agents, skills) comes from the template: tell the owner what to change, it goes into the template and install.mjs update');
 	const VERIFIED = /^\s*status:\s*verified\b/m;
