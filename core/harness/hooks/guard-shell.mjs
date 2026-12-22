@@ -1,4 +1,4 @@
-// PreToolUse (Bash|PowerShell): shell-rules.mjs rules cover what bypasses git hooks or flags,
+// PreToolUse (Bash|PowerShell|Monitor): shell-rules.mjs rules cover what bypasses git hooks or flags,
 // and commands that rewrite the project or run everything. Deny, or ask the owner.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';

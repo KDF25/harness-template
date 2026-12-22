@@ -1,4 +1,4 @@
-// PostToolUse and PostToolUseFailure (Bash|PowerShell), run through fail-closed.mjs: what string parsing cannot see before a
+// PostToolUse and PostToolUseFailure (Bash|PowerShell|Monitor), run through fail-closed.mjs: what string parsing cannot see before a
 // command runs. guard-shell saved the branches before the command; a new commit or a moved or deleted branch without the
 // commit or merge flag means the git hooks were off or did not see the agent inside that command (a computed path, a script,
 // a dropped marker). Nothing is rolled back: the agent is told to stop, and guard-shell lets only reads through until the

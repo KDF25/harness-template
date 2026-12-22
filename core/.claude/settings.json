@@ -15,32 +15,36 @@
 		],
 		"PreToolUse": [
 			{
-				"matcher": "Bash|PowerShell",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-shell.mjs" }]
+				"matcher": "Bash|PowerShell|Monitor",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-shell.mjs", "timeout": 60, "onFailure": "block" }]
 			},
 			{
 				"matcher": "Agent",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-agent.mjs" }]
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-agent.mjs", "timeout": 60, "onFailure": "block" }]
 			},
 			{
 				"matcher": "Skill",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-skill.mjs" }]
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-skill.mjs", "timeout": 60, "onFailure": "block" }]
 			},
 			{
 				"matcher": "Edit|Write|NotebookEdit",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-edit.mjs" }]
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-edit.mjs", "timeout": 60, "onFailure": "block" }]
+			},
+			{
+				"matcher": "mcp__.*",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs guard-mcp.mjs", "timeout": 60, "onFailure": "block" }]
 			}
 		],
 		"PostToolUse": [
 			{
-				"matcher": "Bash|PowerShell",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs after-shell.mjs PostToolUse" }]
+				"matcher": "Bash|PowerShell|Monitor",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs after-shell.mjs PostToolUse", "timeout": 60, "onFailure": "block" }]
 			}
 		],
 		"PostToolUseFailure": [
 			{
-				"matcher": "Bash|PowerShell",
-				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs after-shell.mjs PostToolUseFailure" }]
+				"matcher": "Bash|PowerShell|Monitor",
+				"hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/harness/hooks/fail-closed.mjs after-shell.mjs PostToolUseFailure", "timeout": 60, "onFailure": "block" }]
 			}
 		],
 		"Stop": [
