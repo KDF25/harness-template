@@ -67,7 +67,7 @@ const isShared = (file) =>
 export const isCode = (file) =>
 	unitTest(file, (unit, path) => new RegExp(unit.codePattern ?? '^src/.*\\.(ts|tsx)$').test(path) && !path.endsWith('.d.ts'));
 
-// fresh: ran and unchanged, red: last run red, stale: changed or never ran,
+// fresh: ran and unchanged, red: last run red (an edit alone does not clear it, only a new run), stale: changed or never ran,
 // shared: common files (mocks, routes, translations): touch almost all tests, checked by CI.
 export function testState(files = changedFiles(top)) {
 	const receipt = readJson('tests.json', { files: {} });
@@ -75,8 +75,8 @@ export function testState(files = changedFiles(top)) {
 	for (const file of files.filter((name) => isCode(name) || isShared(name))) {
 		const known = receipt.files[file];
 		if (isShared(file)) result.shared.push(file);
-		else if (!known || known.sha !== sha(file)) result.stale.push(file);
-		else result[known.ok ? 'fresh' : 'red'].push(file);
+		else if (known && !known.ok) result.red.push(file);
+		else result[known?.sha === sha(file) ? 'fresh' : 'stale'].push(file);
 	}
 	return result;
 }

@@ -31,7 +31,7 @@ Read: this file → the latest iteration → [problems.md](problems.md). The res
 | 18.12 | [protection-gaps](2026-12-18-protection-gaps.md) | `.git`, the agent marker, hook modules from a command, Codex marker | template tests: 11 files, 0 mismatches; 198 hook cases | done, checked live on Windows (Bash, Edit) |
 | 18.12 | [after-shell](2026-12-18-after-shell.md) | a commit without the git hooks inside one command: globs and `rev-parse --git-dir` refused, branches compared after every command | template tests: 12 files, 0 mismatches; 332 hook cases; independent review: five rounds, accepted after the fifth with one change | done, checked live on Windows (Bash, Edit) |
 | 22.12 | [first-gate-coverage](2026-12-22-first-gate-coverage.md) | MCP tools outside the harness are a question, harness servers trusted by source, Monitor in the shell filters, `onFailure: "block"` on the guards | template tests: 13 of 14 files run, 0 mismatches; 37 cases in the new file; 11 live cases | done, checked live on Windows |
-| 26.12 | [red-tests-check](2026-12-26-red-tests-check.md) | red tests fail the fast check, warnings about the changed files are visible | 19 cases in the new test file | done, not run on a real project |
+| 26.12 | [red-tests-check](2026-12-26-red-tests-check.md) | red tests fail the fast check, warnings about the changed files are visible | 20 cases in the new test file | done, not run on a real project |
 
 ## What lies where
 

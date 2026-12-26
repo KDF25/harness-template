@@ -84,6 +84,8 @@ try {
 	check('--status names red tests', run('check.mjs', ['--status']).out.startsWith('tests are red'));
 
 	put(FILE, 'fixed\n');
+	result = run('check.mjs');
+	check('an edit after red tests does not clear them', result.status === 1 && result.out.includes('the last test run is red'), result.out);
 	check('test.mjs is green after the fix', run('test.mjs').status === 0);
 	result = run('check.mjs');
 	check('green tests: the check is green', result.status === 0, result.out);

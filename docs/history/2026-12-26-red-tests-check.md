@@ -22,13 +22,14 @@
 ## Done
 
 - `check.mjs`: a red receipt of a changed file fails the fast check; the receipt is read on every call, also when the static steps are remembered as green; `--status` says "tests are red"; `--full` is repeated on the same contents if a later `test.mjs` run is red.
+- An edit after a red run no longer turns the file into "changed since the run": it stays red until `test.mjs` passes. Found while writing Part 3, after the first commit of this iteration.
 - steiger runs with `--reporter json`. Warnings of steiger and ESLint about the changed files are printed, up to 20 per tool. Only those: `vite-platform` had 200 steiger warnings, `next-app` 133.
 - `check.mjs`, `test.mjs`: the result of a rerun is decided by exit codes.
 - Docs: bin README, README, system.md.
 
 ## Checked
 
-- `tests/check.test.mjs`, 19 cases, with stub tools in a temporary repository (Linux VM and Windows, Node 22).
+- `tests/check.test.mjs`, 20 cases, with stub tools in a temporary repository (Linux VM and Windows, Node 22).
 
 ## Not checked
 
