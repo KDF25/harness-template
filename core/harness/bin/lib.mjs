@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { addedLines, changedFiles, cleanEnv, gitClean, hasFlag, inUnit, isAgent, readUnits, slash, stateDir, tryGitClean, unitOf } from '../githooks/lib.mjs';
 
 // rev-parse gives the drive letter as on disk (D:), not as in Git Bash cwd (d:): whether vitest starts depends on it.
@@ -152,6 +152,32 @@ export function receiptLines(files = changedFiles(top)) {
 	if (stale.length) lines.push(`   not run, or changed since the run: ${short(stale)}`);
 	if (shared.length) lines.push(`   shared files, CI will check them: ${short(shared)}`);
 	return lines;
+}
+
+// The last test run of the changed files is red: the check is red too, whatever the static steps say.
+export const testsRed = (files = changedFiles(top)) => testState(files).red.length > 0;
+
+// Warnings do not fail a step, so they would go unseen. Only those about the changed files are printed: an old project has hundreds.
+// steiger names a file or a folder (a slice, a segment): it concerns a changed file inside it.
+const WARNINGS_SHOWN = 20;
+export function warningNotes(warnings, files) {
+	const near = warnings.filter(({ path }) => files.some((file) => file === path || file.startsWith(`${path}/`)));
+	if (!near.length) return [];
+	const lines = near.slice(0, WARNINGS_SHOWN).map(({ path, text }) => `   warn ${path}${text}`);
+	if (near.length > WARNINGS_SHOWN) lines.push(`   … and ${near.length - WARNINGS_SHOWN} more warnings in the changed files`);
+	return lines;
+}
+
+// ESLint "stylish" output: a line with the absolute file path, then its remarks "  12:3  warning  text  rule".
+export function eslintWarnings(output) {
+	const found = [];
+	let path = '';
+	for (const line of output.split(/\r?\n/)) {
+		const [, place, text] = /^\s+(\d+:\d+)\s+warning\s+(.*)$/.exec(line) ?? [];
+		if (place) found.push({ path, text: `:${place} ${text.replace(/\s+/g, ' ')}` });
+		else if (/^\S/.test(line) && isAbsolute(line.trim())) path = slash(relative(top, line.trim()));
+	}
+	return found;
 }
 
 // How many times a file failed in a joint run and passed alone: a flaky test is always in view.

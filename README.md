@@ -219,10 +219,10 @@ Every code task starts with the `task` skill. For S2–S3 the plan goes to OpenS
 
 | Mode | Runs | When |
 |---|---|---|
-| fast | prettier → tsc → ESLint on changed files → steiger | end of S0/S1, `/check`, commit to main |
+| fast | prettier → tsc → ESLint on changed files → steiger; a red last `test.mjs` run fails it | end of S0/S1, `/check`, commit to main |
 | full (`--full`) | ESLint on the whole project, all tests | S2–S3 plan closed, `/check full`, push to main |
 
-During work `harness/bin/test.mjs` runs only the tests next to the changed code, within 3 minutes, and does not repeat a green run on unchanged code.
+During work `harness/bin/test.mjs` runs only the tests next to the changed code, within 3 minutes, and does not repeat a green run on unchanged code. The fast check does not run tests, it reads that result: red fails the check, "not run" is only named. ESLint and steiger warnings about the changed files are printed and fail nothing.
 
 ## Commands
 

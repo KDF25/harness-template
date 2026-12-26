@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The check suite. Changes nothing in the project.
-// Default is the fast one: format, types, ESLint on changed files, steiger; tests go by the test.mjs receipt and are not run here.
+// Default is the fast one: format, types, ESLint on changed files, steiger; tests are not run here,
+// but a red test.mjs receipt for the changed files makes the check red.
 // --full (end of plan, push to main, /check full) is ESLint on the whole project and all tests; green on the same
 // file contents is not repeated. A commit to main gets the fast suite.
 // Commands live in harness/check.json, per subproject (from the stacks, refined by harness-init). A Node subproject is checked by
@@ -9,24 +10,32 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { changedFiles, contentHash, diffHash, gitClean, inUnit, lintArgs, lintDir, slash, tryGitClean, unitOf, upFrom } from '../githooks/lib.mjs';
-import { bin, countUnstable, digest, disabledTests, forgetFull, kindOf, label, receiptLines, refuseFull, remember, repeated, saveLog, snapshot, state as dir, testState, toolEnv, top, unitCwd, units, writeReceipt } from './lib.mjs';
+import { bin, countUnstable, digest, disabledTests, eslintWarnings, forgetFull, kindOf, label, receiptLines, refuseFull, remember, repeated, saveLog, snapshot, state as dir, testsRed, testState, toolEnv, top, unitCwd, units, warningNotes, writeReceipt } from './lib.mjs';
 
 const full = process.argv.includes('--full');
 const current = diffHash(top);
 // For /commit: whether the code changed after the last green run. Runs no checks.
 if (process.argv.includes('--status')) {
 	const saved = join(dir, 'check.hash');
-	const status = !existsSync(saved) ? 'never ran' : readFileSync(saved, 'utf8') === current ? 'green' : 'changes after the green run';
+	const status = testsRed() ? 'tests are red' : !existsSync(saved) ? 'never ran' : readFileSync(saved, 'utf8') === current ? 'green' : 'changes after the green run';
 	console.log(status);
 	for (const line of receiptLines()) console.log(line);
 	process.exit(0);
 }
 
-// For the agent on a single code state: green runs once, red gets one retry.
+const TESTS_RED = '\nthe last test run is red: fix, then node harness/bin/test.mjs';
+
+// For the agent on a single code state: green runs once, red gets one retry. This is about the static steps;
+// the receipt is read every time: the tests may have run after them.
 const before = full ? null : repeated('check', current);
 if (before?.result === 'green') {
-	console.log('the suite is already green on this code state');
+	console.log('the static checks are already green on this code state');
 	for (const line of receiptLines()) console.log(line);
+	if (testsRed()) {
+		console.log(TESTS_RED);
+		process.exit(1);
+	}
+	writeFileSync(join(dir, 'check.hash'), current);
 	process.exit(0);
 }
 if (before && before.runs >= 2) {
@@ -36,7 +45,7 @@ if (before && before.runs >= 2) {
 
 // The full suite is already green on the same file contents: no repeat (commit, push, /check full).
 const content = full ? contentHash(top) : null;
-const fullGreen = full && existsSync(join(dir, 'check.full')) && readFileSync(join(dir, 'check.full'), 'utf8') === content;
+const fullGreen = full && !testsRed() && existsSync(join(dir, 'check.full')) && readFileSync(join(dir, 'check.full'), 'utf8') === content;
 if (fullGreen) {
 	console.log('the full suite is already green on this code: no repeat needed');
 	process.exit(0);
@@ -61,12 +70,15 @@ const command = (unit, cmd, extra = []) => {
 };
 
 function chunked(files, start) {
-	let last = { status: 0, stdout: '', stderr: '' };
+	const all = { status: 0, stdout: '', stderr: '' };
 	for (let i = 0; i < files.length; i += 100) {
-		last = start(files.slice(i, i + 100));
-		if (last.status !== 0) return last;
+		const part = start(files.slice(i, i + 100));
+		const stdout = all.stdout + (part.stdout ?? '');
+		if (part.status !== 0) return { ...part, stdout };
+		all.stdout = stdout;
+		all.stderr += part.stderr ?? '';
 	}
-	return last;
+	return all;
 }
 
 function vitest(unit, args, report) {
@@ -127,8 +139,10 @@ function nodeTests(unit) {
 		if (retry.status === 0) unstable.push(file);
 		else broken += retry.output;
 	}
-	if (!broken) green();
-	return { status: broken ? 1 : 0, stdout: broken || output, notes: countUnstable(unstable) };
+	// By the exit codes, not by the text: a run that failed silently is still red.
+	const ok = unstable.length === failed.size;
+	if (ok) green();
+	return { status: ok ? 0 : 1, stdout: broken || output, notes: countUnstable(unstable) };
 }
 
 // Whether the subproject has test files (tests.testPattern from its folder): an empty set is not an error
@@ -152,14 +166,31 @@ const changed = changedFiles(top);
 const aegisRules = join(top, '.aegis', 'rules');
 const hasAegis = existsSync(aegisRules) && readdirSync(aegisRules, { recursive: true }).some((name) => /\.(md|ya?ml)$/.test(String(name)));
 
+// steiger exits with 0 on warnings. Errors go to the output, warnings about the changed files to the notes.
+function steigerReport(result) {
+	let found;
+	try {
+		found = JSON.parse(result.stdout);
+	} catch {
+		return result;
+	}
+	const items = found.map(({ severity, message, ruleName, location }) => ({ severity, path: slash(relative(top, location.path)), text: `: ${message} ${ruleName}` }));
+	const errors = items.filter(({ severity }) => severity === 'error');
+	const warnings = items.filter(({ severity }) => severity !== 'error');
+	const lines = errors.map(({ path, text }) => `Error: ${path}${text}`);
+	if (items.length) lines.push(`Found ${errors.length} errors, ${warnings.length} warnings in the whole project`);
+	return { ...result, stdout: lines.join('\n'), notes: warningNotes(warnings, changed) };
+}
+
 function nodeSteps(unit, files) {
 	const code = files.filter((file) => /\.(ts|tsx)$/.test(file));
 	const format = files.filter((file) => new RegExp(unit.formatPattern).test(file));
 	const eslint = (list) => run(unit, [bin(unit, 'eslint/bin/eslint.js'), ...lintArgs(top, unit), '--no-warn-ignored', ...list]);
+	const withWarnings = (result) => ({ ...result, notes: warningNotes(eslintWarnings(result.stdout ?? ''), changed) });
 	return [
 		[label(unit, 'prettier'), format.length ? () => chunked(format, (list) => run(unit, [bin(unit, 'prettier/bin/prettier.cjs'), '--check', ...list])) : null],
 		[label(unit, 'typecheck'), () => run(unit, [bin(unit, unit.typecheck[0]), ...unit.typecheck.slice(1)])],
-		[label(unit, 'eslint'), full ? () => eslint(['.']) : code.length ? () => chunked(code, eslint) : null],
+		[label(unit, 'eslint'), full ? () => withWarnings(eslint(['.'])) : code.length ? () => withWarnings(chunked(code, eslint)) : null],
 		[
 			// steiger looks for its config only in the current folder, so it runs from the subproject's rules folder.
 			label(unit, 'steiger'),
@@ -168,7 +199,7 @@ function nodeSteps(unit, files) {
 						const cli = join(tools, 'node_modules', 'steiger', 'dist', 'cli.mjs');
 						if (!existsSync(cli)) return { status: 1, stdout: '', stderr: `${cli} missing: npm ci in the template tools` };
 						const rules = join(top, lintDir(unit));
-						return run(unit, [cli, relative(rules, join(unitCwd(unit), unit.steiger))], { cwd: rules });
+						return steigerReport(run(unit, [cli, relative(rules, join(unitCwd(unit), unit.steiger)), '--reporter', 'json'], { cwd: rules }));
 					}
 				: null
 		],
@@ -252,10 +283,15 @@ for (const line of disabledTests(changed)) console.log(line);
 if (!full) for (const line of receiptLines(changed)) console.log(line);
 
 if (!full) remember('check', current, failed ? 'red' : 'green');
+// The full suite has just run the tests itself; the fast one goes by the receipt.
+if (!full && testsRed(changed)) {
+	console.log(TESTS_RED);
+	failed += 1;
+}
 if (failed) {
 	console.log(`\nfailed: ${failed}`);
 	process.exit(1);
 }
 writeFileSync(join(dir, 'check.hash'), current);
 if (full) writeFileSync(join(dir, 'check.full'), content);
-console.log(full ? '\nfull suite green' : '\nstatic checks green; tests: see the line above');
+console.log(full ? '\nfull suite green' : '\nstatic checks green, no red tests; what did not run is in the line above');

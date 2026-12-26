@@ -138,7 +138,7 @@ async function runNode(unit, list) {
 		}
 		notes.push(...countUnstable(unstable));
 		if (broken) output = broken;
-		else ok = true;
+		ok = unstable.length === result.failedFiles.length;
 	}
 	return { ...result, ok, output, notes };
 }
