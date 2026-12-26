@@ -1,7 +1,7 @@
 // git pre-commit, role by git config harness.role. Everywhere: agent without the commit flag → refuse.
 // Project: harness leak guard, harness ESLint, fast check on main. Harness: manifest paths,
 // law limits, exclude lists, enforcement, knowledge record headers, gitleaks, lint. Template: commit types,
-// gitleaks, catalog records, docs (scripts/check-docs.mjs).
+// gitleaks, catalog records and their enforcement, docs (scripts/check-docs.mjs).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -146,14 +146,14 @@ async function checkLists(manifest) {
 	}
 }
 
-// A rule that a verified record refers to must exist.
-function checkEnforcement() {
-	const lint = git(['ls-files', '-z', '--', 'harness/lint'])
-		.split('\0')
+// A rule that a verified record refers to must exist. lintRoot is where the repo keeps its ESLint rules.
+function checkEnforcement(recordsDir, lintRoot) {
+	const list = (dir) => git(['ls-files', '-z', '--', dir]).split('\0').filter(Boolean);
+	const lint = list(lintRoot)
 		.filter((file) => /\.m?js$/.test(file))
 		.map((file) => stagedText(file) ?? '')
 		.join('\n');
-	const records = git(['ls-files', '-z', '--', 'harness/knowledge']).split('\0').filter((file) => file.endsWith('.md'));
+	const records = list(recordsDir).filter((file) => file.endsWith('.md'));
 	for (const file of records) {
 		const text = stagedText(file) ?? '';
 		const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '';
@@ -177,7 +177,7 @@ async function commitHarness() {
 	if (added.length) refuse(`foreign files in the harness commit: ${added.join(', ')}`, 'add only through harness/bin/stage.mjs');
 	checkLimits();
 	await checkLists(manifest);
-	checkEnforcement();
+	checkEnforcement('harness/knowledge', 'harness/lint');
 	gitleaks();
 	const projectFiles = (tryGitClean(top, ['ls-files']) ?? '').split('\n').filter(Boolean);
 	checkRecords('harness/knowledge', { stacksDir: join(templateDir() ?? '', 'stacks'), projectFiles });
@@ -216,6 +216,7 @@ async function commitTemplate() {
 	checkCommitTypes();
 	gitleaks();
 	checkRecords('catalog', { stacksDir: join(top, 'stacks') });
+	checkEnforcement('catalog', 'stacks');
 	await checkDocs();
 }
 

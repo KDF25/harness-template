@@ -42,7 +42,7 @@ The agent may skip any skill or MCP call, so anything critical is a check or a h
 |---|---|---|
 | **Checks** | ESLint with a private `harness/*` plugin, steiger, tsc, prettier, tests, git hooks | enforced: a red check or a refused commit |
 | **Law** | `AGENTS.md` (≤ 100 lines) and `harness/INVARIANTS.md` (≤ 80), loaded every session | always read; enforced where a check backs it |
-| **Knowledge** | verified records with a wrong / right example and a reference file | pulled per task through MCP `get_rules`, written into the plan |
+| **Knowledge** | verified records with a wrong / right example | pulled per task through MCP `get_rules`, written into the plan |
 | **Process** | task sizes S0–S3, OpenSpec for features, explicit owner commands | hooks stop the shortcuts |
 
 Every action of the agent passes two gates:
@@ -178,7 +178,7 @@ source: "next-app docs/antipatterns.md#8.5"
 ❌ how the agent wrote it   ✅ how it should be   reference: <file>
 ```
 
-**How a record reaches the agent.** At planning time `get_rules(files)` returns the `verified` records whose `paths` match and whose `scope` is `core` or the file's stack. A project record outranks a catalog record of the same name. The plan writes them into `tasks.md`, so they survive `/clear`. Drafts live in `harness/knowledge/_drafts/`, invisible to search and `get_rules`. Headers are validated on every commit, so a malformed record cannot drop out silently.
+**How a record reaches the agent.** At planning time `get_rules(files)` returns the `verified` records whose `paths` match and whose `scope` is `core` or the file's stack. A project record outranks a catalog record of the same name. One call returns up to 12,000 characters and says how many records did not fit; the number of records is not limited. The plan writes them into `tasks.md`, so they survive `/clear`. Drafts live in `harness/knowledge/_drafts/`, invisible to search and `get_rules`. Headers are validated on every commit, so a malformed record cannot drop out silently.
 
 | Topic | Examples |
 |---|---|

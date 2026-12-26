@@ -5,14 +5,13 @@ import { isAbsolute, relative } from 'node:path';
 import { slash, tryGitClean } from '../githooks/lib.mjs';
 import { knowledgeUnits, loadRecords, matchRecords, pick, render } from '../hooks/knowledge.mjs';
 
-const LIMIT = 12;
 const MAX_CHARS = 12_000;
 const top = tryGitClean(process.cwd(), ['rev-parse', '--show-toplevel']);
 
 const TOOL = {
 	name: 'get_rules',
 	description:
-		'Verified project and stack rules and antipatterns for the given files. Call before creating new files: when existing files are read, the rules are injected automatically.',
+		'Verified project and stack rules and antipatterns for the given files. Call before editing or creating files: nothing is injected automatically.',
 	inputSchema: {
 		type: 'object',
 		properties: { files: { type: 'array', items: { type: 'string' }, description: 'Paths from the project root, including files not created yet' } },
@@ -29,7 +28,7 @@ function getRules(files) {
 		for (const record of matchRecords(records, path, units)) found.set(record.id, record);
 	}
 	const all = [...found.values()];
-	const chosen = pick(all, LIMIT, MAX_CHARS);
+	const chosen = pick(all, MAX_CHARS);
 	if (!chosen.length) return 'No rules for these files.';
 	const rest = all.length - chosen.length;
 	return chosen.map(render).join('\n\n') + (rest > 0 ? `\n\nDid not fit: ${rest}. Ask for fewer files.` : '');

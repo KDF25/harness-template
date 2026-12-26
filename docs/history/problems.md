@@ -130,6 +130,9 @@ A number is not reused. Evidence is a number, a file or a transcript; details ar
 | P-142 | 26.12 | steiger warnings were invisible (exit code 0, the step printed `ok`), ESLint ones were only a count, while the README said they are visible in `/check` | the same | fixed 26.12: warnings about the changed files are printed, up to 20 per tool; the rest is a count | 26-red-tests |
 | P-143 | 26.12 | A failed test file whose rerun also failed but printed nothing counted as green, in `check.mjs --full` and `test.mjs` | the new `tests/check.test.mjs` with a silent stub | fixed 26.12: decided by exit codes. Not seen with real vitest, which always prints | 26-red-tests |
 | P-144 | 26.12 | A red full suite was not remembered: after a green `test.mjs` the fast check and `--status` stayed green on the same code, so a commit to main passed; a push did not | running the claims of the Part 3 diagrams through the scripts | fixed 26.12: the failed tests are kept until they pass. Red lint of an unchanged file in the full suite is still not remembered, the push catches it | 26-red-tests |
+| P-145 | 26.12 | `get_rules` returned at most 12 records: on a UI file 25 matched and 13 were dropped, among them records backed by `error` rules; records with broad paths dropped first | running the matcher on the catalog while planning Part 5 of the article series | fixed 26.12: the count limit is gone, the 12,000-character budget stays | 26-knowledge-delivery |
+| P-146 | 26.12 | The `get_rules` description said rules are injected when files are read, though the read hook was removed on 24.11 | the same | fixed 26.12: the description says nothing is injected | 26-knowledge-delivery |
+| P-147 | 26.12 | `enforcement` of catalog records was not checked: only project records had to name an existing rule | the same | fixed 26.12: the template pre-commit checks `catalog/` against `stacks/`. All 12 names existed | 26-knowledge-delivery |
 
 ## Wrong diagnoses
 

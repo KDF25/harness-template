@@ -133,13 +133,12 @@ export function matchRecords(records, path, units = [{ dir: '', stack: null }]) 
 
 export const render = (record) => `### ${record.title}\n${record.body}`;
 
-// At most limit records and maxChars characters; a record that is too long does not block the next short one.
-export function pick(records, limit, maxChars) {
+// At most maxChars characters; a record that is too long does not block the next short one.
+export function pick(records, maxChars) {
 	const chosen = [];
 	let size = 0;
 	for (const record of records) {
 		const length = render(record).length;
-		if (chosen.length === limit) break;
 		if (size + length > maxChars) continue;
 		chosen.push(record);
 		size += length;

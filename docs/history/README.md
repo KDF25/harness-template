@@ -32,6 +32,7 @@ Read: this file → the latest iteration → [problems.md](problems.md). The res
 | 18.12 | [after-shell](2026-12-18-after-shell.md) | a commit without the git hooks inside one command: globs and `rev-parse --git-dir` refused, branches compared after every command | template tests: 12 files, 0 mismatches; 332 hook cases; independent review: five rounds, accepted after the fifth with one change | done, checked live on Windows (Bash, Edit) |
 | 22.12 | [first-gate-coverage](2026-12-22-first-gate-coverage.md) | MCP tools outside the harness are a question, harness servers trusted by source, Monitor in the shell filters, `onFailure: "block"` on the guards | template tests: 13 of 14 files run, 0 mismatches; 37 cases in the new file; 11 live cases | done, checked live on Windows |
 | 26.12 | [red-tests-check](2026-12-26-red-tests-check.md) | red tests fail the fast check, warnings about the changed files are visible | 27 cases in the new test file | done, not run on a real project |
+| 26.12 | [knowledge-delivery](2026-12-26-knowledge-delivery.md) | every matching record reaches the agent within the size budget, catalog `enforcement` is checked | 25 matched, 12 given → 25 given (6.6K of 12K characters) | done, not run on a real project |
 
 ## What lies where
 

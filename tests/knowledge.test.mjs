@@ -26,9 +26,13 @@ ok('all verified and with paths', recs.length > 0, `records ${recs.length}`);
 ok('no records only for Next and backend', !recs.some((r) => /route-helpers|query-schema|ports-boundary|form-keys|auth-readiness/.test(r.id)));
 ok('no drafts', !recs.some((r) => r.status !== 'verified'));
 for (const p of ['src/entities/user/api/user.service.ts', 'src/entities/user/index.ts', 'src/features/order/publish-order/ui/publish-order.tsx', 'src/widgets/channels/channels/ui/channels.tsx', 'src/shared/lib/x.ts', 'package.json']) {
-  const m = K.matchRecords(recs, p); const c = K.pick(m, 3, 4000);
+  const m = K.matchRecords(recs, p); const c = K.pick(m, 4000);
   console.log(`   ${p}: matches ${m.length}, injected ${c.length}, characters ${c.map(K.render).join('\n\n').length} → ${c.map((r) => r.name.replace('.md', '')).join(', ')}`);
 }
+// only the size budget cuts the list: many short records all get through
+const short = Array.from({ length: 30 }, (_, i) => ({ title: `t${i}`, body: 'b' }));
+ok('no limit on the number of records', K.pick(short, 12_000).length === 30);
+ok('the size budget holds', K.pick(short, 100).map(K.render).join('').length <= 100);
 // project outranks catalog, _drafts is not taken
 const dir = join(top, 'harness/knowledge');
 const rec = (status, title) => `---\ntype: AntiPattern\ntitle: "${title}"\nscope: project\npaths: ["src/**/ui/**"]\nenforcement: none\nstatus: ${status}\nsource: x\n---\n\n❌ a\n\n✅ b\n`;
