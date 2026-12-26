@@ -180,6 +180,14 @@ export function underRoots(file, roots) {
 		.some((root) => (root.endsWith('/') ? file.startsWith(root) : file === root));
 }
 
+// Files that must never be in the project: the harness's own and other agents' folders.
+export const leakedFiles = (files, manifest) => files.filter((file) => underRoots(file, [...manifest.roots, ...manifest.projectOnly, ...manifest.foreignRoots]));
+// Added lines of a git diff -U0 with a harness trace in them.
+export const markedLines = (diff, manifest) =>
+	addedLines(diff)
+		.map((added) => ({ ...added, marker: findMarker(added.text, manifest) }))
+		.filter((added) => added.marker);
+
 // A commit to main gets the fast check; a push to main gets the full suite (green on the same code is not repeated).
 export function runCheck(cwd, { full = true } = {}) {
 	const what = full ? 'full suite' : 'fast check';

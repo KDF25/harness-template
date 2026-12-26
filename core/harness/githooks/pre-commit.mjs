@@ -8,14 +8,15 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkRecord } from '../hooks/knowledge.mjs';
 import {
-	addedLines,
 	COMMIT_TYPES,
 	cleanEnv,
 	findMarker,
 	git,
 	inUnit,
+	leakedFiles,
 	lintArgs,
 	lintDir,
+	markedLines,
 	readManifest,
 	readUnits,
 	refuse,
@@ -81,17 +82,14 @@ function checkRecords(dir, { stacksDir, projectFiles = null }) {
 function guardLeaks() {
 	const manifest = readManifest();
 	const files = staged();
-	const own = [...manifest.roots, ...manifest.projectOnly, ...manifest.foreignRoots];
-	const leaked = files.filter((file) => underRoots(file, own));
+	const leaked = leakedFiles(files, manifest);
 	if (leaked.length) refuse(`harness files got into the project commit: ${leaked.join(', ')}`, 'git restore --staged <file>');
 
 	const named = files.filter((file) => findMarker(file, manifest));
 	if (named.length) refuse(`harness trace in a file name: ${named.join(', ')}`, 'rename the file');
 
 	const diff = git(['diff', '--cached', '-U0', '--no-color', '--no-ext-diff', '--no-renames', '--text']);
-	const hits = addedLines(diff)
-		.map((added) => ({ ...added, marker: findMarker(added.text, manifest) }))
-		.filter((added) => added.marker);
+	const hits = markedLines(diff, manifest);
 	if (!hits.length) return;
 	for (const hit of hits.slice(0, 10)) console.error(`  ${hit.file}:${hit.line} — «${hit.marker}»`);
 	refuse(`harness traces in added lines: ${hits.length}`, 'remove them; for legitimate code, fix the markers in the manifest');

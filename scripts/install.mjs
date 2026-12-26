@@ -35,6 +35,9 @@ const isShared = (file) => SHARED.some((root) => (root.endsWith('/') ? file.star
 // Whole template folders: update --prune deletes extras in them. Skills and agents may include project ones: those are only shown.
 const PRUNABLE = ['harness/githooks/', 'harness/hooks/', 'harness/bin/'];
 
+// The owner's push without the full suite: the leak check and the harness backup stay (githooks/pre-push.mjs).
+const FAST_PUSH = ['alias.pushf', '-c harness.fast=true push'];
+
 class InstallError extends Error {}
 const fail = (message) => {
 	throw new InstallError(message);
@@ -281,6 +284,7 @@ function link(options) {
 		[project, 'core.hooksPath', hooks],
 		[project, 'harness.dir', slash(harness)],
 		[project, 'harness.template', slash(TEMPLATE)],
+		[project, ...FAST_PUSH],
 		// One subproject at the root: harness.stack; in folders: harness.units (stacks and knowledge come from harness/check.json).
 		nested(units) ? [project, 'harness.units', units.map(({ dir, stack }) => `${dir}=${stack}`).join(',')] : [project, 'harness.stack', units[0].stack]
 	];
@@ -315,6 +319,7 @@ async function update(options) {
 	const worktree = tryGit(['config', '--get', 'core.worktree'], harness);
 	if (!worktree || resolve(worktree) !== project) fail('the project is not linked: run link first');
 	writeLists(options);
+	if (!dryRun) git(['config', '--local', ...FAST_PUSH], project);
 	const same = (a, b) => readFileSync(a, 'utf8').replaceAll('\r\n', '\n') === readFileSync(b, 'utf8').replaceAll('\r\n', '\n');
 
 	const core = join(TEMPLATE, 'core');

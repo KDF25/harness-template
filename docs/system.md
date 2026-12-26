@@ -6,7 +6,7 @@ How the system is built now and why. Mechanics per file: the README in `core/har
 
 `D:\projects\harness\template` is a personal library of AI agent harness templates for my own projects. The main agent is **Claude Code**; Codex gets what is left (only `AGENTS.md` and skills; it has no hooks and no commit protection). Stacks: frontend Next.js + FSD (next-app), frontend Vite + FSD (vite-admin, vite-platform), backend Python with clean architecture (next-python-app), backend Node (the stack is empty for now, P-123). A repo may consist of subprojects of different stacks (frontend and backend in folders): one agent, one harness (see "Subprojects"). A minimum of own infrastructure: ready-made tools + own routing rules + one install script.
 
-**The harness is fully private.** The law, knowledge, specs, extra lint rules, the knowledge graph: everything lives in a personal harness repo, and the project does not see it: no files, no traces in code and commits. The goal is to protect my method and knowledge, not the project's code.
+**The template is public, a project's harness is private.** The law, knowledge, specs, extra lint rules, the knowledge graph: everything lives in a personal harness repo, and the project does not see it: no files, no traces in code and commits. What stays private is the content of a particular project: its specs, knowledge and status. The method and the shared `catalog/` are open, so catalog examples are anonymized.
 
 ## Main research findings
 
@@ -48,7 +48,7 @@ Search: every kind has its own owner:
 | ESLint | code and imports: `harness/lint/eslint.harness.js` = the project config + rules from antipatterns. Harness rules live **only in its own `harness/*` plugin**, declared as an object right in `eslint.harness.js` (nothing to install). The harness **never overrides** project rules (`no-restricted-syntax`, `no-restricted-imports` and others): in a flat config a later block replaces the setting of a rule with the same name entirely, so the project's bans for particular folders would be silently switched off, `/check` would be green and CI red. The FSD import barrier (`boundaries`) belongs to the project's config: the template does not ship it, the fast check warns when it is missing. The harness rules are `warn` on purpose (old code is not rewritten): `enforcement: eslint:` means the rule exists, not that it blocks. A warm `eslint_d` on every edit is planned, but there is no hook (P-122) |
 | steiger | only the FSD structure (`insignificant-slice` (warn for good), `excessive-slicing`, `public-api`, `segments-by-purpose`, `typo-in-layer-name` (off in the Next stack: the `page` layer), `ambiguous-slice-names`). The import rules `fsd/forbidden-imports`, `fsd/no-public-api-sidestep` are off: ESLint boundaries owns them. New rules are warn first, error after cleanup. steiger and the plugin live in `template/tools` (otherwise the plugin cannot be found from the config); the config is `harness/lint/steiger.config.mjs`, run from `harness/lint`: steiger has no config flag |
 | Aegis-Guardrails | only `forbid_ast`. No `aegis_scan`, no personas. Do not run `aegis init` blindly: it writes its own blocks into AGENTS.md/CLAUDE.md. Not active until the first rule in `.aegis/rules/` |
-| MCP `knowledge` (`harness/bin/mcp-knowledge.mjs`) | rules for files on request: `get_rules(files)`, including for files not created yet, up to 12,000 characters per call. No dependencies and no network. `react-rules-mcp` does **not** read the catalog: its repo is on GitHub and built for a web deploy, and private knowledge must not sit next to it |
+| MCP `knowledge` (`harness/bin/mcp-knowledge.mjs`) | rules for files on request: `get_rules(files)`, including for files not created yet, up to 12,000 characters per call. No dependencies and no network. `react-rules-mcp` does **not** read the catalog and is not connected: rules for files have one owner |
 | gitleaks | secrets in harness and template files when they are committed. MCP tokens only through environment variables, not in `.mcp.json` |
 | `scripts/metrics.mjs` | accounting of session cost and comparison of runs: tokens, time, checks from transcripts → `docs/history/metrics.csv` |
 
@@ -98,7 +98,7 @@ The steps of each command are in its `SKILL.md` (`core/.agents/skills/`).
 | S1, red → green | one test per bug (`test.mjs <file>`) | agent |
 | on demand | fast / full check, e2e | owner: `/check`, `/check full`, `/e2e` |
 | commit to main | fast check | git hooks |
-| push to main | full suite (a repeat on the same code is skipped) | git hooks |
+| push to main | full suite (a repeat on the same code is skipped); `git pushf`, the owner's fast push, skips it | git hooks |
 | PR | the project's full suite | CI on GitHub, the last line: a merge through GitHub does not pass the local hook |
 
 Do not run the whole test suite during work. Do not start two runs at once: 45 s turn into 265.
@@ -219,6 +219,7 @@ A repo of several subprojects (`frontend/` on Next, `backend/` on Python) has on
 | `harness.dir = <$H>` | project | the path to the harness repo for hooks and skills |
 | `harness.stack = <stack name>` | project | which catalog records to inject (`core` + `stack:<name>`); for subprojects in folders `harness.units = <folder>=<stack>,…`, the stacks are taken from `harness/check.json` |
 | `harness.template = <$T>` | project | the path to the template: the catalog for knowledge and MCP, the key of the `commit` flag for the template |
+| `alias.pushf` | project | the owner's push without the full suite; the leak guard and the harness backup stay |
 | `harness.role = harness` | `$H` | the hook understands that the harness is being committed |
 | `status.showUntrackedFiles = no` | `$H` | `h status` does not show the whole project |
 

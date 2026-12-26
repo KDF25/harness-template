@@ -133,6 +133,9 @@ A number is not reused. Evidence is a number, a file or a transcript; details ar
 | P-145 | 26.12 | `get_rules` returned at most 12 records: on a UI file 25 matched and 13 were dropped, among them records backed by `error` rules; records with broad paths dropped first | running the matcher on the catalog while planning Part 5 of the article series | fixed 26.12: the count limit is gone, the 12,000-character budget stays | 26-knowledge-delivery |
 | P-146 | 26.12 | The `get_rules` description said rules are injected when files are read, though the read hook was removed on 24.11 | the same | fixed 26.12: the description says nothing is injected | 26-knowledge-delivery |
 | P-147 | 26.12 | `enforcement` of catalog records was not checked: only project records had to name an existing rule | the same | fixed 26.12: the template pre-commit checks `catalog/` against `stacks/`. All 12 names existed | 26-knowledge-delivery |
+| P-148 | 26.12 | The leak guard refused legitimate code: the marker `openspec` was searched as a substring, so `openSpecialOffer` counted as a harness trace | commits in a temporary project while planning Part 6 of the article series | fixed 26.12: `openspec` is a whole-word pattern in the manifest | 26-leak-marker |
+| P-149 | 26.12 | The docs called the catalog private and named protecting the method as the goal, while the template repository is public | the same | fixed 26.12: README, SETUP.md and system.md say that the template is public and a project's harness is private | 26-leak-marker |
+| P-150 | 26.12 | The leak guard works only on commit: a trace committed with `--no-verify` is pushed without a second check | the same | fixed 26.12: `pre-push` checks files, added lines and messages of the commits no remote has yet; `git pushf` skips the full suite and keeps the check and the backup. Open by design: `git push --no-verify`, diffs of merge commits, branch names | 26-leak-marker |
 
 ## Wrong diagnoses
 

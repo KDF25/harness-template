@@ -6,7 +6,7 @@ Wired through `core.hooksPath` (an absolute path) in the project, in the harness
 |---|---|---|
 | `pre-commit.mjs` | commit | agent without the `commit` flag → refuse; then by role (table below) |
 | `commit-msg.mjs` | commit message | co-authorship and signatures → refuse; harness markers → refuse; format: agent only |
-| `pre-push.mjs` | push | agent → refuse; project: harness backup, on main the full suite |
+| `pre-push.mjs` | push | agent → refuse; project: harness traces in the pushed commits → refuse, on main the full suite, harness backup |
 | `reference-transaction.mjs` | branch moves | an agent without the `commit` flag does not move or delete existing branches |
 | `lib.mjs` | — | shared by the git hooks, `check.mjs` and the Claude Code hooks: git, flags, agent marker, manifest, `runCheck` |
 
@@ -26,8 +26,8 @@ Wired through `core.hooksPath` (an absolute path) in the project, in the harness
 | a commit message | `commit-msg` | Co-Authored-By and tool signatures → refuse (all repos); harness markers → refuse (project); format `<type>: …`, blocks `Title:` + `- what — path`, for `fix` the `Where`/`Cause`/`Fix` lines; paths are matched to the commit's files (from `src/`; for a subproject with its folder: `frontend/features/x`). Agent only: the owner writes as they like |
 | a **harness** commit (`harness.role = harness`) | `pre-commit` | agent without the flag → refuse; paths outside the manifest → refuse; knowledge record headers (`checkRecord`) + `enforcement` (the rule named in a record exists in `harness/lint/` / `.aegis/rules/`) + `gitleaks` + line limits (`AGENTS.md` ≤ 100, `INVARIANTS.md` ≤ 80) + exclude lists match the manifest + the harness code passes the project's lint |
 | a **template** commit (`harness.role = template`) | `pre-commit` | agent without the flag → refuse; commit types in the hook and in `commit-writer` match; `gitleaks`; `catalog/` record headers + `enforcement` (the rule named in a verified record exists in `stacks/`); docs against code (`scripts/check-docs.mjs`) |
-| a push of **any** project branch | `pre-push` | agent → refuse. Otherwise a harness push to `origin main` (backup); a failure does not block the project push but prints a visible warning |
-| a push of the project's **main** | `pre-push` | + the full suite (the last line of defense) |
+| a push of **any** project branch | `pre-push` | agent → refuse. **Leak guard again**, over the commits no remote has yet: files, added lines, messages. It catches what got past `pre-commit` (`--no-verify`, a commit made while the harness was missing). Diffs of merge commits and branch names are not checked. Then a harness push to `origin main` (backup); a failure does not block the project push but prints a visible warning |
+| a push of the project's **main** | `pre-push` | + the full suite (the last line of defense). `git pushf` skips it and says so; the leak guard and the backup stay. The alias is `-c harness.fast=true push`, the value counts only from the command line. `git push --no-verify` skips everything, the backup included |
 | a harness / template push (`harness.role` set) | `pre-push` | agent → refuse; otherwise nothing (no recursion, no repeated full suite) |
 
 ## `reference-transaction`

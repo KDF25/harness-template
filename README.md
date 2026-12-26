@@ -10,7 +10,7 @@
 
 An AI agent writes code that compiles and passes tests while it slowly erodes the architecture: a raw `<button>` next to the design system, a converter leaking out of an entity, a 400-line component doing five jobs. A longer prompt does not fix that. This template does it with machine checks, a short law, verified knowledge pulled in per task, and hooks that close the shortcuts.
 
-The harness is **private by design**. It lives in its own git repository, is linked into the project through `.git/info/exclude`, and leaves nothing in the project's code, commits or CI.
+This template is public. A harness installed from it is **private by design**: it holds the project's specs, knowledge and status, lives in its own git repository, is linked into the project through `.git/info/exclude`, and is built to leave no trace in the project's code, commits or CI. One exception: agent files the project already tracks have to be removed by a commit the team will see. The files lie in the project folder as plain text: private means git, not the disk.
 
 > [!NOTE]
 > This README covers the **frontend and FSD** only. Backend and clean architecture are left out on purpose: models already write them well, having seen far more of that code than of FSD. The `backend-python` stack ships in `stacks/` and works the same way.
@@ -235,6 +235,8 @@ Owner-only: skills with `disable-model-invocation: true`. Words in chat do not c
 | `/review` | behavior and architecture reviewers; findings go to drafts |
 | `/commit` | drafts → `status.md` → format → check → project, harness and template commits |
 | `--force` | `/task` and `/commit` without OpenSpec or stops; honored only when typed by the owner |
+
+Fast push: `git pushf` skips the full suite on `main`, but still checks the pushed commits for harness traces and backs up the harness. `git push --no-verify` skips all three.
 
 Without the model: `node harness/bin/finish.mjs "<message>" <files>` formats, checks and commits from your own terminal.
 

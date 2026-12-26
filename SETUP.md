@@ -2,7 +2,7 @@
 
 The order of setting up the harness for one project. How it is built and why: [docs/system.md](docs/system.md); mechanics per file: the README in `core/harness/{hooks,githooks,bin}/`.
 
-The harness is fully private: everything installed by this file lives in a personal harness repo and is invisible in the project's repo. The main agent is Claude Code; Codex gets only `AGENTS.md` and skills.
+The template is public, the installed harness is private: everything installed by this file lives in a personal harness repo and is invisible in the project's repo. The main agent is Claude Code; Codex gets only `AGENTS.md` and skills.
 
 **The order matters:** first the harness files get into the project and are hidden from its git (step 3), then the law and the tools (steps 4–5). The tools work in the project folder: before step 3 they have nothing to find there, and what they create (`openspec/`) would be visible to the project's git.
 
@@ -134,6 +134,7 @@ git -C $P config core.hooksPath "$P/harness/githooks"
 git -C $P config harness.dir $H               # the path to the harness repo for hooks and skills
 git -C $P config harness.template $T          # the path to the template: catalog for injection and MCP, the commit flag for the template
 git -C $P config harness.stack frontend-vite-fsd   # the stack: which catalog records to inject; for subprojects harness.units frontend=…,backend=…
+git -C $P config alias.pushf "-c harness.fast=true push"   # your push without the full suite; the leak guard and the backup stay
 
 function h { git --git-dir="$H\.git" @args }  # and in $PROFILE, for you; hooks and skills do not use it
 ```
@@ -275,7 +276,7 @@ pipx install aegis-guardrails==<version>   # not pinned yet: write it into versi
 
 It lives in the harness (`harness/bin/mcp-knowledge.mjs`), is registered in `.mcp.json`, nothing to install. One tool, `get_rules(files)`: the verified records of the project and the catalog for the given files, including ones not created yet.
 
-- We do not connect `react-rules-mcp` to the harness: its repo is on GitHub, and a private catalog must not sit next to it.
+- We do not connect `react-rules-mcp` to the harness: rules for files have one owner, the `knowledge` MCP.
 - Records whose behavior depends on the stack carry `scope: stack:<name>` (a list is allowed).
 - Check: in Claude Code `/mcp` shows `knowledge` connected; `get_rules` returns rules.
 
@@ -399,6 +400,7 @@ Postponed: there is no script, see [docs/plans/orca.md](docs/plans/orca.md) (the
 - [ ] a project commit with `// eslint-disable-next-line harness/<rule>` or a new `INVARIANTS` word is blocked; editing a file where the marker already was in old code, and an `eslint-disable` of a project rule, pass
 - [ ] a harness commit with a token in `.mcp.json` is blocked (gitleaks)
 - [ ] your push of a feature branch pushes the harness too, without recursion
+- [ ] a commit with a harness trace made with `--no-verify` is refused on push; `git pushf` to main skips the full suite and says so
 - [ ] a commit with Co-Authored-By is blocked (all repos)
 
 ## Versions

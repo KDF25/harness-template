@@ -19,8 +19,7 @@
     ".harness-state",
     "zvec-grep",
     "codegraph",
-    "openspec",
     "aegis"
   ],
-  "patterns": ["\\bharness/[a-z._-]"]
+  "patterns": ["\\bharness/[a-z._-]", "\\bopenspec\\b"]
 }
