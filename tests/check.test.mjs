@@ -110,6 +110,31 @@ try {
 	check('a full suite with red tests is red', result.status === 1, result.out);
 	rmSync(join(root, 'node_modules', 'flaky'));
 
+	// A red full suite after a green test.mjs: the stub names order.test.ts, a file that is not among the changes.
+	run('test.mjs');
+	put('node_modules/flaky', '');
+	put(FILE, 'far\n');
+	run('check.mjs', ['--full']);
+	rmSync(join(root, 'node_modules', 'flaky'));
+	run('test.mjs', [FILE.replace('.ts', '.test.ts')]);
+	check('a green run of the failed test clears a red full suite', run('check.mjs').status === 0);
+	put('node_modules/flaky', '');
+	run('check.mjs', ['--full']);
+	result = run('check.mjs');
+	check('a red full suite fails the fast check', result.status === 1 && result.out.includes('red in the full suite: src/entities/order/ui/order.test.ts'), result.out);
+	check('a red full suite: --status is red', run('check.mjs', ['--status']).out.startsWith('tests are red'));
+	put(FILE, 'far 2\n');
+	check('an edit does not clear a red full suite', run('check.mjs').status === 1);
+	rmSync(join(root, 'node_modules', 'flaky'));
+	result = run('test.mjs');
+	check('test.mjs with no arguments reruns the failed test', result.status === 0 && result.out.includes('passed 1'), result.out);
+	check('after that the fast check is green', run('check.mjs').status === 0);
+	put('node_modules/flaky', '');
+	run('check.mjs', ['--full']);
+	rmSync(join(root, 'node_modules', 'flaky'));
+	run('check.mjs', ['--full']);
+	check('a green full suite clears a red one', run('check.mjs').status === 0);
+
 	steiger('error');
 	result = run('check.mjs');
 	check('a steiger error fails the check and is printed', result.status === 1 && result.out.includes('Error: src/entities/order: No references.'), result.out);

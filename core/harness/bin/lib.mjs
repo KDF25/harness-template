@@ -90,7 +90,7 @@ const testsIn = (dir) =>
 				.map((name) => `${dir}/${slash(String(name))}`)
 				.filter(isTest)
 		: [];
-const fromRoot = (unit, path) => (unit.dir ? `${unit.dir}/${path}` : path);
+export const fromRoot = (unit, path) => (unit.dir ? `${unit.dir}/${path}` : path);
 
 // Node: the nearest folder upward that has tests, but not above the slice (src/layer/slice).
 // vitest related does not fit here: one entity through shared imports pulls in a third of the suite. CI catches distant breakage.
@@ -145,17 +145,30 @@ const time = (iso) => new Date(iso).toLocaleString('ru-RU', { day: '2-digit', mo
 
 export function receiptLines(files = changedFiles(top)) {
 	const { receipt, fresh, red, stale, shared } = testState(files);
-	if (!fresh.length && !red.length && !stale.length && !shared.length) return ['–  tests: no code in the changes'];
+	const failed = fullRed();
+	const far = failed.length ? [`ERROR  tests: red in the full suite: ${failed.includes(ANY_TEST) ? 'an error outside the tests, only a green full suite clears it' : short(failed)}`] : [];
+	if (!fresh.length && !red.length && !stale.length && !shared.length) return far.length ? far : ['–  tests: no code in the changes'];
 	const last = receipt.at ? `last run ${time(receipt.at)}: passed ${receipt.passed}, failed ${receipt.failed}` : 'never ran';
 	const lines = [`${red.length ? 'ERROR' : stale.length ? '!' : 'ok'}  tests: ${last}`];
 	if (red.length) lines.push(`   red: ${short(red)}`);
 	if (stale.length) lines.push(`   not run, or changed since the run: ${short(stale)}`);
-	if (shared.length) lines.push(`   shared files, CI will check them: ${short(shared)}`);
-	return lines;
+	if (shared.length) lines.push(`   shared files, the full suite and CI will check them: ${short(shared)}`);
+	return [...lines, ...far];
 }
 
-// The last test run of the changed files is red: the check is red too, whatever the static steps say.
-export const testsRed = (files = changedFiles(top)) => testState(files).red.length > 0;
+// Tests that failed in the full suite, by subproject folder. They may be far from the change, so the receipt of the changed files
+// does not know them. A green run of the same test clears it (test.mjs or the full suite). ANY_TEST: the run broke outside the tests.
+export const ANY_TEST = '*';
+const readFullRed = () => readJson('full-red.json', {});
+export const fullRed = () => Object.values(readFullRed()).flat().filter((file) => file === ANY_TEST || existsSync(join(top, file)));
+export const setFullRed = (unit, files) => writeJson('full-red.json', { ...readFullRed(), [unit.dir]: files });
+export function clearFullRed(passed) {
+	const left = Object.entries(readFullRed()).map(([dir, files]) => [dir, files.filter((file) => !passed.includes(file))]);
+	writeJson('full-red.json', Object.fromEntries(left));
+}
+
+// The last test run is red, next to the changes or in the full suite: the check is red too, whatever the static steps say.
+export const testsRed = (files = changedFiles(top)) => testState(files).red.length > 0 || fullRed().length > 0;
 
 // Warnings do not fail a step, so they would go unseen. Only those about the changed files are printed: an old project has hundreds.
 // steiger names a file or a folder (a slice, a segment): it concerns a changed file inside it.

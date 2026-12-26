@@ -23,13 +23,14 @@
 
 - `check.mjs`: a red receipt of a changed file fails the fast check; the receipt is read on every call, also when the static steps are remembered as green; `--status` says "tests are red"; `--full` is repeated on the same contents if a later `test.mjs` run is red.
 - An edit after a red run no longer turns the file into "changed since the run": it stays red until `test.mjs` passes. Found while writing Part 3, after the first commit of this iteration.
+- A red full suite is remembered as a list of failed tests (P-144): the fast check is red, `test.mjs` reruns them, a green run clears them.
 - steiger runs with `--reporter json`. Warnings of steiger and ESLint about the changed files are printed, up to 20 per tool. Only those: `vite-platform` had 200 steiger warnings, `next-app` 133.
 - `check.mjs`, `test.mjs`: the result of a rerun is decided by exit codes.
 - Docs: bin README, README, system.md.
 
 ## Checked
 
-- `tests/check.test.mjs`, 20 cases, with stub tools in a temporary repository (Linux VM and Windows, Node 22).
+- `tests/check.test.mjs`, 27 cases, with stub tools in a temporary repository (Linux VM and Windows, Node 22).
 
 ## Not checked
 
@@ -37,5 +38,6 @@
 
 ## Accepted
 
+- A lint error in an unchanged file, found only by the full suite, is not remembered: the fast check lints changed files. The push runs the full suite again.
 - Tests that did not run, or ran before the last edit, do not fail the check: they are named. The full suite before a push to main runs everything.
 - On main a red check stops `finish.mjs --force` and `/commit --force` too: the git hook runs the check itself. It was so for the static steps, now also for tests.

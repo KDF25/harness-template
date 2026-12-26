@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { diffHash, inUnit, slash, unitOf } from '../githooks/lib.mjs';
-import { bin, countUnstable, digest, disabledTests, kindOf, nearTests, remember, repeated, saveLog, snapshot, state, testState, toolEnv, top, unitCwd, units, writeReceipt } from './lib.mjs';
+import { ANY_TEST, bin, clearFullRed, countUnstable, digest, disabledTests, fullRed, kindOf, nearTests, remember, repeated, saveLog, snapshot, state, testState, toolEnv, top, unitCwd, units, writeReceipt } from './lib.mjs';
 
 const MAX_RUNS = 2;
 // Zero collected tests with these errors means broken code, not the environment.
@@ -26,9 +26,9 @@ const missing = named.filter((file) => !existsSync(join(top, file)));
 if (missing.length) stop(`test: no such files ${missing.join(', ')}`);
 
 const { red, stale, shared } = testState(named.length ? named : undefined);
-const files = named.length ? named.filter((file) => !shared.includes(file)) : [...red, ...stale];
+const files = named.length ? named.filter((file) => !shared.includes(file)) : [...new Set([...red, ...stale, ...fullRed().filter((file) => file !== ANY_TEST)])];
 for (const line of disabledTests()) console.log(line);
-if (shared.length) console.log(`–  not running shared files, CI will check them: ${shared.join(', ')}`);
+if (shared.length) console.log(`–  not running shared files, the full suite and CI will check them: ${shared.join(', ')}`);
 if (!files.length) {
 	console.log('ok  tests: nothing to run, everything already ran and is unchanged');
 	process.exit(0);
@@ -172,6 +172,7 @@ for (const { unit, list } of groups) {
 }
 
 writeReceipt(shas, { ok, passed, failed: ok ? 0 : failed, seconds: seconds() });
+if (ok) clearFullRed(tests);
 remember('test', key, ok ? 'green' : 'red');
 console.log(`${ok ? 'ok' : 'ERROR'}  tests (${seconds()} s): passed ${passed}, failed ${failed}`);
 for (const note of notes) console.log(note);

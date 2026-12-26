@@ -35,7 +35,7 @@ Search: every kind has its own owner:
 | where a symbol is by name, who calls it, what will break | CodeGraph |
 | an exact string that is not a symbol (i18n key, CSS class, text in a config/md) | built-in Grep |
 
-**Checks are one script, `check.mjs`,** for `/check`, the agent and the git hooks, per subproject (each has its own commands): a fast suite (format, types, ESLint on changed files, steiger, `aegis check` when there are rules; a red `test.mjs` receipt fails it) and a full one (`--full`: ESLint on the whole project and all tests). Only commands that change nothing: `build`, `format`, `codegen` write files, so they are not included. During work, only the task's tests (`test.mjs`): the tests of a slice instead of `vitest related` (56 files and 129 s against 44 s). Details: `core/harness/bin/README.md`.
+**Checks are one script, `check.mjs`,** for `/check`, the agent and the git hooks, per subproject (each has its own commands): a fast suite (format, types, ESLint on changed files, steiger, `aegis check` when there are rules; a red last test run fails it) and a full one (`--full`: ESLint on the whole project and all tests). Only commands that change nothing: `build`, `format`, `codegen` write files, so they are not included. During work, only the task's tests (`test.mjs`): the tests of a slice instead of `vitest related` (56 files and 129 s against 44 s). Details: `core/harness/bin/README.md`.
 
 ## Tools and their place
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The check suite. Changes nothing in the project.
 // Default is the fast one: format, types, ESLint on changed files, steiger; tests are not run here,
-// but a red test.mjs receipt for the changed files makes the check red.
+// but a red last run (test.mjs next to the changes, or the full suite) makes the check red.
 // --full (end of plan, push to main, /check full) is ESLint on the whole project and all tests; green on the same
 // file contents is not repeated. A commit to main gets the fast suite.
 // Commands live in harness/check.json, per subproject (from the stacks, refined by harness-init). A Node subproject is checked by
@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { changedFiles, contentHash, diffHash, gitClean, inUnit, lintArgs, lintDir, slash, tryGitClean, unitOf, upFrom } from '../githooks/lib.mjs';
-import { bin, countUnstable, digest, disabledTests, eslintWarnings, forgetFull, kindOf, label, receiptLines, refuseFull, remember, repeated, saveLog, snapshot, state as dir, testsRed, testState, toolEnv, top, unitCwd, units, warningNotes, writeReceipt } from './lib.mjs';
+import { ANY_TEST, bin, countUnstable, digest, disabledTests, eslintWarnings, forgetFull, fromRoot, kindOf, label, receiptLines, refuseFull, remember, repeated, saveLog, setFullRed, snapshot, state as dir, testsRed, testState, toolEnv, top, unitCwd, units, warningNotes, writeReceipt } from './lib.mjs';
 
 const full = process.argv.includes('--full');
 const current = diffHash(top);
@@ -120,15 +120,22 @@ function nodeTests(unit) {
 		passed += result.passed;
 		if (result.status === 0) continue;
 		// A non-zero code with no failed files is a run failure or an error outside a test: a restart would hide it.
-		if (!result.failedFiles.length) return { status: 1, stdout: `${output}\nFAIL batch ${shard}: error outside the tests` };
+		if (!result.failedFiles.length) {
+			setFullRed(unit, [ANY_TEST]);
+			return { status: 1, stdout: `${output}\nFAIL batch ${shard}: error outside the tests` };
+		}
 		for (const file of result.failedFiles) failed.add(file);
 	}
-	const green = () => writeReceipt(shas, { ok: true, passed, failed: 0 });
+	const green = () => {
+		writeReceipt(shas, { ok: true, passed, failed: 0 });
+		setFullRed(unit, []);
+	};
 	if (!failed.size) {
 		green();
 		return { status: 0, stdout: output };
 	}
 	if (failed.size > retryLimit) {
+		setFullRed(unit, [...failed]);
 		return { status: 1, stdout: `${output}\nFAIL files failed: ${failed.size}, this is not flakiness, no restart` };
 	}
 
@@ -142,6 +149,7 @@ function nodeTests(unit) {
 	// By the exit codes, not by the text: a run that failed silently is still red.
 	const ok = unstable.length === failed.size;
 	if (ok) green();
+	else setFullRed(unit, [...failed].filter((file) => !unstable.includes(file)));
 	return { status: ok ? 0 : 1, stdout: broken || output, notes: countUnstable(unstable) };
 }
 
@@ -158,7 +166,15 @@ function commandTests(unit) {
 	const { fresh, red, stale } = testState(ownFiles(unit, changed));
 	const shas = snapshot([...fresh, ...red, ...stale]);
 	const result = command(unit, unit.tests.cmd);
-	if (result.status === 0) writeReceipt(shas, { ok: true, passed: Number(/(\d+) passed/.exec(result.stdout ?? '')?.[1] ?? 0), failed: 0 });
+	if (result.status === 0) {
+		writeReceipt(shas, { ok: true, passed: Number(/(\d+) passed/.exec(result.stdout ?? '')?.[1] ?? 0), failed: 0 });
+		setFullRed(unit, []);
+	} else {
+		// The pytest summary: "FAILED tests/x.py::test_a - …", "ERROR tests/x.py".
+		const files = [...(result.stdout ?? '').matchAll(/^(?:FAILED|ERROR) ([^\s:]+)/gm)].map(([, file]) => fromRoot(unit, slash(file)));
+		const known = [...new Set(files)].filter((file) => existsSync(join(top, file)));
+		setFullRed(unit, known.length ? known : [ANY_TEST]);
+	}
 	return result;
 }
 
