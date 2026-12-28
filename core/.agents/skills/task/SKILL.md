@@ -6,7 +6,7 @@ argument-hint: "[--force] <what to do>"
 
 Task: $ARGUMENTS
 
-**`--force` in a task** (typed only by the owner): no OpenSpec, no questions, no stops. A plan of up to 10 lines in chat → straight to code → format → one `node harness/bin/test.mjs` run → `node harness/bin/check.mjs` → "task complete". Red after one fix: show it and stop. Skip the other steps; the law still applies.
+**`--force` in a task** (typed only by the owner): no OpenSpec, no questions, no stops. A plan of up to 10 lines in chat → straight to code → one `node harness/bin/verify.mjs <changed files>` → "task complete". Red after one fix: show it and stop. Skip the other steps; the law still applies.
 
 **0. Context.** If the session is already long (another task, a big investigation), ask the owner to `/clear` before the plan.
 
@@ -31,6 +31,6 @@ Permissions: S3 only when their logic changes. A new screen on an existing permi
 - Write the owner's answers into `proposal.md` and adjust `tasks.md`: after `/clear` there is no other memory. The rules and references from `get_rules` go into `tasks.md`, under the group.
 - End with the phrase: "Plan recorded. Next `/clear`, then `/openspec-apply-change <name>`". If the owner said "go" without `/clear`, use the `openspec-apply-change` skill.
 
-**5. Finish.** S0, S1: format changed files → `node harness/bin/test.mjs` → `node harness/bin/check.mjs`. S2, S3: format → `node harness/bin/check.mjs --full` in the background (all tests inside); if red, fix, run the failed ones through `test.mjs <file>`, the full suite once more, and if red again stop and show it. Then "task complete" and a one-line summary. After that the owner: `/review` (optional) → `/commit` → merge → `/openspec-archive-change`, `node harness/bin/reindex.mjs`.
+**5. Finish.** One command for format, tests, checks and layout. S0, S1: `node harness/bin/verify.mjs <changed files>`. S2, S3: `node harness/bin/verify.mjs --full <changed files>` in the background (all tests inside); if red, fix, run the failed tests through `test.mjs <file>`, the command once more, and if red again stop and show it. Only the layout is red: after the fix the command without `--full`. Then "task complete" and a one-line summary. After that the owner: `/review` (optional) → `/commit` → merge → `/openspec-archive-change`, `node harness/bin/reindex.mjs`.
 
 If the task grew along the way (an S1 turned out to be S2), stop and say so.

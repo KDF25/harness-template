@@ -29,7 +29,7 @@ rules:
     - The test is written before the code in the same group but not run right away; a red run is only for a bug fix
     - "The last task of a group is node harness/bin/test.mjs"
     - No tasks like "investigate", "refactor while here", "commit"
-    - "The last group is formatting the changed files, the full suite (node harness/bin/check.mjs --full), 'task complete'; no other tasks in it: the full suite opens when all earlier groups are closed"
+    - "The last group is one command (node harness/bin/verify.mjs --full <changed files>: format, all tests, checks, layout) and 'task complete'; no other tasks in it: the full suite opens when all earlier groups are closed"
 
 operations:
   apply:
@@ -38,7 +38,7 @@ operations:
       - A whole group, then its test run; tick items as you go
       - The same red run without edits gets one retry; on an environment error or a time limit stop and tell the owner
       - If the plan diverges from the code, stop and propose an edit to the artifacts; do not change the scope silently
-      - Do not write the word "done"; at the end format, the full suite in the background and "task complete"
+      - Do not write the word "done"; at the end verify.mjs --full in the background and "task complete"
   archive:
     guidance:
       - Only on the owner's command and after the branch is merged into main; do not delete the archive

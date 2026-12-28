@@ -36,6 +36,7 @@ Read: this file → the latest iteration → [problems.md](problems.md). The res
 | 26.12 | [leak-marker](2026-12-26-leak-marker.md) | `openspec` is matched as a whole word, the docs say what is public and what is private; the leak guard also runs on push, `git pushf` skips the full suite | 23 cases in two new test files | done, not run on a real project |
 | 28.12 | [session-log](2026-12-28-session-log.md) | every session start is logged with the project, harness and template commits | 20 cases in a new test file | done, not run on a real project |
 | 28.12 | [task-metrics](2026-12-28-task-metrics.md) | the run description of a task is collected by `collect.mjs`; waiting for the commit is not work; the fullest transcript | an old task collected: 21.3 min, 1.51 M, the same as by hand; 80 cases in two new test files | done |
+| 28.12 | [verify-and-layout](2026-12-28-verify-and-layout.md) | one command at the end of a task, a layout check in it, the price of every check step | before: 10.4% of the weight only starts checks; a real break found in 109 s; 75 cases in a new test file | done, the token effect is not measured |
 
 ## What lies where
 
@@ -60,7 +61,7 @@ node scripts/collect.mjs <change> --project <folder>                            
 node scripts/collect.mjs <change> --project <folder> --commits a1b2,c3d4 --fixes 2  write
 ```
 
-The result is `metrics/runs/<project>-<change>.json` and `metrics/metrics.csv` next to the template folder, not in it: they have real project names, and this folder is public. Phases: `2-plan`, `3-code` (to "task complete"), `4-rework`, `5-commit` (from `/commit`), `6-after-commit` (a bug found later: repeat the command with both commits). A task without OpenSpec: any name and `--session <id>`. A boundary not found or wrong: `--start`, `--code`, `--complete <ISO time>`.
+The result is `metrics/runs/<project>-<change>.json` and `metrics/metrics.csv` and `metrics/steps.csv` next to the template folder, not in it: they have real project names, and this folder is public. Phases: `2-plan`, `3-code` (to "task complete"), `4-rework`, `5-commit` (from `/commit`), `6-after-commit` (a bug found later: repeat the command with both commits). A task without OpenSpec: any name and `--session <id>`. A boundary not found or wrong: `--start`, `--code`, `--complete <ISO time>`.
 
 A description written by hand: `node scripts/metrics.mjs docs/history/runs/<id>.json` from the template root; a repeat run updates the rows. The table is written next to the `runs` folder of the description, so descriptions of private projects are kept outside the template (`<folder>/runs/<id>.json` → `<folder>/metrics.csv`): this folder is public. The counting rules are in the script header (formula `v1`: a request by `message.id`, active time without waiting for the owner or for the commit, checks as a union of intervals).
 The token weight is conditional: compare only among themselves. Phase boundaries are message times in the transcript (UTC).
@@ -68,6 +69,8 @@ The token weight is conditional: compare only among themselves. Phase boundaries
 **Where a task ends** [owner's decision, 28.12]: at its last commit to `main`, not at the agent's "task complete". Time, tokens and corrections are counted up to that commit; write "task complete" as the end of its own phase, the difference is the price of rework (as in `runs/post-tracking-2.json`: `3-code` and `4-rework`). A bug of the same feature fixed later is added to the task.
 
 What the `metrics.csv` columns mean: a row is a run and a phase, not a session. `min_window`, `min_active`, `min_checks` are **minutes** (`min_checks` is the union of the intervals of tsc, eslint, vitest, prettier, `test.mjs`, `check.mjs`, not a number of checks). `weight_m` is the conditional weight of formula v1 in millions, not tokens and not the subscription limit. `harness_denials` counts tool errors whose text has the `harness:` prefix.
+
+`steps.csv` is a row per run, phase and check step (`format`, `check`, `tests`, `layout`, `verify`): `weight_run_m` is the requests that only start the step, `weight_fix_m` the work from its red result to the next green one, an upper bound.
 
 ## Writing rules
 

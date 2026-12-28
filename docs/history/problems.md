@@ -1,7 +1,7 @@
 # Problem register
 
 Statuses: **open**, **fixed**, **postponed** (decided to return), **rejected** (the owner dropped it), **not confirmed** (a wrong diagnosis: do not follow it again).
-A number is not reused. Evidence is a number, a file or a transcript; details are in the iteration file. Iterations: [22-audit](2026-11-22-audit.md), [23-foundation](2026-11-23-foundation.md), [23-knowledge](2026-11-23-knowledge-rules.md), [23-task](2026-11-23-openspec-first-task.md), [24-fast](2026-11-24-fast-finish.md), [25-vite-platform](2026-11-25-vite-platform-install.md), [30-cleanup](2026-11-30-system-cleanup.md), [30-units](2026-11-30-units.md), [15-audit-fixes](2026-12-15-audit-fixes.md), [18-gaps](2026-12-18-protection-gaps.md), [18-after-shell](2026-12-18-after-shell.md), [28-session-log](2026-12-28-session-log.md), [28-task-metrics](2026-12-28-task-metrics.md).
+A number is not reused. Evidence is a number, a file or a transcript; details are in the iteration file. Iterations: [22-audit](2026-11-22-audit.md), [23-foundation](2026-11-23-foundation.md), [23-knowledge](2026-11-23-knowledge-rules.md), [23-task](2026-11-23-openspec-first-task.md), [24-fast](2026-11-24-fast-finish.md), [25-vite-platform](2026-11-25-vite-platform-install.md), [30-cleanup](2026-11-30-system-cleanup.md), [30-units](2026-11-30-units.md), [15-audit-fixes](2026-12-15-audit-fixes.md), [18-gaps](2026-12-18-protection-gaps.md), [18-after-shell](2026-12-18-after-shell.md), [28-session-log](2026-12-28-session-log.md), [28-task-metrics](2026-12-28-task-metrics.md), [28-verify](2026-12-28-verify-and-layout.md).
 
 ## Context and tokens
 
@@ -141,6 +141,8 @@ A number is not reused. Evidence is a number, a file or a transcript; details ar
 | P-153 | 28.12 | `metrics.mjs` does not recognise checks in sessions before 15.12: the harness output was in another language | recounting the old rows: `min_checks` lower in 9 of 21 | fixed 28.12: the old words are recognised too | 28-task-metrics |
 | P-154 | 28.12 | `metrics.mjs` takes the first copy of a transcript, even an incomplete one | recounting: `next-app-c-commit` 15 min and 0.29 M, on the full copy 10.7 and 1.08 M | fixed 28.12: the largest copy is taken, the row is corrected | 28-task-metrics |
 | P-155 | 28.12 | The price of a task is measured by hand, so almost no task is measured | two tasks in five weeks | fixed 28.12: `scripts/collect.mjs` | 28-task-metrics |
+| P-156 | 28.12 | The end of a task takes three or four commands, and each one makes the model read the whole context again | 82 sessions: 10.4% of the weight is requests that only start checks | one command `verify.mjs` 28.12; the effect is not measured | 28-verify |
+| P-157 | 28.12 | A broken responsive layout is found by the owner after "task complete" | a form scrolls sideways at 320–440 px in a real project | fixed 28.12: `layout.mjs` in `verify.mjs`, where the project has `harness/layout.json` | 28-verify |
 
 ## Wrong diagnoses
 

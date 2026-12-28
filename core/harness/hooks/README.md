@@ -34,7 +34,7 @@ A pure read: every segment of the command (split by `|`, `;`, `&&`, `||`, `&`, n
 - writes across the whole project: scripts `npm run build|format` (by the names in `package.json`, not by the word `build`, otherwise `tsc --build` would match), `--fix`, `--write`, except `prettier --write` by name on changed files (no globs or folders);
 - harness code: writes to `harness/hooks|githooks|bin|lint`, `.claude/settings*.json`, `.claude/agents`, `.agents/skills` (redirects, `sed -i`, `tee`, `cp` into them, `mv`, `rm`, PowerShell `Set-Content` and the like); `verified` written into `harness/knowledge` without the `commit` flag;
 - MCP servers: writes to `.mcp.json`, `claude mcp add|remove|reset`: only the owner changes them;
-- runs: a full test run (`npm test`, `vitest run` without files) and `harness/bin/check.mjs --full` without the `check` flag and before the plan is closed; `playwright test` without the `e2e` flag.
+- runs: a full test run (`npm test`, `vitest run` without files) and `harness/bin/check.mjs --full` or `verify.mjs --full` without the `check` flag and before the plan is closed; `playwright test` without the `e2e` flag; a check with another `HOME`/`USERPROFILE` (it resets the attempts counter).
 
 This is string parsing: a bypass through a script is possible, the residual risk is accepted, and the goal is to keep a rule from being broken by accident. What still passes, on purpose and recorded in `tests/shell-rules2.test.mjs`: a split string (`'core.hooks' + 'Path'`), a script from a file, a child process started with a rebuilt environment that does not name the marker. A script can do anything the hooks would refuse on the command line; a commit or branch move it makes without the flag is caught after the command by `after-shell.mjs`.
 

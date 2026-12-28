@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Claude Code session metrics from a run description: node scripts/metrics.mjs <run.json> [<run.json> …]
 // The description is <folder>/runs/<id>.json, the numbers go to <folder>/metrics.csv (a row = run + phase, a repeat updates it).
+// Next to it is <folder>/steps.csv: what each check step costs, a row = run + phase + step (steps.mjs).
 // The template's own folder is docs/history, and it is public: keep descriptions with real project names outside the template.
 // Transcripts are looked up in transcripts next to the template and in ~/.claude/projects, the fullest copy is taken. Writes nothing except the csv.
 //
@@ -11,10 +12,11 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { measureSteps } from './steps.mjs';
 import { at, content, findTranscript, isNotice, isOwner, readLines, textOf } from './transcripts.mjs';
 
 const FORMULA = 'v1';
-const CHECK = /vitest|\btest\.mjs|check\.mjs|\btsc\b|\beslint\b|prettier|npm (run )?test/;
+const CHECK = /vitest|\btest\.mjs|check\.mjs|\bverify\.mjs|\blayout\.mjs|\btsc\b|\beslint\b|prettier|npm (run )?test/;
 // The last two words are the harness output before 2026-12-15: without them checks in old sessions are not found.
 const CHECK_OUTPUT = /RUN\s+v|Tests\s+\d|tests:|tests \(|typecheck|problems? \(|error TS|All matched files|find the runner|EXIT|static checks|тесты|статика/i;
 
@@ -157,9 +159,14 @@ const COLUMNS = [
 	'ctx_start_k', 'ctx_end_k', 'ctx_max_k', 'ctx_avg_k', 'tools', 'tool_errors', 'harness_denials', 'owner_messages',
 	'files', 'lines_added', 'lines_code', 'lines_tests', 'lines_codegen', 'lines_locales', 'lines_mocks', 'min_per_1000', 'weight_per_1000'
 ];
-const readCsv = (file) => {
+const STEP_COLUMNS = ['run', 'phase', 'step', 'runs', 'red', 'requests_run', 'weight_run_m', 'requests_fix', 'weight_fix_m', 'min_run'];
+// keys: how many first columns name a row.
+const readCsv = (file, keys) => {
 	const [, ...lines] = existsSync(file) ? readFileSync(file, 'utf8').trim().split(/\r?\n/) : [];
-	return new Map(lines.map((line) => [line.split(',').slice(0, 2).join(','), line]));
+	return new Map(lines.map((line) => [line.split(',').slice(0, keys).join(','), line]));
+};
+const dropRun = (table, id) => {
+	for (const key of table.keys()) if (key.startsWith(`${id},`)) table.delete(key);
 };
 
 const runs = process.argv.slice(2).map((path) => resolve(path));
@@ -172,19 +179,29 @@ const tables = new Map();
 for (const path of runs) {
 	const run = JSON.parse(readFileSync(path, 'utf8'));
 	const csv = join(dirname(path), '..', 'metrics.csv');
-	if (!tables.has(csv)) tables.set(csv, readCsv(csv));
-	const table = tables.get(csv);
-	// A phase that is no longer in the description must not stay in the table.
-	for (const key of table.keys()) if (key.startsWith(`${run.id},`)) table.delete(key);
+	const stepsCsv = join(dirname(path), '..', 'steps.csv');
+	if (!tables.has(csv)) tables.set(csv, { columns: COLUMNS, rows: readCsv(csv, 2) });
+	if (!tables.has(stepsCsv)) tables.set(stepsCsv, { columns: STEP_COLUMNS, rows: readCsv(stepsCsv, 3) });
+	const table = tables.get(csv).rows;
+	const steps = tables.get(stepsCsv).rows;
+	// A phase that is no longer in the description must not stay in the tables.
+	dropRun(table, run.id);
+	dropRun(steps, run.id);
 	const diff = run.diff ? diffOf(run.diff) : null;
 	for (const phase of run.phases) {
-		const result = measure(loadSession(phase.session), phase);
+		const session = loadSession(phase.session);
+		const result = measure(session, phase);
 		// Diff lines belong to the implementation: other phases have none. "lines": the code took several sessions, the price of one is not the price of all.
 		const withDiff = diff && phase.diff ? { ...diff, ...(phase.diff === 'lines' || !diff.lines_added ? {} : { min_per_1000: Number(((result.min_active / diff.lines_added) * 1000).toFixed(1)), weight_per_1000: Number(((result.weight_m / diff.lines_added) * 1000).toFixed(2)) }) } : {};
 		const row = { run: run.id, phase: phase.name, date: phase.from.slice(0, 10), formula: FORMULA, ...result, ...withDiff };
 		table.set(`${run.id},${phase.name}`, COLUMNS.map((column) => row[column] ?? '').join(','));
+		const inside = session.rows.filter((entry) => at(entry) >= Date.parse(phase.from) && at(entry) <= Date.parse(phase.to));
+		for (const step of measureSteps(inside, weight)) {
+			const cells = { run: run.id, phase: phase.name, ...step };
+			steps.set(`${run.id},${phase.name},${step.step}`, STEP_COLUMNS.map((column) => cells[column]).join(','));
+		}
 		console.log(`${run.id} / ${phase.name}: active ${result.min_active} min of ${result.min_window}, weight ${result.weight_m}+${result.weight_sub_m} M, requests ${result.requests}, context ${result.ctx_start_k}→${result.ctx_max_k}k, checks ${result.min_checks} min, owner messages ${result.owner_messages}`);
 	}
 }
-for (const [csv, rows] of tables)
-	writeFileSync(csv, `${[COLUMNS.join(','), ...[...rows].sort(([a], [b]) => a.localeCompare(b)).map(([, line]) => line)].join('\n')}\n`);
+for (const [csv, { columns, rows }] of tables)
+	writeFileSync(csv, `${[columns.join(','), ...[...rows].sort(([a], [b]) => a.localeCompare(b)).map(([, line]) => line)].join('\n')}\n`);

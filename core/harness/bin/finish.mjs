@@ -6,8 +6,8 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { gitClean, inUnit, isAgent, refuse, slash, unitOf } from '../githooks/lib.mjs';
-import { bin, kindOf, top, unitCwd, units } from './lib.mjs';
+import { gitClean, isAgent, refuse, slash } from '../githooks/lib.mjs';
+import { formatFiles, top } from './lib.mjs';
 
 if (isAgent()) refuse('the owner runs finish from their own terminal', 'the agent commits through /commit');
 
@@ -40,18 +40,7 @@ if (!named.length && !has('--yes')) {
 	process.exit(1);
 }
 
-// Format per subproject: Node is prettier by formatPattern, commands is format.cmd by format.pattern (paths relative to the subproject folder).
-for (const unit of units) {
-	const own = files.filter((file) => unitOf(units, file) === unit && existsSync(join(top, file))).map((file) => inUnit(unit, file));
-	const commands = kindOf(unit) === 'commands';
-	const pattern = commands ? unit.format?.pattern : unit.formatPattern;
-	const format = pattern ? own.filter((file) => new RegExp(pattern).test(file)) : [];
-	for (let i = 0; i < format.length; i += 100) {
-		const list = format.slice(i, i + 100);
-		const [exe, ...rest] = commands ? [...unit.format.cmd, ...list] : [process.execPath, bin(unit, 'prettier/bin/prettier.cjs'), '--write', '--log-level', 'warn', ...list];
-		if (spawnSync(exe, rest, { cwd: unitCwd(unit), stdio: 'inherit' }).status !== 0) console.log('could not format the files above');
-	}
-}
+if (formatFiles(files.filter((file) => existsSync(join(top, file))))) console.log('could not format the files above');
 
 const check = spawnSync(process.execPath, [join(top, 'harness', 'bin', 'check.mjs')], { cwd: top, stdio: 'inherit' });
 if (check.status !== 0 && !has('--force')) {

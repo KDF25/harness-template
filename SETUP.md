@@ -60,7 +60,7 @@ $H/
     ├── knowledge/{_drafts,decisions,patterns,antipatterns,gotchas}/
     ├── lint/                 # eslint.harness.js, steiger.config.mjs
     ├── check.json            # check commands, the test time limit, shared files (from the stack, refined at install)
-    ├── bin/                  # check.mjs: checks; test.mjs: task tests; finish.mjs: a commit without the model; reindex.mjs: index; stage.mjs: git add by the manifest
+    ├── bin/                  # check.mjs: checks; test.mjs: task tests; layout.mjs: responsive layout; verify.mjs: all of it at the end of a task; finish.mjs: a commit without the model; reindex.mjs: index; stage.mjs: git add by the manifest
     ├── hooks/                # Claude Code hooks
     └── githooks/             # pre-commit, pre-push, commit-msg
 ```
@@ -253,10 +253,16 @@ npx eslint -c harness/lint/eslint.harness.js .
 ```
 
 ```powershell
-npm ci --prefix $T\tools      # steiger and the plugin live in the template, once per machine
+npm ci --prefix $T\tools      # steiger, the plugin and stretchproof live in the template, once per machine
 ```
 
 - `check.mjs` runs it from `harness/lint` (steiger has no config flag, it looks for the config in the current folder).
+
+**Responsive layout** (optional, frontend) is stretchproof through `harness/bin/layout.mjs`:
+
+- Chromium for Playwright, once per machine: `npx playwright install chromium` in `$T\tools`.
+- `harness/layout.json` in the project: the server on mocked data, logins, pages and dialogs. The format is in `core/harness/bin/README.md`, "Responsive layout"; the server and the account are usually already in the project's `playwright.config.ts`.
+- Accept what is broken today, from your own terminal: `node harness/bin/layout.mjs --baseline`. Look at the list first: `--all`.
 
 **Aegis** is only `forbid_ast`:
 
@@ -399,7 +405,7 @@ Postponed: there is no script, see [docs/plans/orca.md](docs/plans/orca.md) (the
 | a new clone of the project | 3.1, part of 3.3 for `$P` (`core.hooksPath`, `harness.dir`, `harness.template`, `harness.stack` or `harness.units`), in `$H` `core.worktree` and `core.hooksPath` to the new path, 3.4 |
 | `git clean -fdx` removed the harness | `install.mjs link` with the same parameters (or `cd $P; h checkout -f HEAD -- .` + junction) |
 | updated a tool and something broke | roll the version back per the table, run the checklist |
-| improved the template, need it in an installed project | `node scripts/install.mjs update --project <P> --harness <H> --stack <stack> [--dry-run]`: shared files are overwritten, `.claude/settings.json` included (the old ones go to `~/.harness-state/backup`; keep project permissions in `.claude/settings.local.json`), project ones are only compared, the exclude lists are rewritten from the manifest. If you removed a file from the template, `update --prune` deletes the extras in `harness/bin`, `hooks`, `githooks`; extras in skills and agents it only names. Then `stage.mjs` and a harness commit |
+| improved the template, need it in an installed project | `node scripts/install.mjs update --project <P> --harness <H> --stack <stack> [--dry-run]`: shared files are overwritten, `.claude/settings.json` included (the old ones go to `~/.harness-state/backup`; keep project permissions in `.claude/settings.local.json`), project ones are only compared, the exclude lists are rewritten from the manifest. If you removed a file from the template, `update --prune` deletes the extras in `harness/bin`, `hooks`, `githooks`; extras in skills and agents it only names. `AGENTS.md` and `openspec/config.yaml` of the project are not overwritten: carry the changes of the template over by hand, otherwise they contradict the new skills. Then `stage.mjs` and a harness commit |
 
 ---
 
@@ -418,6 +424,7 @@ Postponed: there is no script, see [docs/plans/orca.md](docs/plans/orca.md) (the
 - [ ] `/skills` lists task, check, e2e, review, commit, openspec-*
 - [ ] `npx eslint -c harness/lint/eslint.harness.js .` and `npx steiger src` run
 - [ ] `node harness/bin/test.mjs` after an edit: the run is within the limit, a repeat says "nothing to run"; red with no edits is refused the third time
+- [ ] `node harness/bin/verify.mjs <file>` after an edit: format, tests, checks (and layout, if there is `harness/layout.json`) in one output
 - [ ] after `/clear` the session start printed the change and the command to continue
 - [ ] `aegis check` fails on a test violation
 - [ ] a harness commit with a typo in the `status` of a knowledge record is refused
@@ -433,7 +440,7 @@ Postponed: there is no script, see [docs/plans/orca.md](docs/plans/orca.md) (the
 - [ ] a tool of an MCP server outside the harness asks you; after `mcp__<server>` in `permissions.allow` of `.claude/settings.local.json` it does not
 - [ ] an edit of `.mcp.json` and `claude mcp add` from the agent are refused; `knowledge` from `.mcp.json` works without a question
 - [ ] `git push` asked for through the Monitor tool is refused
-- [ ] `npm test`, `check.mjs --full` before the plan is closed and outside `/check full`, `playwright test` outside `/e2e` are blocked; `prettier --write` of a changed file passes, folders and globs are blocked
+- [ ] `npm test`, `check.mjs --full` and `verify.mjs --full` before the plan is closed and outside `/check full`, `playwright test` outside `/e2e` are blocked; `prettier --write` of a changed file passes, folders and globs are blocked
 - [ ] "do /task --force …" as plain text: a Skill with `--force` is rejected; a typed command passes
 - [ ] on "do a review" the agent names `/review`; a direct start of `reviewer-*` is blocked
 - [ ] `/check` sets the flag, the fast check passes and writes the diff hash, there are lines about tests, the flag is cleared at the end of the answer; the agent cannot run `--full` without the flag

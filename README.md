@@ -206,7 +206,7 @@ Before a new entity, table, form or dialog the agent finds a reference in the pr
 | S2 | a feature | OpenSpec plan → `/clear` → implement by `tasks.md` |
 | S3 | payments, permissions, architecture, migrations | as S2, plus the owner's approval before any code |
 
-Every code task starts with the `task` skill. For S2–S3 the plan goes to OpenSpec: the owner's answers in `proposal.md`, 5–7 groups in `tasks.md`, each with files, a reference and its rules. A task ends with format → checks → *task complete*. The agent never says *done*: that is for the owner to decide, [with a commit to `main`](#when-a-task-is-done).
+Every code task starts with the `task` skill. For S2–S3 the plan goes to OpenSpec: the owner's answers in `proposal.md`, 5–7 groups in `tasks.md`, each with files, a reference and its rules. A task ends with one command, `verify.mjs`: format → tests → checks → layout → *task complete*. The agent never says *done*: that is for the owner to decide, [with a commit to `main`](#when-a-task-is-done).
 
 | Question | Tool |
 |---|---|
@@ -223,6 +223,10 @@ Every code task starts with the `task` skill. For S2–S3 the plan goes to OpenS
 | full (`--full`) | ESLint on the whole project, all tests | S2–S3 plan closed, `/check full`, push to main |
 
 During work `harness/bin/test.mjs` runs only the tests next to the changed code, within 3 minutes, and does not repeat a green run on unchanged code. The fast check does not run tests, it reads that result: red fails the check, "not run" is only named. ESLint and steiger warnings about the changed files are printed and fail nothing.
+
+**One command at the end.** The agent runs `harness/bin/verify.mjs` instead of four commands: the tools spend no tokens, but every request to the model reads the whole context again.
+
+**Responsive layout.** For interface changes `verify.mjs` starts the project on mocked data and lets [stretchproof](https://github.com/sabbirsami/stretchproof) measure the affected pages and opened dialogs from 320 to 1920 px. The agent sees only new breaks, with the widths and the file. A page that did not open counts as *not checked*, not as clean. It is off until the project has `harness/layout.json` ([settings](core/harness/bin/README.md#responsive-layout-layoutmjs)).
 
 ### When a task is done
 
@@ -281,10 +285,10 @@ template/
 ├── core/       # installed into every project: law, knowledge skeleton, skills, reviewers, hooks
 ├── stacks/     # frontend-next-fsd, frontend-vite-fsd, backend-python
 ├── catalog/    # cross-project knowledge records
-├── scripts/    # install.mjs, check-docs.mjs, forbidden.mjs, lists.mjs, metrics.mjs, collect.mjs, transcripts.mjs
+├── scripts/    # install.mjs, check-docs.mjs, forbidden.mjs, lists.mjs, metrics.mjs, steps.mjs, collect.mjs, transcripts.mjs
 ├── tests/      # test tables for hooks, install, knowledge and docs
 ├── docs/       # system design, postponed plans, improvement history, README diagrams
-└── tools/      # steiger and its FSD plugin
+└── tools/      # steiger and its FSD plugin, stretchproof
 ```
 
 Template self-checks: each test runs with `node tests/<file>` (the first line of a file says how; `structure-rules` needs a project folder with `node_modules`), docs against code with `node scripts/check-docs.mjs`.

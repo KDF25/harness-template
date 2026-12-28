@@ -12,6 +12,8 @@ import { STACK_FILES } from './lists.mjs';
 
 export const SYSTEM_LIMIT = 250; // result of the 30.11 cleanup was 241 lines; raise only with a history entry
 export const MECHANICS = ['core/harness/hooks', 'core/harness/githooks', 'core/harness/bin'];
+// Written in each project, so the template has no such files.
+const PROJECT_FILES = ['harness/layout.json', 'harness/layout.suppressions.json'];
 const PREFIXES = ['core', 'scripts', 'stacks', 'catalog', 'tests', 'docs', 'harness'];
 
 // Where to read from: the working folder or the git index. Paths are from the template root, with "/".
@@ -88,6 +90,7 @@ function pathExists(source, stacks, path) {
 	if (!clean.startsWith('harness/')) return false;
 	if (source.exists(`core/${clean}`)) return true;
 	// A stack file: install puts stacks/<stack>/<source> at this place.
+	if (PROJECT_FILES.includes(clean)) return true;
 	if (STACK_FILES.some(([from, to]) => to === clean && stacks.some((stack) => source.exists(`stacks/${stack}/${from}`)))) return true;
 	// harness/<rule> is the name of a harness ESLint rule, not a path.
 	const rule = /^harness\/([a-z0-9-]+)$/.exec(clean)?.[1];

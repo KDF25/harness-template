@@ -47,10 +47,12 @@ Search: every kind has its own owner:
 | OpenSpec | the process of S2–S3 tasks (proposal → tasks → apply → archive). S0–S1 go without it. It lives in the harness; skills and `config.yaml` are in `core/`, `openspec init` is not needed in projects. The template is OpenSpec-only: another spec tool (Spec Kit) needs its own adapter |
 | ESLint | code and imports: `harness/lint/eslint.harness.js` = the project config + rules from antipatterns. Harness rules live **only in its own `harness/*` plugin**, declared as an object right in `eslint.harness.js` (nothing to install). The harness **never overrides** project rules (`no-restricted-syntax`, `no-restricted-imports` and others): in a flat config a later block replaces the setting of a rule with the same name entirely, so the project's bans for particular folders would be silently switched off, `/check` would be green and CI red. The FSD import barrier (`boundaries`) belongs to the project's config: the template does not ship it, the fast check warns when it is missing. The harness rules are `warn` on purpose (old code is not rewritten): `enforcement: eslint:` means the rule exists, not that it blocks. A warm `eslint_d` on every edit is planned, but there is no hook (P-122) |
 | steiger | only the FSD structure (`insignificant-slice` (warn for good), `excessive-slicing`, `public-api`, `segments-by-purpose`, `typo-in-layer-name` (off in the Next stack: the `page` layer), `ambiguous-slice-names`). The import rules `fsd/forbidden-imports`, `fsd/no-public-api-sidestep` are off: ESLint boundaries owns them. New rules are warn first, error after cleanup. steiger and the plugin live in `template/tools` (otherwise the plugin cannot be found from the config); the config is `harness/lint/steiger.config.mjs`, run from `harness/lint`: steiger has no config flag |
+| stretchproof | responsive layout of the affected pages and dialogs (`harness/bin/layout.mjs`), the last step of `verify.mjs` |
 | Aegis-Guardrails | only `forbid_ast`. No `aegis_scan`, no personas. Do not run `aegis init` blindly: it writes its own blocks into AGENTS.md/CLAUDE.md. Not active until the first rule in `.aegis/rules/` |
 | MCP `knowledge` (`harness/bin/mcp-knowledge.mjs`) | rules for files on request: `get_rules(files)`, including for files not created yet, up to 12,000 characters per call. No dependencies and no network. `react-rules-mcp` does **not** read the catalog and is not connected: rules for files have one owner |
 | gitleaks | secrets in harness and template files when they are committed. MCP tokens only through environment variables, not in `.mcp.json` |
 | `scripts/metrics.mjs` | accounting of session cost and comparison of runs: tokens, time, checks from transcripts → `metrics.csv` next to the `runs` folder of the description (here `docs/history`) |
+| `scripts/steps.mjs` | the token price of every check step, part of `metrics.mjs` → `steps.csv` next to `metrics.csv` |
 | `scripts/collect.mjs` | the run description of a finished task from transcripts, OpenSpec and git, then `metrics.mjs`; writes next to the template |
 
 All the harness's MCP servers are declared **only** in the harness `.mcp.json`: the harness is self-sufficient, global registrations are not needed, and a run "without the harness" in the [effect evaluation](plans/effect-evaluation.md) will not get its tools through a global config.
@@ -68,11 +70,11 @@ We do not take: fuwasegu/aegis (a second knowledge store in SQLite, a `.aegis/` 
 | S2 | feature | OpenSpec → `/clear` → implement by `tasks.md` → end |
 | S3 | payments, permission logic, architecture, migrations | full OpenSpec + owner approval before code → then as S2 |
 
-**End: S0, S1: format → `test.mjs` → `check.mjs`; S2–S3: format → `check.mjs --full`; then "task complete".** The agent does not write "done": it is done when the owner accepts. For S2–S3 "complete" means every item of `tasks.md` is closed.
+**End: one command, `verify.mjs` (S2–S3: `--full`): format → tests → checks → layout; then "task complete".** The agent does not write "done": it is done when the owner accepts. For S2–S3 "complete" means every item of `tasks.md` is closed.
 
 Why: a plan and code in one session bloat the context (P-001), so the plan is self-sufficient and survives `/clear`; 5–7 groups instead of 22 small tasks (P-002). The steps are in `core/AGENTS.md` and the `task` skill (`core/.agents/skills/task/SKILL.md`). OpenSpec: change name = the project's branch name; at the top of `proposal.md` goes the output of `task-start.mjs` (the sha of project, harness and template at the start, to repeat the task with the same harness); `archive` only after the merge, do not delete the archive.
 
-The cycle: plan (`get_rules` rules, references, CodeGraph impact, the owner's answers, all in `proposal.md` and `tasks.md`) → `/clear` → implementation by groups (the test before the code and not run, red only for a bug; `test.mjs` after a group) → format, full suite → `/review` if the owner wants → findings into `_drafts/` → `/commit` → merge, archive, `reindex.mjs`.
+The cycle: plan (`get_rules` rules, references, CodeGraph impact, the owner's answers, all in `proposal.md` and `tasks.md`) → `/clear` → implementation by groups (the test before the code and not run, red only for a bug; `test.mjs` after a group) → `verify.mjs --full` → `/review` if the owner wants → findings into `_drafts/` → `/commit` → merge, archive, `reindex.mjs`.
 
 **`--force` and working without the model.** `/task --force` has no OpenSpec, no questions and no stops; `/commit --force` has no drafts, no status and no waiting for "yes". This is the owner's word: `--force` without a flag from a typed command is rejected. It does not lift: harness traces, secrets, co-authorship, the push ban. From your own terminal: `finish.mjs`. An agent's `git merge` is a question to the owner.
 
@@ -94,8 +96,8 @@ The steps of each command are in its `SKILL.md` (`core/.agents/skills/`).
 | When | What | Who |
 |---|---|---|
 | end of a task group | `test.mjs` (tests next to the changed code) | agent |
-| end of S0, S1, `--force` | format own files → `test.mjs` → `check.mjs` | agent |
-| all groups of an S2–S3 plan closed | format → the full suite in the background; if red, fix and run once more | agent |
+| end of S0, S1, `--force` | `verify.mjs`: format own files → `test.mjs` → `check.mjs` → `layout.mjs` | agent |
+| all groups of an S2–S3 plan closed | `verify.mjs --full` in the background: format → the full suite → `layout.mjs`; if red, fix and run once more | agent |
 | S1, red → green | one test per bug (`test.mjs <file>`) | agent |
 | on demand | fast / full check, e2e | owner: `/check`, `/check full`, `/e2e` |
 | commit to main | fast check | git hooks |
@@ -172,7 +174,7 @@ The header is checked by `checkRecord` on commit: otherwise a record with an err
 template/
 ├── README.md  SETUP.md  CLAUDE.md  versions.json
 ├── docs/system.md  docs/plans/  docs/history/
-├── scripts/   # manifest.json, lists.mjs, install.mjs (prepare/link/update), forbidden.mjs, check-docs.mjs, metrics.mjs, collect.mjs, transcripts.mjs
+├── scripts/   # manifest.json, lists.mjs, install.mjs (prepare/link/update), forbidden.mjs, check-docs.mjs, metrics.mjs, steps.mjs, collect.mjs, transcripts.mjs
 ├── tests/     # tests of the harness rules, install, knowledge, docs
 ├── experiments/   # for the effect evaluation (postponed)
 ├── core/
@@ -181,7 +183,7 @@ template/
 │   ├── .agents/skills/   # task, check, e2e, review, commit, openspec-*; the only source of skills
 │   └── .claude/{settings.json,agents/}   # reviewers, commit-writer; .claude/skills is a junction made by install
 ├── stacks/{frontend-next-fsd,frontend-vite-fsd,backend-python}/   # stack add-ons: AGENTS/INVARIANTS.stack.md, linter rules, check.json; backend-node is empty (P-123)
-├── tools/     # steiger and the plugin
+├── tools/     # steiger and the plugin, stretchproof and playwright
 └── catalog/   # cross-project knowledge, anonymized examples only; scope stack:<name> where it depends on the stack
 ```
 

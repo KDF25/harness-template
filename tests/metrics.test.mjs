@@ -1,4 +1,4 @@
-// Session metrics: the owner's pauses, the fullest copy of a transcript, the table next to the run description (P-152).
+// Session metrics: the owner's pauses, the fullest copy of a transcript, the tables next to the run description (P-152), the price of the check steps (P-156).
 // In its own temporary folders and home. node tests/metrics.test.mjs
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ const outside = join(base, 'metrics');
 const inside = join(template, 'docs', 'history');
 for (const dir of [join(template, 'scripts'), copied, live, join(outside, 'runs'), join(inside, 'runs')]) mkdirSync(dir, { recursive: true });
 const script = join(template, 'scripts', 'metrics.mjs');
-for (const name of ['metrics.mjs', 'transcripts.mjs']) copyFileSync(join(scripts, name), join(template, 'scripts', name));
+for (const name of ['metrics.mjs', 'steps.mjs', 'transcripts.mjs']) copyFileSync(join(scripts, name), join(template, 'scripts', name));
 
 const time = (clock) => `2026-01-01T${clock}:00Z`;
 let replies = 0;
@@ -79,6 +79,46 @@ try {
 		run(describe(join(outside, 'runs'), id, '10:10'));
 		check(`${id}: minutes of checks`, table(outside).find((row) => row.run === id)?.min_checks, expected);
 	}
+
+	// The price of the steps: every request weighs 6 (input 1 + output 5); 10:20 is a red check, 10:35 a green one.
+	const bashAt = (clock, command, output, extra = []) => [
+		agent(clock, { type: 'tool_use', id: clock, name: 'Bash', input: { command } }, ...extra),
+		{ type: 'user', timestamp: time(clock).replace(':00Z', ':30Z'), message: { content: [{ type: 'tool_result', tool_use_id: clock, content: output }] } }
+	];
+	save(live, 'steps', [
+		owner('10:00'), calls('10:05'), gets('10:06', '10:05'),
+		...bashAt('10:10', 'npx prettier --write src/a.ts', 'src/a.ts 5ms'),
+		...bashAt('10:20', 'node harness/bin/check.mjs', 'ok  prettier (1 s) \nERROR  eslint (2 s) \nok  steiger (1 s) '),
+		calls('10:25'), gets('10:26', '10:25'), calls('10:30'), gets('10:31', '10:30'),
+		...bashAt('10:35', 'node harness/bin/check.mjs', 'ok  prettier (1 s) \nok  eslint (2 s) '),
+		...bashAt('10:40', 'node harness/bin/test.mjs', 'ok  tests (3 s): passed 5, failed 0', [{ type: 'tool_use', id: 'edit', name: 'Edit', input: {} }]),
+		...bashAt('10:45', 'node harness/bin/verify.mjs src/a.ts', 'ok  tests (3 s)\nERROR  layout (40 s): 1 new'),
+		calls('10:46'), owner('10:47'), calls('10:48'), says('10:50')
+	]);
+	run(describe(join(outside, 'runs'), 'steps', '10:50'));
+	const steps = readFileSync(join(outside, 'steps.csv'), 'utf8').trim().split('\n').filter((line) => line.startsWith('steps,'));
+	check('the price of each step', steps.map((line) => line.split(',').slice(2).join(' ')).join(' | '), 'check 2 1 2 0 2 0 1 | format 1 0 1 0 0 0 0.5 | layout 0 1 0 0 1 0 0 | tests 1 0 0 0 0 0 0.5 | verify 1 0 1 0 0 0 0.5');
+	// What is a run and what is red.
+	const priced = (id, command, output, more = {}) => {
+		const [ask, answer] = bashAt('10:10', command, output);
+		Object.assign(answer.message.content[0], more);
+		save(live, id, [owner('10:00'), ask, answer]);
+		run(describe(join(outside, 'runs'), id, '10:20'));
+		return readFileSync(join(outside, 'steps.csv'), 'utf8').split('\n').filter((line) => line.startsWith(`${id},`)).map((line) => line.split(',').slice(2, 5).join(' ')).join(' | ');
+	};
+	for (const [id, command, output, expected, more] of [
+		['read', 'cat harness/bin/check.mjs', 'text', ''],
+		['grep', 'grep -rn eslint src', 'text', ''],
+		['heredoc', "cat > a.md <<'EOF'\nnpx eslint .\nEOF", '', ''],
+		['refused', 'node harness/bin/check.mjs --full', 'PreToolUse:Bash hook error: harness: no', 'check 0 0', { is_error: true }],
+		['mypy', 'uv run mypy src', 'Found 2 errors in 1 file', 'check 1 1'],
+		['python inside check', 'node harness/bin/check.mjs', 'ok  api: ruff (1 s)\nERROR  api: import-linter (2 s)', 'check 1 1'],
+		['pytest', 'cd api && uv run pytest tests', '1 failed, 3 passed', 'tests 1 1'],
+		['background', 'node harness/bin/verify.mjs --full a.ts', 'Command running in background with ID: x', 'verify 1 0'],
+		['file', 'tail -5 out.log', '1\tok  eslint (3 s)\n2\tERROR  layout (40 s): 1 new', 'layout 0 1']
+	]) check(`steps: ${id}`, priced(id, command, output, more), expected);
+	run(describe(join(outside, 'runs'), 'steps', '10:08'));
+	check('a repeat leaves no old steps', readFileSync(join(outside, 'steps.csv'), 'utf8').includes('steps,'), false);
 
 	const longer = [...work, owner('10:20'), says('10:30')];
 	for (const [id, short, full] of [['copy-old', copied, live], ['live-old', live, copied]]) {

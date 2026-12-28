@@ -1,4 +1,5 @@
-// Shared by check.mjs, test.mjs, finish.mjs: subprojects and their settings, the test receipt, the retry counter.
+// Shared by check.mjs, test.mjs, layout.mjs, verify.mjs, finish.mjs: subprojects and their settings, the test receipt, the retry counter.
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,6 +29,24 @@ export const label = (unit, name) => (unit.name ? `${unit.name}: ${name}` : name
 // TERM=dumb: rich (import-linter etc.) without progress bars and bold, plain text only in the output.
 // PYTHONUTF8=1: Python on Windows writes to the pipe in cp1251 and crashes on non-ASCII text (test names, messages).
 export const toolEnv = { ...cleanEnv(), FORCE_COLOR: '0', NO_COLOR: '1', TERM: 'dumb', PYTHONUTF8: '1' };
+
+// Formats these files (from the repo root) per subproject: Node is prettier by formatPattern, commands is format.cmd by format.pattern
+// (paths relative to the subproject folder). Returns whether something could not be formatted.
+export function formatFiles(files) {
+	let failed = false;
+	for (const unit of units) {
+		const own = files.filter((file) => unitOf(units, file) === unit).map((file) => inUnit(unit, file));
+		const commands = kindOf(unit) === 'commands';
+		const pattern = commands ? unit.format?.pattern : unit.formatPattern;
+		const format = pattern ? own.filter((file) => new RegExp(pattern).test(file)) : [];
+		for (let i = 0; i < format.length; i += 100) {
+			const list = format.slice(i, i + 100);
+			const [exe, ...rest] = commands ? [...unit.format.cmd, ...list] : [process.execPath, bin(unit, 'prettier/bin/prettier.cjs'), '--write', '--log-level', 'warn', ...list];
+			if (spawnSync(exe, rest, { cwd: unitCwd(unit), stdio: 'inherit' }).status !== 0) failed = true;
+		}
+	}
+	return failed;
+}
 
 const readJson = (name, empty) => {
 	try {

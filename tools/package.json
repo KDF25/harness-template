@@ -4,6 +4,8 @@
 	"type": "module",
 	"dependencies": {
 		"@feature-sliced/steiger-plugin": "0.8.0",
-		"steiger": "0.8.1"
+		"playwright": "1.65.1",
+		"steiger": "0.8.1",
+		"stretchproof": "0.1.1"
 	}
 }

@@ -391,9 +391,14 @@ const DENY = [
 		'list the files from git status: npx prettier --write <files>'
 	],
 	[
-		(c, plain, flag) => /\bnode(?:\.exe)?["']?\s[^|;&\n]*harness[/\\]bin[/\\]check\.mjs["']?[^|;&\n]*\s--full\b/.test(c) && !flag('check') && !flag('plan'),
+		(c, plain, flag) => /\b(?:node|bun|deno|tsx)(?:\.exe)?["']?\s[^|;&\n]*\b(?:check|verify)\.mjs["']?\s[^|;&\n]*--full\b/.test(c) && !flag('check') && !flag('plan'),
 		'the full suite when all groups except the last are closed in tasks.md; earlier only /check full',
-		'fast check: node harness/bin/check.mjs'
+		'fast: node harness/bin/verify.mjs <changed files>'
+	],
+	[
+		(c) => /\b(?:HOME|USERPROFILE)["']?\s*=[\s\S]*\b(?:node|bun|deno|tsx)\b[^\n]*\b(?:check|test|layout|verify)\.mjs/.test(c),
+		'another home folder resets the counters of the checks',
+		'run the check as is; if it says stop, tell the owner what is left'
 	],
 	[(c, plain, flag) => runsAllTests(plain) && !flag('check'), 'all tests only in /check full',
 		'tests of the touched files: node harness/bin/test.mjs'],
