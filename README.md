@@ -311,3 +311,7 @@ Template self-checks: each test runs with `node tests/<file>` (the first line of
 | [docs/history/README.md](docs/history/README.md) | what changed, measured numbers |
 | [docs/history/problems.md](docs/history/problems.md) | open problems and refuted diagnoses |
 | [docs/plans/](docs/plans/) | postponed work |
+
+## License
+
+[MIT](LICENSE) © 2026 Damir Karimov. Files from other projects are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
