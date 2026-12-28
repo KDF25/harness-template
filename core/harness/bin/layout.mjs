@@ -21,6 +21,8 @@ const MAX_REDS = 3;
 const BUDGET_MS = (isAgent() ? 6 : 60) * 60_000;
 const began = Date.now();
 const left = () => Math.max(1000, began + BUDGET_MS - Date.now());
+// A page takes 7–19 s: a change that reaches every page does not fit into the budget. The agent checks this many and says so.
+const MOST = isAgent() ? 10 : Infinity;
 const SHOWN = 10;
 // The size of buttons and of small text is a design decision, not a break.
 const IGNORED_RULES = ['target-size', 'small-text'];
@@ -114,11 +116,15 @@ async function select() {
 // A part of the changes checked is not "checked": every changed file needs a target that shows it.
 async function uncovered(chosen) {
 	const missed = [];
+	const needed = [];
 	for (const file of mode ? [] : changed) {
-		if (everywhere(file) || present.some(({ entry }) => entry === file)) continue;
-		if (!((await reached([file], chosen, true)) ?? noGraph()).length) missed.push(file);
+		if (everywhere(file)) continue;
+		const own = present.find(({ entry }) => entry === file);
+		const [target] = own ? [own] : ((await reached([file], chosen, true)) ?? noGraph());
+		if (target) needed.push(target);
+		else missed.push(file);
 	}
-	return missed;
+	return { missed, needed: [...new Set(needed)] };
 }
 
 // Red for the agent: at most two attempts to fix, then the owner decides. Stop clears the counter, as in the other checks.
@@ -157,8 +163,11 @@ const absent = targets.filter((target) => !present.includes(target));
 if (absent.length) console.log(`!  layout: no such file here, skipped: ${absent.map(({ name, entry }) => `${name} (${entry})`).join(', ')}`);
 if (!existsSync(join(top, dir))) notChecked(`there is no folder ${dir}`, 'fix "dir" in harness/layout.json');
 if (existsSync(join(top, dir, 'stretchproof.config.json'))) notChecked('stretchproof.config.json can switch its rules off', 'remove it: the settings are in harness/layout.json');
-const chosen = await select();
-const missed = await uncovered(chosen);
+const affected = await select();
+const { missed, needed } = await uncovered(affected);
+// Too many: a target for every changed file, then in the order of layout.json.
+const chosen = [...new Set([...needed, ...affected])].slice(0, Math.max(MOST, needed.length));
+const part = chosen.length < affected.length ? `${chosen.length} of ${affected.length} affected targets checked, the rest is for the owner: layout.mjs --all` : '';
 // A file of another subproject may have no page at all: it is named, not red.
 const foreign = missed.filter((file) => unitOf(units, file) !== unitOf(units, dir ? `${dir}/x` : 'x'));
 if (foreign.length) console.log(`!  layout: another subproject, not shown by any target: ${foreign.join(', ')}`);
@@ -339,7 +348,9 @@ if (mode === '--baseline') {
 const fresh = found.filter((_, index) => !isKnown(records[index]));
 const old = found.length - fresh.length;
 if (fresh.length) lines.push(`ERROR  layout (${seconds} s): ${fresh.length} new${old ? `, ${old} known` : ''}`, ...describe(fresh), `full output: ${saveLog('layout', JSON.stringify(fresh, null, '\t'))}`);
-if (lines.length) red(lines, fresh.length > 0);
+if (part) lines.push(`!  layout: ${part}`);
+if (fresh.length || problems.length) red(lines, fresh.length > 0);
 remember('layout', code, 'green');
 remember('layout-reds', 'green', 'green');
+if (part) console.log(lines.at(-1));
 console.log(`ok  layout (${seconds} s): ${names}${old ? `; ${old} known` : ''}`);

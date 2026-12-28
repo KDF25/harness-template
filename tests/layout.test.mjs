@@ -201,6 +201,21 @@ try {
 	put('src/tests/render.tsx', 'one\n');
 	check('a test helper is not interface', run('layout.mjs').out.includes('no interface files'));
 	rmSync(join(root, 'src/tests'), { recursive: true });
+	reset();
+	const many = Array.from({ length: 12 }, (_, i) => ({ name: `p${i}`, path: `/p${i}`, entry: PAGE }));
+	layout({ targets: [...many, { name: 'orders', path: '/orders', entry: ORDERS }] });
+	put('src/app/styles.css', 'two\n');
+	put(ORDERS, 'two\n');
+	result = run('layout.mjs', [], AGENT);
+	check('many pages: the agent checks ten, the changed page among them, and says so', result.status === 0 && result.out.includes('10 of 13 affected targets checked') && scans().join().split(/[+ ]/).filter((path) => path.startsWith('/')).length === 10 && scans().join().includes('/orders'), result.out + scans());
+	stop();
+	breaks(issue('one', '/orders'));
+	check('a break in a part of the pages is red', run('layout.mjs', [], AGENT).status === 1);
+	breaks();
+	forget();
+	result = run('layout.mjs');
+	check('the owner checks all of them', !result.out.includes('affected targets checked') && scans().join().split('+').length === 13, result.out + scans());
+	layout();
 	for (const [file, more] of [['src/app/styles.css', {}], ['src/shared/tokens/colors.ts', { shared: ['src/shared/tokens/'] }]]) {
 		reset();
 		layout(more);
@@ -379,7 +394,8 @@ try {
 	rmSync(join(root, ALONE));
 	check('verify accepts a file deleted in the task', !run('verify.mjs', [ALONE, PAGE]).out.includes('no changes in'));
 	put('harness/keep.json', '{}');
-	check('verify skips the files of the harness', !run('verify.mjs', ['harness/keep.json', PAGE]).out.includes('no changes in'));
+	put('openspec/changes/x/tasks.md', 'x');
+	check('verify skips the files of the harness', !run('verify.mjs', ['harness/keep.json', 'openspec/changes/x/tasks.md', PAGE]).out.includes('no changes in'));
 	check('verify refuses a file without changes', run('verify.mjs', ['src/lib.ts']).status === 1);
 	check('verify refuses an unknown flag', run('verify.mjs', ['--fix']).status === 1);
 
@@ -393,12 +409,15 @@ try {
 	for (const [asked, opened, same] of [['/users', '/users/?tab=1', true], ['/users', '/en/users', true], ['/', '/en', true], ['/users', '/login', false], ['/', '/login', false], ['/en/users', '/en/login', false], ['/#/users', '/#/login', false]])
 		check(`asked ${asked}, opened ${opened}`, samePage(at(asked), at(opened)) === same);
 	// A page without a browser: how many dialogs are visible before and after the click, where it is, whether it is quiet.
-	const page = ({ before = 0, after = 1, path = '/users', quiet = true }) => {
+	const page = ({ before = 0, after = 1, path = '/users', quiet = true, heading = true }) => {
 		const log = [];
 		let shown = before;
 		const locator = (css) => {
 			const self = { filter: () => self, first: () => self, count: async () => shown };
-			self.waitFor = async () => log.push(css);
+			self.waitFor = async () => {
+				if (!heading && css === 'h1') throw new Error('Timeout');
+				log.push(css);
+			};
 			self.click = async () => (log.push(`click ${css}`), (shown = after));
 			self.nth = (n) => ({ waitFor: async () => { if (shown <= n) throw new Error('no dialog'); log.push('dialog'); } });
 			return self;
@@ -411,6 +430,7 @@ try {
 	};
 	check('the page is waited for, then the dialog', (await settled({})) === 'networkidle,h1,click #open,dialog', await settled({}));
 	check('a cookie banner is not the dialog', (await settled({ before: 1, after: 1 })) === 'no dialog');
+	check('a page without the ready mark names the setting', (await settled({ heading: false })).includes('"ready" in harness/layout.json'));
 	check('a page that never stops is an error', (await settled({ quiet: false })) === 'the page keeps changing');
 	check('the login instead of the page is an error', (await settled({ path: '/login' })) === 'opened /login instead');
 } finally {

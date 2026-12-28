@@ -1,6 +1,6 @@
 ---
 name: task
-description: Task entry: size S0–S3, context, plan. Use at the start of any task that changes project code.
+description: "Task entry: size S0–S3, context, plan. Use at the start of any task that changes project code."
 argument-hint: "[--force] <what to do>"
 ---
 

@@ -262,7 +262,7 @@ npm ci --prefix $T\tools      # steiger, the plugin and stretchproof live in the
 
 - Chromium for Playwright, once per machine: `npx playwright install chromium` in `$T\tools`.
 - `harness/layout.json` in the project: the server on mocked data, logins, pages and dialogs. The format is in `core/harness/bin/README.md`, "Responsive layout"; the server and the account are usually already in the project's `playwright.config.ts`.
-- Accept what is broken today, from your own terminal: `node harness/bin/layout.mjs --baseline`. Look at the list first: `--all`.
+- List the main pages at once, not two or three: a change that no page shows is red. Then accept what is broken today, from your own terminal: `node harness/bin/layout.mjs --baseline`. Look at the list first: `--all`.
 
 **Aegis** is only `forbid_ast`:
 

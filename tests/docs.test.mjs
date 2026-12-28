@@ -73,6 +73,12 @@ rmSync(join(top, '.git'), { recursive: true, force: true });
 base(); put('docs/history/2026-01-01-x.md', 'There was `scripts/old.mjs`.\n');
 ok('history is not checked', errors() === '', errors());
 
+base(); put('core/openspec/config.yaml', 'context: |\n  - Any: text\n\nrules:\n  design:\n    - What breaks: a list\n    - "Quoted: fine"\n');
+ok('an unquoted colon in the OpenSpec rules', errors().split('; ').length === 1 && /quotes are needed around "What breaks: a list/.test(errors()), errors());
+
+base(); put('core/.agents/skills/check/SKILL.md', '---\ndescription: Check: fast\n---\nText: here\n');
+ok('an unquoted colon in a skill description', /check\/SKILL\.md: quotes are needed/.test(errors()), errors());
+
 base();
 ok('line limit', /lines, limit 3/.test(D.checkDocs(top, { limit: 3 }).join('; ')));
 

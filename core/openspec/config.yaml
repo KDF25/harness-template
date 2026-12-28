@@ -20,7 +20,7 @@ rules:
   design:
     - Only if there is a choice between solutions, a new slice, a contract change or size S3
     - For every new file, the layer, slice and reference (a Pattern record, or "no reference" with a question to the owner)
-    - What will break, from CodeGraph: the list of calling places
+    - "What will break, from CodeGraph: the list of calling places"
   tasks:
     - "5–7 groups, up to five tasks per group; a task is one step: what to do and the files"
     - "Under the group heading, the reference and rules for its files (get_rules, one line each): after /clear there is no other source"

@@ -42,7 +42,9 @@ export async function settle(page, asked) {
 	await page.waitForLoadState('networkidle', { timeout: LIMIT_MS });
 	stay(page, asked);
 	// In the DOM, not visible: a heading may be hidden on a phone.
-	if (ready) await page.locator(ready).first().waitFor({ state: 'attached', timeout: LIMIT_MS });
+	if (ready) await page.locator(ready).first().waitFor({ state: 'attached', timeout: LIMIT_MS }).catch(() => {
+		throw new Error(`the page opened, but it has no "${ready}": the mark of a loaded page is "ready" in harness/layout.json`);
+	});
 	// One more visible dialog than before the clicks: a cookie banner is a dialog too.
 	const dialogs = page.locator(DIALOG).filter({ visible: true });
 	const before = clicks.length ? await dialogs.count() : 0;

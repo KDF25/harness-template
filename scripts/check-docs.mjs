@@ -143,6 +143,20 @@ export function checkDocs(top, { source = folderSource(top), limit = SYSTEM_LIMI
 		if (!source.exists(`core/.agents/skills/${name}/SKILL.md`)) errors.push(`core/.agents/skills/${name}: no SKILL.md`);
 	}
 
+	// In YAML an unquoted text with ": " is not a text: OpenSpec drops the whole list of rules with it, and says so only in a warning.
+	const config = 'core/openspec/config.yaml';
+	const texts = [
+		...(source.exists(config) ? [[config, source.read(config).replace(/^context: \|\n(?: .*\n|\n)*/m, ''), /^\s+- (.*)$/gm]] : []),
+		...source
+			.entries('core/.agents/skills')
+			.map(({ name }) => `core/.agents/skills/${name}/SKILL.md`)
+			.concat(source.entries('core/.claude/agents').map(({ name }) => `core/.claude/agents/${name}`))
+			.filter((file) => file.endsWith('.md') && source.exists(file))
+			.map((file) => [file, source.read(file).split('\n---')[0], /^description: (.*)$/gm])
+	];
+	for (const [file, text, pattern] of texts)
+		for (const [, value] of text.matchAll(pattern)) if (!/^["']/.test(value) && value.includes(': ')) errors.push(`${file}: quotes are needed around "${value.slice(0, 50)}…"`);
+
 	const lines = system.split('\n').length;
 	if (limit && lines > limit) errors.push(`docs/system.md: ${lines} lines, limit ${limit}`);
 	return errors;

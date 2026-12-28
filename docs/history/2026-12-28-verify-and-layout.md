@@ -54,6 +54,14 @@ A second review of the fixes found no more blocking errors, but steps that were 
 - a dialog counts as opened only if there is one more than before; the address is checked again after the page settles; a foreign server on the port is noticed;
 - `min_checks` of `metrics.mjs` did not know the new commands; red Python checks were not seen by `steps.mjs`.
 
+A third review, of the first installed project after `update`:
+
+- the rules for `design.md` had not worked since the translation (P-158): an item with an unquoted ": " makes OpenSpec drop the whole list; `check-docs.mjs` now refuses this, in skill descriptions too;
+- "not two runs at once" had turned into "not back to back" in the translation of `AGENTS.md`: the ban is back;
+- a page without the ready mark says which setting to change, not only "Timeout"; `verify.mjs` skips files of `openspec/`;
+- with only two pages in `harness/layout.json` the step is red on almost every interface task: list the main pages and accept what is broken today before the first task;
+- 29 pages took 558 s against the agent's 360: a change of a common button would always end as "not checked". The agent now checks 10 of the affected pages and names how many are left.
+
 ## Rejected
 
 - Starchy: found one more planted defect, but on real pages gave 338 "problems" on three pages in 6 minutes (a transparent background layer counted as covered text).
@@ -63,7 +71,7 @@ A second review of the fixes found no more blocking errors, but steps that were 
 ## Checked
 
 - Live on Windows, mocked data. A Vite project, 2 pages: 109 s, a real sideways scroll of a form at 320–440 px found. A Next project, 3 pages and a dialog: 106 s, clean; the first run had one false finding (the backdrop of an open dialog covers the screen), the rule `fixed-coverage` is now off for dialogs.
-- `tests/layout.test.mjs` 75 cases, `tests/metrics.test.mjs` 41.
+- `tests/layout.test.mjs` 79 cases, `tests/metrics.test.mjs` 41.
 
 ## Caveats
 

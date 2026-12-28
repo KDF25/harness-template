@@ -143,6 +143,7 @@ A number is not reused. Evidence is a number, a file or a transcript; details ar
 | P-155 | 28.12 | The price of a task is measured by hand, so almost no task is measured | two tasks in five weeks | fixed 28.12: `scripts/collect.mjs` | 28-task-metrics |
 | P-156 | 28.12 | The end of a task takes three or four commands, and each one makes the model read the whole context again | 82 sessions: 10.4% of the weight is requests that only start checks | one command `verify.mjs` 28.12; the effect is not measured | 28-verify |
 | P-157 | 28.12 | A broken responsive layout is found by the owner after "task complete" | a form scrolls sideways at 320–440 px in a real project | fixed 28.12: `layout.mjs` in `verify.mjs`, where the project has `harness/layout.json` | 28-verify |
+| P-158 | 28.12 | Three OpenSpec rules for `design.md` silently did not reach the agent | `openspec instructions design` gives 0 rules and a warning; an unquoted colon in `config.yaml` since the translation of 15.12 | fixed 28.12: quotes, `check-docs.mjs` refuses an unquoted colon | 28-verify |
 
 ## Wrong diagnoses
 

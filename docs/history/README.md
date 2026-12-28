@@ -36,7 +36,7 @@ Read: this file → the latest iteration → [problems.md](problems.md). The res
 | 26.12 | [leak-marker](2026-12-26-leak-marker.md) | `openspec` is matched as a whole word, the docs say what is public and what is private; the leak guard also runs on push, `git pushf` skips the full suite | 23 cases in two new test files | done, not run on a real project |
 | 28.12 | [session-log](2026-12-28-session-log.md) | every session start is logged with the project, harness and template commits | 20 cases in a new test file | done, not run on a real project |
 | 28.12 | [task-metrics](2026-12-28-task-metrics.md) | the run description of a task is collected by `collect.mjs`; waiting for the commit is not work; the fullest transcript | an old task collected: 21.3 min, 1.51 M, the same as by hand; 80 cases in two new test files | done |
-| 28.12 | [verify-and-layout](2026-12-28-verify-and-layout.md) | one command at the end of a task, a layout check in it, the price of every check step | before: 10.4% of the weight only starts checks; a real break found in 109 s; 75 cases in a new test file | done, the token effect is not measured |
+| 28.12 | [verify-and-layout](2026-12-28-verify-and-layout.md) | one command at the end of a task, a layout check in it, the price of every check step | before: 10.4% of the weight only starts checks; a real break found in 109 s; 79 cases in a new test file | done, the token effect is not measured |
 
 ## What lies where
 

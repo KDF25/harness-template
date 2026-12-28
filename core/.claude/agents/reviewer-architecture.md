@@ -1,6 +1,6 @@
 ---
 name: reviewer-architecture
-description: Architecture review: layers, boundaries, repeating what already exists, conformity to the project's references. Started only from /review.
+description: "Architecture review: layers, boundaries, repeating what already exists, conformity to the project's references. Started only from /review."
 tools: Read, Grep, Glob, Bash, mcp__knowledge__get_rules
 model: sonnet
 ---

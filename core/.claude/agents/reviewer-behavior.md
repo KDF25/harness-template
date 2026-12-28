@@ -1,6 +1,6 @@
 ---
 name: reviewer-behavior
-description: Behavior review: bugs, regressions, edge cases. Started only from /review.
+description: "Behavior review: bugs, regressions, edge cases. Started only from /review."
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
