@@ -324,6 +324,53 @@ Do **not** run `openspec init` in the project: the skills (`openspec-*`, the ver
 - On a harness commit (`harness/knowledge/`) and a template commit (`catalog/`): the header exists; the fields `type`, `title`, `scope`, `paths`, `enforcement`, `status`, `source` are filled; `type` is Pattern, AntiPattern, Gotcha, Decision; `status` is draft or verified; `scope` is core, project or `stack:<folder in stacks/>`; `enforcement` is none, `eslint:<rule>` or `aegis:<rule>`; a verified project record has at least one path in `paths` that catches a project file.
 - An error is a commit refusal with the list of records.
 
+### 5.8 Traces of Claude Code sessions (optional)
+
+What the agent did step by step, how long each model request and tool took, how many tokens it used. Claude Code sends this itself over OpenTelemetry (traces are in beta); a local viewer receives it. The harness does not need it and installs nothing.
+
+**A receiver.** Any program that accepts OTLP over HTTP. For example the Aspire Dashboard, without Docker:
+
+```powershell
+$env:ASPIRE_CLI_TELEMETRY_OPTOUT = "true"; $env:ASPIRE_DASHBOARD_TELEMETRY_OPTOUT = "true"
+npx -y @microsoft/aspire-cli dashboard run --application-name claude-code --persistence Resume --otlp-http-url http://127.0.0.1:4318
+```
+
+**For the whole machine**: in `~/.claude/settings.json`, every new session of every project:
+
+```json
+"env": {
+  "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+  "CLAUDE_CODE_ENHANCED_TELEMETRY_BETA": "1",
+  "OTEL_TRACES_EXPORTER": "otlp",
+  "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL": "http/protobuf",
+  "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT": "http://127.0.0.1:4318/v1/traces"
+}
+```
+
+**For one project.** Claude Code [ignores](https://code.claude.com/docs/en/settings-reference#variables-claude-code-ignores-in-env) these variables in the project's `.claude/settings.json` and `.claude/settings.local.json`: a cloned repository must not be able to send your data away. So a project file can only switch traces off:
+
+| You want | What to do |
+|---|---|
+| on everywhere except one project | the block above in `~/.claude/settings.json`, and in that project's `.claude/settings.local.json`: `"env": { "OTEL_TRACES_EXPORTER": "none" }` |
+| on only in one project | nothing in the settings; set the same five variables in the terminal and start `claude` from it, in the project folder |
+
+```powershell
+$env:CLAUDE_CODE_ENABLE_TELEMETRY = "1"
+$env:CLAUDE_CODE_ENHANCED_TELEMETRY_BETA = "1"
+$env:OTEL_TRACES_EXPORTER = "otlp"
+$env:OTEL_EXPORTER_OTLP_TRACES_PROTOCOL = "http/protobuf"
+$env:OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = "http://127.0.0.1:4318/v1/traces"
+claude
+```
+
+`.claude/settings.json` comes from the template and `install.mjs update` overwrites it: project values go only into `.claude/settings.local.json`.
+
+**Know before turning it on**
+- Prompt texts, commands and tool contents are hidden by default. Showing them takes `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT`: leave them off for client code.
+- Every span carries the account email and ids. Keep the receiver on `127.0.0.1`, and check screenshots and exports before publishing.
+- If the receiver is not running, the session works as usual and its traces are lost.
+- The harness version is not in a trace: find it by `session.id` in `~/.harness-state/sessions.jsonl`.
+
 ---
 
 ## 6. Tool routing (paste into AGENTS.md)
