@@ -50,7 +50,8 @@ Search: every kind has its own owner:
 | Aegis-Guardrails | only `forbid_ast`. No `aegis_scan`, no personas. Do not run `aegis init` blindly: it writes its own blocks into AGENTS.md/CLAUDE.md. Not active until the first rule in `.aegis/rules/` |
 | MCP `knowledge` (`harness/bin/mcp-knowledge.mjs`) | rules for files on request: `get_rules(files)`, including for files not created yet, up to 12,000 characters per call. No dependencies and no network. `react-rules-mcp` does **not** read the catalog and is not connected: rules for files have one owner |
 | gitleaks | secrets in harness and template files when they are committed. MCP tokens only through environment variables, not in `.mcp.json` |
-| `scripts/metrics.mjs` | accounting of session cost and comparison of runs: tokens, time, checks from transcripts → `docs/history/metrics.csv` |
+| `scripts/metrics.mjs` | accounting of session cost and comparison of runs: tokens, time, checks from transcripts → `metrics.csv` next to the `runs` folder of the description (here `docs/history`) |
+| `scripts/collect.mjs` | the run description of a finished task from transcripts, OpenSpec and git, then `metrics.mjs`; writes next to the template |
 
 All the harness's MCP servers are declared **only** in the harness `.mcp.json`: the harness is self-sufficient, global registrations are not needed, and a run "without the harness" in the [effect evaluation](plans/effect-evaluation.md) will not get its tools through a global config.
 
@@ -171,7 +172,7 @@ The header is checked by `checkRecord` on commit: otherwise a record with an err
 template/
 ├── README.md  SETUP.md  CLAUDE.md  versions.json
 ├── docs/system.md  docs/plans/  docs/history/
-├── scripts/   # manifest.json, lists.mjs, install.mjs (prepare/link/update), forbidden.mjs, check-docs.mjs, metrics.mjs
+├── scripts/   # manifest.json, lists.mjs, install.mjs (prepare/link/update), forbidden.mjs, check-docs.mjs, metrics.mjs, collect.mjs, transcripts.mjs
 ├── tests/     # tests of the harness rules, install, knowledge, docs
 ├── experiments/   # for the effect evaluation (postponed)
 ├── core/
@@ -197,7 +198,7 @@ project/
 └── .codegraph/ .zvec-grep/                                           # indexes
 ```
 
-The state of the hooks (flags) is outside the project, in `~/.harness-state/`.
+The state of the hooks (flags) and the session log (`sessions.jsonl`: which versions a session ran on) are outside the project, in `~/.harness-state/`.
 
 ### Subprojects
 

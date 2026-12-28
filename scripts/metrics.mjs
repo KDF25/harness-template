@@ -1,44 +1,22 @@
 #!/usr/bin/env node
 // Claude Code session metrics from a run description: node scripts/metrics.mjs <run.json> [<run.json> …]
-// The description is docs/history/runs/<id>.json, the numbers go to docs/history/metrics.csv (a row = run + phase, a repeat updates it).
-// Transcripts are looked up in transcripts next to the template, otherwise in ~/.claude/projects. Writes nothing except the csv.
+// The description is <folder>/runs/<id>.json, the numbers go to <folder>/metrics.csv (a row = run + phase, a repeat updates it).
+// The template's own folder is docs/history, and it is public: keep descriptions with real project names outside the template.
+// Transcripts are looked up in transcripts next to the template and in ~/.claude/projects, the fullest copy is taken. Writes nothing except the csv.
 //
 // Formula v1. Weight = input + cache read×0.1 + cache write×2 + output×5; the subscription limit weights are unknown, compare only with each other.
 // A request = message.id (the last entry is taken: a streamed reply is written several times).
-// Active time = the window minus the owner's waiting (from a reply with no tool calls to their next message).
+// Active time = the window minus the owner's waiting (from a reply with no tool calls to their next message, or to the end of the window).
 // Checks = a union of intervals: parallel tsc and vitest do not add up; a background run lasts until its notification.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { basename, dirname, join, resolve } from 'node:path';
+import { at, content, findTranscript, isNotice, isOwner, readLines, textOf } from './transcripts.mjs';
 
 const FORMULA = 'v1';
-const template = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const CSV = join(template, 'docs', 'history', 'metrics.csv');
-const ROOTS = [join(template, '..', 'transcripts'), join(homedir(), '.claude', 'projects')];
 const CHECK = /vitest|\btest\.mjs|check\.mjs|\btsc\b|\beslint\b|prettier|npm (run )?test/;
-const CHECK_OUTPUT = /RUN\s+v|Tests\s+\d|tests:|tests \(|typecheck|problems? \(|error TS|All matched files|find the runner|EXIT|static checks/i;
-
-const readLines = (file) =>
-	readFileSync(file, 'utf8')
-		.split('\n')
-		.filter(Boolean)
-		.flatMap((line) => {
-			try {
-				return [JSON.parse(line)];
-			} catch {
-				return [];
-			}
-		});
-
-function findTranscript(id) {
-	for (const root of ROOTS.filter(existsSync)) {
-		const hit = readdirSync(root, { recursive: true }).find((name) => String(name).endsWith(`${id}.jsonl`) && !String(name).includes('subagents'));
-		if (hit) return join(root, String(hit));
-	}
-	throw new Error(`no transcript ${id} in ${ROOTS.join(', ')}`);
-}
+// The last two words are the harness output before 2026-12-15: without them checks in old sessions are not found.
+const CHECK_OUTPUT = /RUN\s+v|Tests\s+\d|tests:|tests \(|typecheck|problems? \(|error TS|All matched files|find the runner|EXIT|static checks|тесты|статика/i;
 
 function loadSession(id) {
 	const file = findTranscript(id);
@@ -46,13 +24,6 @@ function loadSession(id) {
 	const subagents = existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.jsonl')).flatMap((name) => readLines(join(dir, name))) : [];
 	return { rows: readLines(file), subagents };
 }
-
-const at = (row) => Date.parse(row.timestamp);
-const content = (row) => (Array.isArray(row.message?.content) ? row.message.content : []);
-const textOf = (row) => (typeof row.message?.content === 'string' ? row.message.content : content(row).filter((part) => part.type === 'text').map((part) => part.text).join('\n'));
-const isNotice = (row) => /<task-notification>/.test(textOf(row));
-// A command's output and a notification are also "user": the owner's words are only text without them.
-const isOwner = (row) => row.type === 'user' && !row.isMeta && !row.isCompactSummary && !isNotice(row) && textOf(row).trim() !== '';
 
 function usageOf(rows) {
 	const byId = new Map();
@@ -75,11 +46,21 @@ function union(intervals) {
 }
 
 // The owner's waiting across the whole session: the window may start in the middle of a pause. A pause after context compaction is also waiting.
+// A service entry (isMeta) ends the pause only if the agent reacts to it, as to a subagent's report; before the owner's message it does not.
+// The pause after the last reply has no end in the transcript: it lasts until the end of the window.
 function waits(rows) {
 	const found = [];
 	let answered = null;
+	let beforeMeta = null;
 	for (const row of rows.filter(({ type }) => type === 'user' || type === 'assistant')) {
 		const parts = content(row).map(({ type }) => type);
+		if (row.isMeta && !row.isCompactSummary) {
+			beforeMeta ??= answered;
+			answered = null;
+			continue;
+		}
+		if (isOwner(row)) answered ??= beforeMeta;
+		beforeMeta = null;
 		if (row.isCompactSummary) answered ??= at(row);
 		else if (row.type === 'assistant' && parts.includes('tool_use')) answered = null;
 		else if (row.type === 'assistant' && parts.includes('text')) answered = at(row);
@@ -87,6 +68,8 @@ function waits(rows) {
 		else if (isOwner(row)) answered = void (answered && found.push([answered, at(row)]));
 		else if (row.type === 'user') answered = null;
 	}
+	const last = answered ?? beforeMeta;
+	if (last) found.push([last, Infinity]);
 	return found;
 }
 
@@ -153,17 +136,20 @@ const KINDS = [
 	['lines_mocks', /\/(mock|handlers|mws)\//],
 	['lines_code', /^src\//]
 ];
-function diffOf({ repo, base, result }) {
-	const stat = execFileSync('git', ['-C', repo, 'diff', '--numstat', base, result], { encoding: 'utf8' });
+// commits: other people's commits may stand between the task's own, so each is counted against its first parent. Otherwise base and result.
+function diffOf({ repo, commits, base, result }) {
+	const git = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' });
+	const stat = commits ? commits.map((sha) => git('show', '--numstat', '--format=', '--first-parent', sha)).join('\n') : git('diff', '--numstat', base, result);
 	const lines = Object.fromEntries([['files', 0], ['lines_added', 0], ...KINDS.map(([kind]) => [kind, 0])]);
+	const files = new Set();
 	for (const [added, , path] of stat.split('\n').filter(Boolean).map((line) => line.split('\t'))) {
 		const count = Number(added) || 0;
-		lines.files += 1;
+		files.add(path);
 		lines.lines_added += count;
 		const kind = KINDS.find(([, pattern]) => pattern.test(path));
 		if (kind) lines[kind[0]] += count;
 	}
-	return lines;
+	return { ...lines, files: files.size };
 }
 
 const COLUMNS = [
@@ -171,27 +157,34 @@ const COLUMNS = [
 	'ctx_start_k', 'ctx_end_k', 'ctx_max_k', 'ctx_avg_k', 'tools', 'tool_errors', 'harness_denials', 'owner_messages',
 	'files', 'lines_added', 'lines_code', 'lines_tests', 'lines_codegen', 'lines_locales', 'lines_mocks', 'min_per_1000', 'weight_per_1000'
 ];
-const saved = new Map();
-if (existsSync(CSV)) {
-	const [, ...lines] = readFileSync(CSV, 'utf8').trim().split(/\r?\n/);
-	for (const line of lines) saved.set(line.split(',').slice(0, 2).join(','), line);
-}
+const readCsv = (file) => {
+	const [, ...lines] = existsSync(file) ? readFileSync(file, 'utf8').trim().split(/\r?\n/) : [];
+	return new Map(lines.map((line) => [line.split(',').slice(0, 2).join(','), line]));
+};
 
-const runs = process.argv.slice(2);
-if (!runs.length) {
-	console.error('node scripts/metrics.mjs docs/history/runs/<id>.json …');
+const runs = process.argv.slice(2).map((path) => resolve(path));
+const stray = runs.find((path) => basename(dirname(path)) !== 'runs');
+if (!runs.length || stray) {
+	console.error(stray ? `metrics: ${stray} is not in a runs folder; metrics.csv is written next to that folder` : 'node scripts/metrics.mjs <folder>/runs/<id>.json …');
 	process.exit(1);
 }
+const tables = new Map();
 for (const path of runs) {
 	const run = JSON.parse(readFileSync(path, 'utf8'));
+	const csv = join(dirname(path), '..', 'metrics.csv');
+	if (!tables.has(csv)) tables.set(csv, readCsv(csv));
+	const table = tables.get(csv);
+	// A phase that is no longer in the description must not stay in the table.
+	for (const key of table.keys()) if (key.startsWith(`${run.id},`)) table.delete(key);
 	const diff = run.diff ? diffOf(run.diff) : null;
 	for (const phase of run.phases) {
 		const result = measure(loadSession(phase.session), phase);
-		// Diff lines belong to the implementation: other phases have none.
-		const withDiff = diff && phase.diff ? { ...diff, min_per_1000: Number(((result.min_active / diff.lines_added) * 1000).toFixed(1)), weight_per_1000: Number(((result.weight_m / diff.lines_added) * 1000).toFixed(2)) } : {};
+		// Diff lines belong to the implementation: other phases have none. "lines": the code took several sessions, the price of one is not the price of all.
+		const withDiff = diff && phase.diff ? { ...diff, ...(phase.diff === 'lines' || !diff.lines_added ? {} : { min_per_1000: Number(((result.min_active / diff.lines_added) * 1000).toFixed(1)), weight_per_1000: Number(((result.weight_m / diff.lines_added) * 1000).toFixed(2)) }) } : {};
 		const row = { run: run.id, phase: phase.name, date: phase.from.slice(0, 10), formula: FORMULA, ...result, ...withDiff };
-		saved.set(`${run.id},${phase.name}`, COLUMNS.map((column) => row[column] ?? '').join(','));
+		table.set(`${run.id},${phase.name}`, COLUMNS.map((column) => row[column] ?? '').join(','));
 		console.log(`${run.id} / ${phase.name}: active ${result.min_active} min of ${result.min_window}, weight ${result.weight_m}+${result.weight_sub_m} M, requests ${result.requests}, context ${result.ctx_start_k}→${result.ctx_max_k}k, checks ${result.min_checks} min, owner messages ${result.owner_messages}`);
 	}
 }
-writeFileSync(CSV, `${[COLUMNS.join(','), ...[...saved].sort(([a], [b]) => a.localeCompare(b)).map(([, line]) => line)].join('\n')}\n`);
+for (const [csv, rows] of tables)
+	writeFileSync(csv, `${[COLUMNS.join(','), ...[...rows].sort(([a], [b]) => a.localeCompare(b)).map(([, line]) => line)].join('\n')}\n`);

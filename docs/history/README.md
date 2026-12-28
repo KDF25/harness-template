@@ -24,7 +24,7 @@ Read: this file → the latest iteration → [problems.md](problems.md). The res
 | 23.11 | [openspec-first-task](2026-11-23-openspec-first-task.md) | OpenSpec and the first task | code 67.9 min, 4.97 M | redone |
 | 24.11 | [fast-finish](2026-11-24-fast-finish.md) | fast finish, `test.mjs`, `--force`; task repeat | code 21.3 min, 1.51 M | **accepted** |
 | 25.11 | [vite-platform-install](2026-11-25-vite-platform-install.md) | second project, shared stack knowledge in the catalog | install ~55 min, 5.0 M; `--full` 176 s | accepted |
-| 26.11 | [next-app-install](2026-11-26-next-app-install.md) | third project, the Next stack in the template | install ~54 min, 4.2 M; `--full` 390 s, red (old test) | accepted |
+| 26.11 | [next-app-install](2026-11-26-next-app-install.md) | third project, the Next stack in the template | install ~50 min, 5.0 M (corrected 28.12); `--full` 390 s, red (old test) | accepted |
 | 30.11 | [system-cleanup](2026-11-30-system-cleanup.md) | docs: map, mechanics README, doc checks; okf removed; `.zvec-grep` of knowledge | system.md 521 → 241 lines, mismatches 17 → 0 | done |
 | 30.11 | [units](2026-11-30-units.md) | subprojects in one repo, the `backend-python` stack | template tests: 9 files, 0 mismatches | done |
 | 15.12 | [audit-fixes](2026-12-15-audit-fixes.md) | audit fixes, English, neutral project names, frontend README | template tests: 11 files, 0 mismatches | done |
@@ -34,14 +34,18 @@ Read: this file → the latest iteration → [problems.md](problems.md). The res
 | 26.12 | [red-tests-check](2026-12-26-red-tests-check.md) | red tests fail the fast check, warnings about the changed files are visible | 27 cases in the new test file | done, not run on a real project |
 | 26.12 | [knowledge-delivery](2026-12-26-knowledge-delivery.md) | every matching record reaches the agent within the size budget, catalog `enforcement` is checked | 25 matched, 12 given → 25 given (6.6K of 12K characters) | done, not run on a real project |
 | 26.12 | [leak-marker](2026-12-26-leak-marker.md) | `openspec` is matched as a whole word, the docs say what is public and what is private; the leak guard also runs on push, `git pushf` skips the full suite | 23 cases in two new test files | done, not run on a real project |
+| 28.12 | [session-log](2026-12-28-session-log.md) | every session start is logged with the project, harness and template commits | 20 cases in a new test file | done, not run on a real project |
+| 28.12 | [task-metrics](2026-12-28-task-metrics.md) | the run description of a task is collected by `collect.mjs`; waiting for the commit is not work; the fullest transcript | an old task collected: 21.3 min, 1.51 M, the same as by hand; 80 cases in two new test files | done |
 
 ## What lies where
 
 | | |
 |---|---|
 | `metrics.csv` | the numbers; written by `scripts/metrics.mjs`, do not edit by hand |
+| `D:\projects\harness\metrics` | the runs and the table of tasks in private projects, outside git; written by `scripts/collect.mjs` |
 | `runs/*.json` | what was measured and within what bounds, conditions, manual assessments |
 | `sources/` | the journal and decisions verbatim, do not edit |
+| `~/.harness-state/sessions.jsonl` | which versions a session ran on, outside git, only on this machine; written by `session-start.mjs` |
 | `D:\projects\harness\transcripts` | session transcripts, outside git, only on this machine; the list is the README there |
 | `D:\projects\harness\<group>\rerun-post-tracking` | git bundles of earlier admin versions, the plans of both tasks |
 | the template's `tests/` | the rule test tables; the first line of a file says how to run it |
@@ -49,8 +53,19 @@ Read: this file → the latest iteration → [problems.md](problems.md). The res
 
 ## How to measure
 
-`node scripts/metrics.mjs docs/history/runs/<id>.json` from the template root; a repeat run updates the rows. The counting rules are in the script header (formula `v1`: a request by `message.id`, active time without waiting for the owner, checks as a union of intervals).
+After the last commit of a task to `main`, from the template root:
+
+```
+node scripts/collect.mjs <change> --project <folder>                                look: sessions, boundaries, commits, messages after "task complete"
+node scripts/collect.mjs <change> --project <folder> --commits a1b2,c3d4 --fixes 2  write
+```
+
+The result is `metrics/runs/<project>-<change>.json` and `metrics/metrics.csv` next to the template folder, not in it: they have real project names, and this folder is public. Phases: `2-plan`, `3-code` (to "task complete"), `4-rework`, `5-commit` (from `/commit`), `6-after-commit` (a bug found later: repeat the command with both commits). A task without OpenSpec: any name and `--session <id>`. A boundary not found or wrong: `--start`, `--code`, `--complete <ISO time>`.
+
+A description written by hand: `node scripts/metrics.mjs docs/history/runs/<id>.json` from the template root; a repeat run updates the rows. The table is written next to the `runs` folder of the description, so descriptions of private projects are kept outside the template (`<folder>/runs/<id>.json` → `<folder>/metrics.csv`): this folder is public. The counting rules are in the script header (formula `v1`: a request by `message.id`, active time without waiting for the owner or for the commit, checks as a union of intervals).
 The token weight is conditional: compare only among themselves. Phase boundaries are message times in the transcript (UTC).
+
+**Where a task ends** [owner's decision, 28.12]: at its last commit to `main`, not at the agent's "task complete". Time, tokens and corrections are counted up to that commit; write "task complete" as the end of its own phase, the difference is the price of rework (as in `runs/post-tracking-2.json`: `3-code` and `4-rework`). A bug of the same feature fixed later is added to the task.
 
 What the `metrics.csv` columns mean: a row is a run and a phase, not a session. `min_window`, `min_active`, `min_checks` are **minutes** (`min_checks` is the union of the intervals of tsc, eslint, vitest, prettier, `test.mjs`, `check.mjs`, not a number of checks). `weight_m` is the conditional weight of formula v1 in millions, not tokens and not the subscription limit. `harness_denials` counts tool errors whose text has the `harness:` prefix.
 

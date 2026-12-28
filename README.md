@@ -206,7 +206,7 @@ Before a new entity, table, form or dialog the agent finds a reference in the pr
 | S2 | a feature | OpenSpec plan → `/clear` → implement by `tasks.md` |
 | S3 | payments, permissions, architecture, migrations | as S2, plus the owner's approval before any code |
 
-Every code task starts with the `task` skill. For S2–S3 the plan goes to OpenSpec: the owner's answers in `proposal.md`, 5–7 groups in `tasks.md`, each with files, a reference and its rules. A task ends with format → checks → *task complete*. The agent never says *done*: done is when the owner accepts.
+Every code task starts with the `task` skill. For S2–S3 the plan goes to OpenSpec: the owner's answers in `proposal.md`, 5–7 groups in `tasks.md`, each with files, a reference and its rules. A task ends with format → checks → *task complete*. The agent never says *done*: that is for the owner to decide, [with a commit to `main`](#when-a-task-is-done).
 
 | Question | Tool |
 |---|---|
@@ -223,6 +223,12 @@ Every code task starts with the `task` skill. For S2–S3 the plan goes to OpenS
 | full (`--full`) | ESLint on the whole project, all tests | S2–S3 plan closed, `/check full`, push to main |
 
 During work `harness/bin/test.mjs` runs only the tests next to the changed code, within 3 minutes, and does not repeat a green run on unchanged code. The fast check does not run tests, it reads that result: red fails the check, "not run" is only named. ESLint and steiger warnings about the changed files are printed and fail nothing.
+
+### When a task is done
+
+**A task is done when it is committed to `main`**, not when the agent closes the last item of its plan. Between the two lie your corrections, and they are part of the price of the task: a run that says "task complete" sooner but needs five corrections is not the faster one.
+
+The harness cannot tell this by itself. Green checks say that nothing known is broken, not that the feature is right: a passing test can be a false positive. So the commit is where counting stops, not a proof of quality, and a bug of the same feature fixed later is added to its price.
 
 ## Commands
 
@@ -275,7 +281,7 @@ template/
 ├── core/       # installed into every project: law, knowledge skeleton, skills, reviewers, hooks
 ├── stacks/     # frontend-next-fsd, frontend-vite-fsd, backend-python
 ├── catalog/    # cross-project knowledge records
-├── scripts/    # install.mjs, check-docs.mjs, forbidden.mjs, lists.mjs, metrics.mjs
+├── scripts/    # install.mjs, check-docs.mjs, forbidden.mjs, lists.mjs, metrics.mjs, collect.mjs, transcripts.mjs
 ├── tests/      # test tables for hooks, install, knowledge and docs
 ├── docs/       # system design, postponed plans, improvement history, README diagrams
 └── tools/      # steiger and its FSD plugin

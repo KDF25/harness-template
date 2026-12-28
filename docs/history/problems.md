@@ -1,7 +1,7 @@
 # Problem register
 
 Statuses: **open**, **fixed**, **postponed** (decided to return), **rejected** (the owner dropped it), **not confirmed** (a wrong diagnosis: do not follow it again).
-A number is not reused. Evidence is a number, a file or a transcript; details are in the iteration file. Iterations: [22-audit](2026-11-22-audit.md), [23-foundation](2026-11-23-foundation.md), [23-knowledge](2026-11-23-knowledge-rules.md), [23-task](2026-11-23-openspec-first-task.md), [24-fast](2026-11-24-fast-finish.md), [25-vite-platform](2026-11-25-vite-platform-install.md), [30-cleanup](2026-11-30-system-cleanup.md), [30-units](2026-11-30-units.md), [15-audit-fixes](2026-12-15-audit-fixes.md), [18-gaps](2026-12-18-protection-gaps.md), [18-after-shell](2026-12-18-after-shell.md).
+A number is not reused. Evidence is a number, a file or a transcript; details are in the iteration file. Iterations: [22-audit](2026-11-22-audit.md), [23-foundation](2026-11-23-foundation.md), [23-knowledge](2026-11-23-knowledge-rules.md), [23-task](2026-11-23-openspec-first-task.md), [24-fast](2026-11-24-fast-finish.md), [25-vite-platform](2026-11-25-vite-platform-install.md), [30-cleanup](2026-11-30-system-cleanup.md), [30-units](2026-11-30-units.md), [15-audit-fixes](2026-12-15-audit-fixes.md), [18-gaps](2026-12-18-protection-gaps.md), [18-after-shell](2026-12-18-after-shell.md), [28-session-log](2026-12-28-session-log.md), [28-task-metrics](2026-12-28-task-metrics.md).
 
 ## Context and tokens
 
@@ -136,6 +136,11 @@ A number is not reused. Evidence is a number, a file or a transcript; details ar
 | P-148 | 26.12 | The leak guard refused legitimate code: the marker `openspec` was searched as a substring, so `openSpecialOffer` counted as a harness trace | commits in a temporary project while planning Part 6 of the article series | fixed 26.12: `openspec` is a whole-word pattern in the manifest | 26-leak-marker |
 | P-149 | 26.12 | The docs called the catalog private and named protecting the method as the goal, while the template repository is public | the same | fixed 26.12: README, SETUP.md and system.md say that the template is public and a project's harness is private | 26-leak-marker |
 | P-150 | 26.12 | The leak guard works only on commit: a trace committed with `--no-verify` is pushed without a second check | the same | fixed 26.12: `pre-push` checks files, added lines and messages of the commits no remote has yet; `git pushf` skips the full suite and keeps the check and the backup. Open by design: `git push --no-verify`, diffs of merge commits, branch names | 26-leak-marker |
+| P-151 | 28.12 | A session was not tied to the harness version: `task-start.mjs` writes the commits into `proposal.md`, that is, only for S2–S3, and only the harness and template at the plan | choosing what to observe after the article series | fixed 28.12: `session-start.mjs` appends the commits to `~/.harness-state/sessions.jsonl` at every session start. Sessions before the update have no line | 28-session-log |
+| P-152 | 28.12 | `metrics.mjs` counts the wait for the commit as work: 10 minutes of work gave 190 | an independent review, reproduced on a sample | fixed 28.12: the pause lasts until the end of the window | 28-task-metrics |
+| P-153 | 28.12 | `metrics.mjs` does not recognise checks in sessions before 15.12: the harness output was in another language | recounting the old rows: `min_checks` lower in 9 of 21 | fixed 28.12: the old words are recognised too | 28-task-metrics |
+| P-154 | 28.12 | `metrics.mjs` takes the first copy of a transcript, even an incomplete one | recounting: `next-app-c-commit` 15 min and 0.29 M, on the full copy 10.7 and 1.08 M | fixed 28.12: the largest copy is taken, the row is corrected | 28-task-metrics |
+| P-155 | 28.12 | The price of a task is measured by hand, so almost no task is measured | two tasks in five weeks | fixed 28.12: `scripts/collect.mjs` | 28-task-metrics |
 
 ## Wrong diagnoses
 

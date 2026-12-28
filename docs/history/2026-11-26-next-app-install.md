@@ -65,3 +65,5 @@ There was no task on the harness in next-app yet. `link` took what was staged at
 ## Not checked
 
 A live agent session in next-app; `/e2e` with `next dev` stopped; the behavior of the Next block after a Next update (P-100).
+
+Correction 28.12: the last phase was measured on an incomplete copy of the session. On the full one it is 10.7 min and 1.08 M, the total is ~50 min and ~5.0 M: no cheaper in weight than vite-platform (P-154).

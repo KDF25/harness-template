@@ -31,10 +31,13 @@ We measure whether the harness helps, on real tasks from the OpenSpec archive. T
 ### Run protocol
 
 - The same model. Two task wordings, both are run: (a) proposal + tasks (checkmarks cleared): "with" via OpenSpec, "without" as text; (b) **the owner's original wording**: this shows the harness's benefit in collecting context, which proposal/tasks hide because they already contain the path to the solution.
-- Do **not** intervene until the run ends. If the agent cannot continue without an answer, give only a prepared answer text, identical for both folders.
+- Do **not** intervene until the agent says "task complete". If the agent cannot continue without an answer, give only a prepared answer text, identical for both folders, and only to a question it asked.
+- **The run ends at the commit to `main`**, not at "task complete" [owner's decision, 28.12]. Both points are recorded: the first shows the first attempt, the second the full price with corrections.
+- Acceptance goes by the tests and criteria written before the run, not by impression [owner's decision, 28.12]. A correction names the criterion that is not met, not the way to fix it. Corrections given to one version are not repeated to the other: they are a result, not a part of the task.
+- One commit per task, even a big one [owner's decision, 28.12]: every automated commit costs tokens and would blur the comparison. This is a condition of the experiment, not a rule of the harness.
 - 2–3 runs per condition: the spread between runs of one model is comparable to the effect.
 - Variants for separate questions: "only knowledge injection by a hook" against "only MCP".
-- Afterwards, `scripts/metrics.mjs` measurements: the run description is a json, transcripts are looked for in `transcripts/` next to the template and in `~/.claude/projects`.
+- Afterwards, `scripts/metrics.mjs` measurements: the run description is a json, transcripts are looked for in `transcripts/` next to the template and in `~/.claude/projects`, the fullest copy is taken.
 
 ### Metrics
 
@@ -57,6 +60,7 @@ We measure whether the harness helps, on real tasks from the OpenSpec archive. T
 | Tokens | input / output / cache read; cost; the number of context compactions | transcript |
 | Tools | calls per tool (Read, Grep, Glob, Edit, Write, Bash, PowerShell, subagents); calls of harness tools: **are they used at all**; files read / unique / repeated; failed calls; knowledge injections by a hook | transcript |
 | Iterations | how many times lint / typecheck / tests failed before going green | transcript |
+| Rework | corrections from "task complete" to the commit, their time and tokens; bugs of the same feature fixed later | transcript, git |
 | Size | files changed; lines +/−; files outside the task | git diff from `base` |
 | Cleanliness | eslint warnings (project and harness separately), steiger, prettier, typecheck errors; coverage of the changed files | run afterwards |
 
